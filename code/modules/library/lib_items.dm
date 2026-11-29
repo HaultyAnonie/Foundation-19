@@ -38,9 +38,9 @@
 		else
 			SetName("bookcase ([newname])")
 	else if(isScrewdriver(O))
-		playsound(loc, 'sound/items/Screwdriver.ogg', 75, 1)
+		playsound(loc, 'sounds/items/Screwdriver.ogg', 75, 1)
 		to_chat(user, SPAN_NOTICE("You begin dismantling \the [src]."))
-		if(do_after(user,25,src))
+		if(do_after(user, 3 SECONDS, src, bonus_percentage = 25))
 			to_chat(user, SPAN_NOTICE("You dismantle \the [src]."))
 			new/obj/item/stack/material/wood(get_turf(src), 5)
 			for(var/obj/item/book/b in contents)
@@ -214,7 +214,7 @@
 	else if(istype(W, /obj/item/material/knife) || isWirecutter(W))
 		if(carved)	return
 		to_chat(user, SPAN_NOTICE("You begin to carve out [title]."))
-		if(do_after(user, 30, src))
+		if(do_after(user, 4 SECONDS, src, bonus_percentage = 25))
 			to_chat(user, SPAN_NOTICE("You carve out the pages from [title]! You didn't want to read it anyway."))
 			carved = 1
 			return
@@ -226,7 +226,7 @@
 		user.visible_message(SPAN_NOTICE("You open up the book and show it to [M]. "), \
 			SPAN_NOTICE(" [user] opens up a book and shows it to [M]. "))
 		show_browser(M, "<i>Author: [author].</i><br><br>" + "[dat]", "window=book;size=1000x550")
-		user.setClickCooldown(DEFAULT_QUICK_COOLDOWN) //to prevent spam
+		user.setClickCooldown(CLICK_CD_QUICK) //to prevent spam
 
 /*
  * Manual Base Object

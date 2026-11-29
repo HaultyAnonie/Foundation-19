@@ -10,7 +10,7 @@
  * It will yield until a path is returned, using magic
  *
  * Arguments:
- * * caller: The movable atom that's trying to find the path
+ * * am_caller: The movable atom that's trying to find the path
  * * end: What we're trying to path to. It doesn't matter if this is a turf or some other atom, we're gonna just path to the turf it's on anyway
  * * max_distance: The maximum number of steps we can take in a given path to search (default: 30, 0 = infinite)
  * * min_target_dist: Minimum distance to the target before path returns, could be used to get near a target, but not right to it - for an AI mob with a gun, for example.
@@ -20,15 +20,15 @@
  * * skip_first: Whether or not to delete the first item in the path. This would be done because the first item is the starting tile, which can break movement for some creatures.
  * * diagonal_safety: ensures diagonal moves won't use invalid midstep turfs by splitting them into two orthogonal moves if necessary
  */
-/proc/get_path_to(atom/movable/caller, atom/end, max_distance = 30, min_target_dist, id=null, simulated_only = TRUE, turf/exclude, skip_first=TRUE, diagonal_safety=TRUE)
+/proc/get_path_to(atom/movable/am_caller, atom/end, max_distance = 30, min_target_dist, id=null, simulated_only = TRUE, turf/exclude, skip_first=TRUE, diagonal_safety=TRUE)
 	var/list/path = list()
 	// We're guarenteed that list will be the first list in pathfinding_finished's argset because of how callback handles the arguments list
-	var/datum/callback/await = CALLBACK(GLOBAL_PROC, /proc/pathfinding_finished, path)
-	if(!SSpathfinder.pathfind(caller, end, max_distance, min_target_dist, id, simulated_only, exclude, skip_first, diagonal_safety, await))
+	var/datum/callback/await = CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(pathfinding_finished), path)
+	if(!SSpathfinder.pathfind(am_caller, end, max_distance, min_target_dist, id, simulated_only, exclude, skip_first, diagonal_safety, await))
 		return list()
 
 	UNTIL(length(path))
-	if(length(path) == 1 && path[1] == null || (QDELETED(caller) || QDELETED(end))) // It's trash, just hand back null to make it easy
+	if(length(path) == 1 && path[1] == null || (QDELETED(am_caller) || QDELETED(end))) // It's trash, just hand back null to make it easy
 		return list()
 	return path
 
@@ -44,9 +44,13 @@
  * If you really want to optimize things, optimize this, cuz this gets called a lot.
  * We do early next.density check despite it being already checked in LinkBlockedWithAccess for short-circuit performance
  */
-#define CAN_STEP(cur_turf, next) (next && !next.density && !(simulated_only && SSpathfinder.space_type_cache[next.type]) && !cur_turf.LinkBlockedWithAccess(next,caller, id) && (next != avoid))
+#define CAN_STEP(cur_turf, next) (next && !next.density && !(simulated_only && SSpathfinder.space_type_cache[next.type]) && !cur_turf.LinkBlockedWithAccess(next,am_caller, id) && (next != avoid))
 /// Another helper macro for JPS, for telling when a node has forced neighbors that need expanding
 #define STEP_NOT_HERE_BUT_THERE(cur_turf, dirA, dirB) ((!CAN_STEP(cur_turf, get_step(cur_turf, dirA)) && CAN_STEP(cur_turf, get_step(cur_turf, dirB))))
+
+//z-level turftype defines
+#define OPEN_SPACE_TURF	(1<<0)
+#define STAIR_TURF		(1<<1)
 
 /// The JPS Node datum represents a turf that we find interesting enough to add to the open list and possibly search for new tiles from
 /datum/jps_node
@@ -97,7 +101,7 @@
 /// The datum used to handle the JPS pathfinding, completely self-contained
 /datum/pathfind
 	/// The thing that we're actually trying to path for
-	var/atom/movable/caller
+	var/atom/movable/am_caller
 	/// The turf where we started at
 	var/turf/start
 	/// The turf we're trying to path to (note that this won't track a moving target)
@@ -127,10 +131,10 @@
 	/// The callback to invoke when we're done working, passing in the completed var/list/path
 	var/datum/callback/on_finish
 
-/datum/pathfind/New(atom/movable/caller, atom/goal, id, max_distance, min_target_dist, simulated_only, avoid, skip_first, diagonal_safety, datum/callback/on_finish)
-	src.caller = caller
+/datum/pathfind/New(atom/movable/am_caller, atom/goal, id, max_distance, min_target_dist, simulated_only, avoid, skip_first, diagonal_safety, datum/callback/on_finish)
+	src.am_caller = am_caller
 	end = get_turf(goal)
-	open = new /datum/heap(/proc/HeapPathWeightCompare)
+	open = new /datum/heap(GLOBAL_PROC_REF(HeapPathWeightCompare))
 	sources = new()
 	src.id = id
 	src.max_distance = max_distance
@@ -153,11 +157,11 @@
  *  returns FALSE if it fails to setup properly, TRUE otherwise
  */
 /datum/pathfind/proc/start()
-	start = get_turf(caller)
+	start = get_turf(am_caller)
 	if(!start || !get_turf(end))
 		//stack_trace("Invalid A* start or destination") // logging shit we don't have
 		return FALSE
-	if(start.z != end.z || start == end ) //no pathfinding between z levels
+	if(start == end)
 		return FALSE
 	if(max_distance && (max_distance < get_dist(start, end))) //if start turf is farther than max_distance from end turf, no need to do anything
 		return FALSE
@@ -172,7 +176,7 @@
  * returns TRUE if everything is stable, FALSE if the pathfinding logic has failed, and we need to abort
  */
 /datum/pathfind/proc/search_step()
-	if(QDELETED(caller))
+	if(QDELETED(am_caller))
 		return FALSE
 
 	while(!open.is_empty() && !path)
@@ -186,6 +190,8 @@
 
 		for(var/scan_direction in list(NORTHEAST, SOUTHEAST, NORTHWEST, SOUTHWEST))
 			diag_scan_spec(current_turf, scan_direction, current_processed_node)
+
+		vertical_scan_spec(current_turf, current_processed_node)
 
 		// Stable, we'll just be back later
 		if(TICK_CHECK)
@@ -226,10 +232,11 @@
 	path.Add(iter_turf)
 
 	while(unwind_node.previous_node)
-		var/dir_goal = get_dir(iter_turf, unwind_node.previous_node.tile)
+		var/dir_goal = get_dir_multiz(iter_turf, unwind_node.previous_node.tile)
 		for(var/i = 1 to unwind_node.jumps)
-			iter_turf = get_step(iter_turf,dir_goal)
-			path.Add(iter_turf)
+			iter_turf = get_step_multiz(iter_turf, dir_goal)
+			if(!isopenturf(iter_turf) || iter_turf.z != unwind_node.tile.z || !(locate(/obj/structure/stairs) in GetBelow(iter_turf))) //Removes midpoints from stair travel
+				path.Add(iter_turf)
 		unwind_node = unwind_node.previous_node
 
 /datum/pathfind/proc/diagonal_movement_safety()
@@ -309,15 +316,26 @@
 			if(NORTH)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, WEST, NORTHWEST) || STEP_NOT_HERE_BUT_THERE(current_turf, EAST, NORTHEAST))
 					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, NORTHWEST)) || canTurfChangeZ(get_step_multiz(current_turf, NORTHEAST))) // Z-Level pathfinding check
+					interesting = TRUE
 			if(SOUTH)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, WEST, SOUTHWEST) || STEP_NOT_HERE_BUT_THERE(current_turf, EAST, SOUTHEAST))
+					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, SOUTHWEST)) || canTurfChangeZ(get_step_multiz(current_turf, SOUTHEAST))) // Z-Level pathfinding check
 					interesting = TRUE
 			if(EAST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, NORTH, NORTHEAST) || STEP_NOT_HERE_BUT_THERE(current_turf, SOUTH, SOUTHEAST))
 					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, NORTHEAST)) || canTurfChangeZ(get_step_multiz(current_turf, SOUTHEAST))) // Z-Level pathfinding check
+					interesting = TRUE
 			if(WEST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, NORTH, NORTHWEST) || STEP_NOT_HERE_BUT_THERE(current_turf, SOUTH, SOUTHWEST))
 					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, NORTHWEST)) || canTurfChangeZ(get_step_multiz(current_turf, SOUTHWEST))) // Z-Level pathfinding check
+					interesting = TRUE
+
+		if(canTurfChangeZ(current_turf)) //For purposes of Z-Level Pathfinding
+			interesting = TRUE
 
 		if(interesting)
 			var/datum/jps_node/newnode = new(current_turf, parent_node, steps_taken)
@@ -370,23 +388,34 @@
 			if(NORTHWEST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, EAST, NORTHEAST) || STEP_NOT_HERE_BUT_THERE(current_turf, SOUTH, SOUTHWEST))
 					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, WEST)) || canTurfChangeZ(get_step_multiz(current_turf, NORTH))) // Z-Level pathfinding check
+					interesting = TRUE
 				else
 					possible_child_node = (lateral_scan_spec(current_turf, WEST) || lateral_scan_spec(current_turf, NORTH))
 			if(NORTHEAST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, WEST, NORTHWEST) || STEP_NOT_HERE_BUT_THERE(current_turf, SOUTH, SOUTHEAST))
+					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, EAST)) || canTurfChangeZ(get_step_multiz(current_turf, NORTH))) // Z-Level pathfinding check
 					interesting = TRUE
 				else
 					possible_child_node = (lateral_scan_spec(current_turf, EAST) || lateral_scan_spec(current_turf, NORTH))
 			if(SOUTHWEST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, EAST, SOUTHEAST) || STEP_NOT_HERE_BUT_THERE(current_turf, NORTH, NORTHWEST))
 					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, SOUTH)) || canTurfChangeZ(get_step_multiz(current_turf, WEST))) // Z-Level pathfinding check
+					interesting = TRUE
 				else
 					possible_child_node = (lateral_scan_spec(current_turf, SOUTH) || lateral_scan_spec(current_turf, WEST))
 			if(SOUTHEAST)
 				if(STEP_NOT_HERE_BUT_THERE(current_turf, WEST, SOUTHWEST) || STEP_NOT_HERE_BUT_THERE(current_turf, NORTH, NORTHEAST))
 					interesting = TRUE
+				else if(canTurfChangeZ(get_step_multiz(current_turf, SOUTH)) || canTurfChangeZ(get_step_multiz(current_turf, EAST))) // Z-Level pathfinding check
+					interesting = TRUE
 				else
 					possible_child_node = (lateral_scan_spec(current_turf, SOUTH) || lateral_scan_spec(current_turf, EAST))
+
+		if(canTurfChangeZ(current_turf)) //For purposes of Z-Level Pathfinding
+			interesting = TRUE
 
 		if(interesting || possible_child_node)
 			var/datum/jps_node/newnode = new(current_turf, parent_node, steps_taken)
@@ -399,19 +428,69 @@
 			return
 
 /**
- * For seeing if we can actually move between 2 given turfs while accounting for our access and the caller's pass_flags
+ * For pathing movement between Z-Levels.
+ *
+ * This only works with stairs and open spaces.
+ * We check if we are on an open or stair turf. If we are open we just enque the turf below us.
+ * If we are on stairs we do a bit of black magic to enque the wall infront of stairs (to get mobs to bump it) and also the turf above that.
+ *
+ * Arguments:
+ * * original_turf: What turf did we start this scan at?
+ * * parent_node: We should always have a parent node for diagonals
+*/
+/datum/pathfind/proc/vertical_scan_spec(turf/original_turf, datum/jps_node/parent_node)
+	var/steps_taken = 1
+	var/turf/current_turf = original_turf
+
+	switch(canTurfChangeZ(current_turf))
+		if(OPEN_SPACE_TURF)
+			current_turf = GetBelow(original_turf)
+			if(!original_turf.CanZPass(original_turf, DOWN) || !current_turf || !CAN_STEP(original_turf, current_turf))
+				return
+
+		if(STAIR_TURF)
+			var/obj/structure/stairs/stair = locate(/obj/structure/stairs) in original_turf
+			var/turf/above = GetAbove(current_turf)
+			current_turf = get_step(above, stair.dir)
+
+			if(!current_turf || !above.CanZPass(original_turf, UP) || !CAN_STEP(original_turf, current_turf))
+				return
+
+			//This fuckery is used to handle the diagonal movement upwards stairs. If removed, unwind() will have a stroke and return garbled paths when moving up stairs.
+			var/datum/jps_node/midnode = new(above, parent_node, steps_taken)
+			open.insert(midnode)
+			parent_node = midnode
+
+		if(FALSE)
+			return
+
+	if(current_turf == end || (min_target_dist && (get_dist(current_turf, end) <= min_target_dist)))
+		var/datum/jps_node/final_node = new(current_turf, parent_node, steps_taken)
+		sources[current_turf] = original_turf
+		unwind_path(final_node)
+		return
+	else if(sources[current_turf]) // already visited, essentially in the closed list
+		return
+	else
+		sources[current_turf] = original_turf
+
+	var/datum/jps_node/newnode = new(current_turf, parent_node, steps_taken)
+	open.insert(newnode)
+
+/**
+ * For seeing if we can actually move between 2 given turfs while accounting for our access and the am_caller's pass_flags
  *
  * Assumes destinantion turf is non-dense - check and shortcircuit in code invoking this proc to avoid overhead.
  * Makes some other assumptions, such as assuming that unless declared, non dense objects will not block movement.
  * It's fragile, but this is VERY much the most expensive part of JPS, so it'd better be fast
  *
  * Arguments:
- * * caller: The movable, if one exists, being used for mobility checks to see what tiles it can reach
+ * * am_caller: The movable, if one exists, being used for mobility checks to see what tiles it can reach
  * * ID: An ID card that decides if we can gain access to doors that would otherwise block a turf
  * * simulated_only: Do we only worry about turfs with simulated atmos, most notably things that aren't space?
  * * no_id: When true, doors with public access will count as impassible
 */
-/turf/proc/LinkBlockedWithAccess(turf/destination_turf, atom/movable/caller, ID, no_id = FALSE)
+/turf/proc/LinkBlockedWithAccess(turf/destination_turf, atom/movable/am_caller, ID, no_id = FALSE)
 	if(destination_turf.x != x && destination_turf.y != y) //diagonal
 		var/in_dir = get_dir(destination_turf,src) // eg. northwest (1+8) = 9 (00001001)
 		var/first_step_direction_a = in_dir & 3 // eg. north   (1+8)&3 (0000 0011) = 1 (0000 0001)
@@ -419,16 +498,16 @@
 
 		for(var/first_step_direction in list(first_step_direction_a,first_step_direction_b))
 			var/turf/midstep_turf = get_step(destination_turf,first_step_direction)
-			var/way_blocked = midstep_turf.density || LinkBlockedWithAccess(midstep_turf, caller, ID, no_id) || midstep_turf.LinkBlockedWithAccess(destination_turf, caller, ID, no_id)
+			var/way_blocked = midstep_turf.density || LinkBlockedWithAccess(midstep_turf, am_caller, ID, no_id) || midstep_turf.LinkBlockedWithAccess(destination_turf, am_caller, ID, no_id)
 			if(!way_blocked)
 				return FALSE
 		return TRUE
-	var/actual_dir = get_dir(src, destination_turf)
+	var/actual_dir = get_dir_multiz(src, destination_turf)
 
 	/// These are generally cheaper than looping contents so they go first
 	switch(destination_turf.pathing_pass_method)
 		if(TURF_PATHING_PASS_PROC)
-			if(!destination_turf.CanPathingPass(ID, actual_dir, caller, no_id))
+			if(!destination_turf.CanPathingPass(ID, actual_dir, am_caller, no_id))
 				return TRUE
 		if(TURF_PATHING_PASS_NO)
 			return TRUE
@@ -443,12 +522,30 @@
 		if(!border.CanPathingPass(ID, actual_dir, no_id = no_id))
 			return TRUE
 
+	//TODO: integrate this in a better way
+	if(isopenturf(src) && CanZPass(src, DOWN)) //Prevents us from pathfinding past open turfs. We cant use canpathingpass because we need to check if we are moving FROM an open turf and not TO an open turf to still make z-level pathfinding viable.
+		if(z == destination_turf.z)
+			return TRUE
+
 	// Destination blockers check
-	var/reverse_dir = get_dir(destination_turf, src)
+	var/reverse_dir = get_dir_multiz(destination_turf, src)
 	for(var/obj/iter_object in destination_turf)
 		// This is an optimization because of the massive call count of this code
 		if(!iter_object.density && iter_object.can_astar_pass == CANPATHINGPASS_DENSITY)
 			continue
-		if(!iter_object.CanPathingPass(ID, reverse_dir, caller, no_id))
+		if(!iter_object.CanPathingPass(ID, reverse_dir, am_caller, no_id))
 			return TRUE
 	return FALSE
+
+///Checks if we are on a turf that is relevant to z-leval pathfinding
+/proc/canTurfChangeZ(turf/T)
+	if(isopenturf(T))
+		return OPEN_SPACE_TURF
+
+	if(locate(/obj/structure/stairs) in T.contents)
+		return STAIR_TURF
+
+	return FALSE
+
+#undef OPEN_SPACE_TURF
+#undef STAIR_TURF

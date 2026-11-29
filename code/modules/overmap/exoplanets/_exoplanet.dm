@@ -64,7 +64,7 @@ GLOBAL_VAR_INIT(number_of_planetoids, 0)
 	var/list/spawned_features
 
 	//Either a type or a list of types and weights. You must include all types if it's a list
-	var/list/habitability_distribution = list(
+	var/list/habitability_distribution = alist(
 		HABITABILITY_IDEAL = 10,
 		HABITABILITY_OKAY = 40,
 		HABITABILITY_BAD = 50
@@ -339,12 +339,12 @@ GLOBAL_VAR_INIT(number_of_planetoids, 0)
 /area/exoplanet
 	name = "\improper Planetary surface"
 	ambience = list(
-		'sound/effects/wind/wind_2_1.ogg',
-		'sound/effects/wind/wind_2_2.ogg',
-		'sound/effects/wind/wind_3_1.ogg',
-		'sound/effects/wind/wind_4_1.ogg',
-		'sound/effects/wind/wind_4_2.ogg',
-		'sound/effects/wind/wind_5_1.ogg'
+		'sounds/effects/wind/wind_2_1.ogg',
+		'sounds/effects/wind/wind_2_2.ogg',
+		'sounds/effects/wind/wind_3_1.ogg',
+		'sounds/effects/wind/wind_4_1.ogg',
+		'sounds/effects/wind/wind_4_2.ogg',
+		'sounds/effects/wind/wind_5_1.ogg'
 	)
 	always_unpowered = TRUE
 	area_flags = AREA_FLAG_EXTERNAL

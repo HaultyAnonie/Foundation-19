@@ -36,10 +36,10 @@
 	if(world.time < last_paged + 5 SECONDS)
 		return
 	last_paged = world.time
-	var/paged = MS.send_to_department(department,"Department page to <b>[location]</b> received. <a href='?src=\ref[src];ack=1'>Take</a>", "*page*")
+	var/paged = MS.send_to_department(department,"Department page to <b>[location]</b> received. <a href='byond://?src=\ref[src];ack=1'>Take</a>", "*page*")
 	acknowledged = 0
 	if(paged)
-		playsound(src, 'sound/machines/ping.ogg', 60)
+		playsound(src, 'sounds/machines/ping.ogg', 60)
 		to_chat(user,SPAN_NOTICE("Page received by [paged] devices."))
 	else
 		to_chat(user,SPAN_WARNING("No valid destinations were found for the page."))
@@ -50,7 +50,7 @@
 	if(!powered())
 		return
 	if(!acknowledged && href_list["ack"])
-		playsound(src, 'sound/machines/ping.ogg', 60)
+		playsound(src, 'sounds/machines/ping.ogg', 60)
 		visible_message(SPAN_NOTICE("Page acknowledged."))
 		acknowledged = 1
 		var/obj/machinery/message_server/MS = get_message_server(z)

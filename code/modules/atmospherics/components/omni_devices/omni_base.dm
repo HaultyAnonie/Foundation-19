@@ -51,12 +51,16 @@
 	build_icons()
 
 /obj/machinery/atmospherics/omni/on_update_icon()
+	var/list/overlays_copy = list()
 	if(stat & NOPOWER)
-		set_overlays(overlays_off)
+		overlays_copy |= overlays_off
+		set_overlays(overlays_copy)
 	else if(error_check())
-		set_overlays(overlays_error)
+		overlays_copy |= overlays_error
+		set_overlays(overlays_copy)
 	else
-		set_overlays(use_power ? (overlays_on) : (overlays_off))
+		overlays_copy |= use_power ? (overlays_on) : (overlays_off)
+		set_overlays(overlays_copy)
 
 	underlays = underlays_current
 
@@ -89,8 +93,8 @@
 		add_fingerprint(user)
 		return 1
 	to_chat(user, SPAN_NOTICE("You begin to unfasten \the [src]..."))
-	playsound(src.loc, 'sound/items/Ratchet.ogg', 50, 1)
-	if(do_after(user, 40, src))
+	playsound(src.loc, 'sounds/items/Ratchet.ogg', 50, 1)
+	if(do_after(user, 5 SECONDS, src, bonus_percentage = 25))
 		user.visible_message( \
 			SPAN_NOTICE("\The [user] unfastens \the [src]."), \
 			SPAN_NOTICE("You have unfastened \the [src]."), \
@@ -99,7 +103,7 @@
 		qdel(src)
 
 /obj/machinery/atmospherics/omni/interface_interact(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 	return TRUE
 
 /obj/machinery/atmospherics/omni/proc/build_icons()

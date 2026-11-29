@@ -11,7 +11,7 @@
 /obj/item/projectile/energy/flash
 	name = "chemical shell"
 	icon_state = "bullet"
-	fire_sound = 'sound/weapons/gunshot/gunshot_pistol.ogg'
+	fire_sound = 'sounds/weapons/gunshot/gunshot_pistol.ogg'
 	damage = 5
 	agony = 20
 	life_span = 15 //if the shell hasn't hit anything after travelling this far it just explodes.
@@ -28,11 +28,11 @@
 	for (var/mob/living/carbon/M in viewers(T, flash_range))
 		if(M.eyecheck() < FLASH_PROTECTION_MAJOR)
 			M.flash_eyes()
-			M.eye_blurry += (brightness / 2)
-			M.confused += (brightness / 2)
+			M.adjust_eye_blur((brightness / 2) SECONDS)
+			M.adjust_confusion(brightness SECONDS)
 
 	//snap pop
-	playsound(src, 'sound/effects/snap.ogg', 50, 1)
+	playsound(src, 'sounds/effects/snap.ogg', 50, 1)
 	src.visible_message(SPAN_WARNING("\The [src] explodes in a bright flash!"))
 
 	var/datum/effect/effect/system/spark_spread/sparks = new /datum/effect/effect/system/spark_spread()
@@ -46,7 +46,7 @@
 /obj/item/projectile/energy/flash/flare
 	damage = 10
 	agony = 25
-	fire_sound = 'sound/weapons/gunshot/shotgun.ogg'
+	fire_sound = 'sounds/weapons/gunshot/shotgun.ogg'
 	flash_range = 2
 	brightness = 15
 
@@ -79,11 +79,11 @@
 /obj/item/projectile/energy/electrode //has more pain than a beam because it's harder to hit
 	name = "electrode"
 	icon_state = "spark"
-	fire_sound = 'sound/weapons/Taser.ogg'
+	fire_sound = 'sounds/weapons/Taser.ogg'
 	agony = 50
 	damage = 2
 	damage_type = BURN
-	eyeblur = 1//Some feedback that you've been hit
+	eyeblur = 1 SECOND //Some feedback that you've been hit
 	step_delay = 0.7
 	damage_falloff_list = list(
 		list(5, 0.97),
@@ -101,7 +101,7 @@
 /obj/item/projectile/energy/declone
 	name = "decloner beam"
 	icon_state = "declone"
-	fire_sound = 'sound/weapons/pulse3.ogg'
+	fire_sound = 'sounds/weapons/pulse3.ogg'
 	damage = 30
 	damage_type = CLONE
 	irradiate = 40
@@ -119,7 +119,7 @@
 	damage = 10
 	damage_type = TOX
 	agony = 40
-	stutter = 10
+	stutter = 10 SECONDS
 
 /obj/item/projectile/energy/bolt/large
 	name = "largebolt"
@@ -136,7 +136,7 @@
 /obj/item/projectile/energy/phoron
 	name = "phoron bolt"
 	icon_state = "energy"
-	fire_sound = 'sound/effects/stealthoff.ogg'
+	fire_sound = 'sounds/effects/stealthoff.ogg'
 	damage = 20
 	damage_type = TOX
 	irradiate = 20
@@ -144,16 +144,16 @@
 /obj/item/projectile/energy/plasmastun
 	name = "plasma pulse"
 	icon_state = "plasma_stun"
-	fire_sound = 'sound/weapons/blaster.ogg'
+	fire_sound = 'sounds/weapons/blaster.ogg'
 	armor_penetration = 10
 	life_span = 4
 	damage = 5
 	agony = 70
 	damage_type = BURN
 	vacuum_traversal = 0
-	var/min_dizziness_amt = 60
-	var/med_dizziness_amt = 120
-	var/max_dizziness_amt = 300
+	var/min_dizziness_amt = 60 SECONDS
+	var/med_dizziness_amt = 120 SECONDS
+	var/max_dizziness_amt = 300 SECONDS
 
 /obj/item/projectile/energy/plasmastun/proc/bang(mob/living/carbon/M)
 
@@ -173,13 +173,13 @@
 			ear_safety += 1
 
 	if(!ear_safety)
-		M.make_dizzy(max_dizziness_amt)
+		M.adjust_dizzy(max_dizziness_amt)
 		M.ear_damage += rand(1, 10)
 		M.ear_deaf = max(M.ear_deaf,15)
 	else if(ear_safety > 1)
-		M.make_dizzy(min_dizziness_amt)
+		M.adjust_dizzy(min_dizziness_amt)
 	else
-		M.make_dizzy(med_dizziness_amt)
+		M.adjust_dizzy(med_dizziness_amt)
 
 	if(M.ear_damage >= 15)
 		to_chat(M, SPAN_DANGER("Your ears start to ring badly!"))
@@ -199,23 +199,23 @@
 	armor_penetration = 0
 	life_span = 10
 	agony = 5
-	min_dizziness_amt = 5
-	med_dizziness_amt = 15
-	max_dizziness_amt = 20
+	min_dizziness_amt = 5 SECONDS
+	med_dizziness_amt = 15 SECONDS
+	max_dizziness_amt = 20 SECONDS
 
 /obj/item/projectile/energy/plasmastun/sonic
 	name = "sonic pulse"
 	icon_state = "sound"
-	fire_sound = 'sound/effects/basscannon.ogg'
+	fire_sound = 'sounds/effects/basscannon.ogg'
 	damage = 5
 	armor_penetration = 40
 	damage_type = BRUTE
 	vacuum_traversal = 0
 	penetration_modifier = 0.2
 	penetrating = 1
-	min_dizziness_amt = 10
-	med_dizziness_amt = 60
-	max_dizziness_amt = 120
+	min_dizziness_amt = 10 SECONDS
+	med_dizziness_amt = 60 SECONDS
+	max_dizziness_amt = 120 SECONDS
 
 /obj/item/projectile/energy/plasmastun/sonic/bang(mob/living/carbon/M)
 	..()
@@ -232,7 +232,7 @@
 /obj/item/projectile/energy/darkmatter
 	name = "dark matter pellet"
 	icon_state = "dark_pellet"
-	fire_sound = 'sound/weapons/eLuger.ogg'
+	fire_sound = 'sounds/weapons/eLuger.ogg'
 	damage = 10
 	armor_penetration = 35
 	damage_type = BRUTE
@@ -242,5 +242,5 @@
 	icon_state = "toxin"
 	damage = 18
 	damage_type = BURN
-	fire_sound = 'sound/weapons/alien_spit.ogg'
+	fire_sound = 'sounds/weapons/alien_spit.ogg'
 	pass_flags = PASS_FLAG_TABLE

@@ -129,7 +129,7 @@ var/list/global/tank_gauge_cache = list()
 			to_chat(user, SPAN_WARNING("The valve is stuck. You can't move it at all!"))
 			return
 		var/reduction = round(user.get_skill_value(SKILL_ATMOS) * 0.5) //0,1,1,2,2
-		if (do_after(user, (5 - reduction) SECONDS, src))
+		if (do_after(user, (6 - reduction) SECONDS, src, bonus_percentage = 25 + (5 * reduction)))
 			if (GET_FLAGS(tank_flags, TANK_FLAG_WELDED))
 				to_chat(user, SPAN_WARNING("The valve is stuck. You can't move it at all!"))
 				return
@@ -160,7 +160,7 @@ var/list/global/tank_gauge_cache = list()
 		if(GET_FLAGS(tank_flags, TANK_FLAG_WIRED) && proxyassembly.assembly)
 
 			to_chat(user, SPAN_NOTICE("You carefully begin clipping the wires that attach to the tank."))
-			if(do_after(user, 100,src))
+			if(do_after(user, 12 SECONDS, src, bonus_percentage = 25))
 				CLEAR_FLAGS(tank_flags, TANK_FLAG_WIRED)
 				to_chat(user, SPAN_NOTICE("You cut the wire and remove the device."))
 
@@ -184,7 +184,7 @@ var/list/global/tank_gauge_cache = list()
 					proxyassembly.receive_signal()
 
 		else if(GET_FLAGS(tank_flags, TANK_FLAG_WIRED))
-			if(do_after(user, 10, src))
+			if(do_after(user, 1 SECOND, src, bonus_percentage = 100))
 				to_chat(user, SPAN_NOTICE("You quickly clip the wire from the tank."))
 				CLEAR_FLAGS(tank_flags, TANK_FLAG_WIRED)
 				update_icon(TRUE)
@@ -196,7 +196,7 @@ var/list/global/tank_gauge_cache = list()
 		if(GET_FLAGS(tank_flags, TANK_FLAG_WIRED))
 			add_fingerprint(user)
 			to_chat(user, SPAN_NOTICE("You begin attaching the assembly to \the [src]."))
-			if(do_after(user, 50, src))
+			if(do_after(user, 7 SECONDS, src, bonus_percentage = 25))
 				to_chat(user, SPAN_NOTICE("You finish attaching the assembly to \the [src]."))
 				GLOB.bombers += "[key_name(user)] attached an assembly to a wired [src]. Temp: [air_contents.temperature-T0C]"
 				log_and_message_staff("attached an assembly to a wired [src]. Temp: [air_contents.temperature-T0C]", user)
@@ -215,7 +215,7 @@ var/list/global/tank_gauge_cache = list()
 			add_fingerprint(user)
 			if(!GET_FLAGS(tank_flags, TANK_FLAG_WELDED))
 				to_chat(user, SPAN_NOTICE("You begin welding the \the [src] emergency pressure relief valve."))
-				if(do_after(user, 40,src))
+				if(do_after(user, 5 SECONDS, src, bonus_percentage = 25))
 					to_chat(user, SPAN_NOTICE("You carefully weld \the [src] emergency pressure relief valve shut.</span><span class='warning'> \The [src] may now rupture under pressure!"))
 					SET_FLAGS(tank_flags, TANK_FLAG_WELDED)
 					CLEAR_FLAGS(tank_flags, TANK_FLAG_LEAKING)
@@ -241,27 +241,26 @@ var/list/global/tank_gauge_cache = list()
 
 				src.air_contents.temperature = new_temperature
 
-	if(istype(W, /obj/item/flamethrower))
-		var/obj/item/flamethrower/F = W
-		if(!F.status || F.tank || !user.unEquip(src, F))
-			return
-		master = F
-		F.tank = src
-
 /obj/item/tank/attack_self(mob/user as mob)
 	add_fingerprint(user)
 	if (!air_contents)
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
 // There's GOT to be a better way to do this
 	if (proxyassembly.assembly)
 		proxyassembly.assembly.attack_self(user)
 
-/obj/item/tank/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1)
+/obj/item/tank/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Tank", "Tank", 500, 300)
+		ui.open()
+
+/obj/item/tank/tgui_data(mob/user)
 	var/mob/living/carbon/location = null
 
-	if(istype(loc, /obj/item/rig))		// check for tanks in rigs
+	if(istype(loc, /obj/item/rig))
 		if(istype(loc.loc, /mob/living/carbon))
 			location = loc.loc
 	else if(istype(loc, /mob/living/carbon))
@@ -272,8 +271,7 @@ var/list/global/tank_gauge_cache = list()
 		if(location.internal==src)
 			using_internal = 1
 
-	// this is the data which will be sent to the ui
-	var/data[0]
+	var/data = list()
 	data["tankPressure"] = round(air_contents && air_contents.return_pressure() ? air_contents.return_pressure() : 0)
 	data["releasePressure"] = round(distribute_pressure ? distribute_pressure : 0)
 	data["defaultReleasePressure"] = round(initial(distribute_pressure))
@@ -284,13 +282,13 @@ var/list/global/tank_gauge_cache = list()
 	if(istype(location))
 		var/mask_check = 0
 
-		if(location.internal == src)	// if tank is current internal
+		if(location.internal == src)
 			mask_check = 1
-		else if(src in location)		// or if tank is in the mobs possession
-			if(!location.internal)		// and they do not have any active internals
+		else if(src in location)
+			if(!location.internal)
 				mask_check = 1
-		else if(istype(loc, /obj/item/rig) && (loc in location))	// or the rig is in the mobs possession
-			if(!location.internal)		// and they do not have any active internals
+		else if(istype(loc, /obj/item/rig) && (loc in location))
+			if(!location.internal)
 				mask_check = 1
 
 		if(mask_check)
@@ -301,37 +299,26 @@ var/list/global/tank_gauge_cache = list()
 				if(H.head && (H.head.item_flags & ITEM_FLAG_AIRTIGHT))
 					data["maskConnected"] = 1
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-		// for a list of parameters and their descriptions see the code docs in \code\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "tanks.tmpl", "Tank", 500, 300)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		ui.set_auto_update(1)
+	return data
 
-/obj/item/tank/Topic(user, href_list, state = GLOB.inventory_state)
-	..()
+/obj/item/tank/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
 
-/obj/item/tank/OnTopic(user, href_list)
-	if (href_list["dist_p"])
-		if (href_list["dist_p"] == "reset")
+	if (action == "dist_p")
+		if (params["dist_p"] == "reset")
 			distribute_pressure = initial(distribute_pressure)
-		else if (href_list["dist_p"] == "max")
+		else if (params["dist_p"] == "max")
 			distribute_pressure = TANK_MAX_RELEASE_PRESSURE
 		else
-			var/cp = text2num(href_list["dist_p"])
+			var/cp = text2num(params["dist_p"])
 			distribute_pressure += cp
 		distribute_pressure = min(max(round(distribute_pressure), 0), TANK_MAX_RELEASE_PRESSURE)
-		return TOPIC_REFRESH
+		return TRUE
 
-	if (href_list["stat"])
+	if (action == "stat")
 		toggle_valve(usr)
-		return TOPIC_REFRESH
+		return TRUE
 
 /obj/item/tank/proc/toggle_valve(mob/user)
 
@@ -498,7 +485,7 @@ var/list/global/tank_gauge_cache = list()
 			if(!T)
 				return
 			//T.assume_air(air_contents) // Commented out until hot air is "rebalanced". ~Tsurupeta
-			playsound(get_turf(src), 'sound/weapons/gunshot/shotgun.ogg', 20, 1)
+			playsound(get_turf(src), 'sounds/weapons/gunshot/shotgun.ogg', 20, 1)
 			visible_message("[icon2html(src, viewers(get_turf(src)))] <span class='danger'>\The [src] flies apart!</span>", SPAN_WARNING("You hear a bang!"))
 			T.hotspot_expose(air_contents.temperature, 70, 1)
 
@@ -531,7 +518,7 @@ var/list/global/tank_gauge_cache = list()
 			T.assume_air(leaked_gas)
 			if(!GET_FLAGS(tank_flags, TANK_FLAG_LEAKING))
 				visible_message("[icon2html(src, viewers(get_turf(src)))] <span class='warning'>\The [src] relief valve flips open with a hiss!</span>", "You hear hissing.")
-				playsound(loc, 'sound/effects/spray.ogg', 10, 1, -3)
+				playsound(loc, 'sounds/effects/spray.ogg', 10, 1, -3)
 				SET_FLAGS(tank_flags, TANK_FLAG_LEAKING)
 				#ifdef FIREDBG
 				log_debug(SPAN_WARNING("[x],[y] tank is leaking: [pressure] kPa, integrity [integrity]"))

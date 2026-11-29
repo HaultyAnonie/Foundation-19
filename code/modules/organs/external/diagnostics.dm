@@ -127,7 +127,7 @@
 		to_chat(user, SPAN_NOTICE("You find no visible wounds."))
 
 	to_chat(user, SPAN_NOTICE("Checking skin now..."))
-	if(!do_after(user, 1 SECOND, owner))
+	if(!do_after(user, 1 SECOND, owner, bonus_percentage = 100))
 		return
 
 	var/list/badness = list()
@@ -142,7 +142,7 @@
 		to_chat(user, SPAN_WARNING("[owner]'s skin is [english_list(badness)]."))
 
 	to_chat(user, SPAN_NOTICE("Checking bones now..."))
-	if(!do_after(user, 1 SECOND, owner))
+	if(!do_after(user, 1 SECOND, owner, bonus_percentage = 100))
 		return
 
 	if(status & ORGAN_BROKEN)
@@ -185,7 +185,7 @@
 /decl/diagnostic_sign/proc/get_description(mob/user)
 	. = descriptor
 	if(user && user.skill_check(SKILL_MEDICAL, hint_min_skill))
-		. += "<small><a href='?src=\ref[src];show_diagnostic_hint=1'>(?)</a></small>"
+		. += "<small><a href='byond://?src=\ref[src];show_diagnostic_hint=1'>(?)</a></small>"
 
 /decl/diagnostic_sign/Topic(href, list/href_list)
 	. = ..()

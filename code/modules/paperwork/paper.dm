@@ -1,6 +1,3 @@
-// large amount of fields creates a heavy load on the server, see updateinfolinks() and addtofield()
-#define MAX_FIELDS 50
-
 #define PAPER_CAMERA_DISTANCE 2
 #define PAPER_EYEBALL_DISTANCE 3
 
@@ -37,13 +34,16 @@
 	var/list/ico[0]      //Icons and
 	var/list/offset_x[0] //offsets stored for later
 	var/list/offset_y[0] //usage by the photocopier
-	var/spam_flag = 0
 	var/last_modified_ckey
 	var/age = 0
 	var/list/metadata
-	var/readable = TRUE  //Paper will not be able to be written on and will not bring up a window upon examine if FALSE
-	var/is_memo = FALSE  //If TRUE, paper will act the same as readable = FALSE, but will also be unrenameable.
 	var/datum/language/language = LANGUAGE_ENGLISH // Language the paper was written in. Editable by users up until something's actually written
+
+	///Whether or not title should be show in the desc.
+	var/show_title = TRUE
+
+	var/tgui_force
+	var/tgui_editable
 
 	var/const/deffont = "Verdana"
 	var/const/signfont = "Times New Roman"
@@ -88,7 +88,7 @@
 	return TRUE
 
 /obj/item/paper/on_update_icon()
-	if(icon_state == "paper_talisman" || is_memo)
+	if(icon_state == "paper_talisman")
 		return
 	else if(info)
 		icon_state = "paper_words"
@@ -101,7 +101,7 @@
 
 /obj/item/paper/examine(mob/user, distance)
 	. = ..()
-	if(!is_memo && name != "sheet of paper")
+	if(name != "sheet of paper" && show_title)
 		to_chat(user, "It's titled '[name]'.")
 	if(distance <= 1)
 		show_content(usr)
@@ -134,7 +134,7 @@
 			if (L.has_written_form)
 				selectable_languages += L
 
-	var/new_language = input(user, "What language do you want to write in?", "Change language", language) as null|anything in selectable_languages
+	var/new_language = tgui_input_list(user, "What language do you want to write in?", "Change language", selectable_languages, language)
 	if (!new_language || new_language == language)
 		to_chat(user, SPAN_NOTICE("You decide to leave the language as [language.name]."))
 		return
@@ -145,14 +145,45 @@
 
 
 /obj/item/paper/proc/show_content(mob/user, force, editable)
-	if (!readable || is_memo)
-		return
 	if (isclient(user))
 		var/client/C = user
 		user = C.mob
 	if (!user)
 		return
-	var/can_read = force || isghost(user)
+	tgui_force = force
+	tgui_editable = editable
+	tgui_interact(user)
+
+	if(isnull(name))
+		crash_with("Paper failed a sanity check. It has no name. Report that! | Type: [type]")
+
+/obj/item/paper/tgui_interact(mob/user, datum/tgui/ui)
+	if (isclient(user))
+		var/client/C = user
+		user = C.mob
+	if (!user)
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "Paper", name)
+		ui.open()
+
+/obj/item/paper/tgui_state(mob/user)
+	if (tgui_force)
+		return GLOB.always_tgui_state
+	if (user && user.contains(src))
+		return GLOB.deep_inventory_tgui_state
+	return GLOB.default_tgui_state
+
+/obj/item/paper/tgui_data(mob/user)
+	if (isclient(user))
+		var/client/C = user
+		user = C.mob
+	var/list/data = list()
+	if (!user)
+		return data
+
+	var/can_read = tgui_force || isghost(user)
 	if (!can_read)
 		can_read = isAI(user)
 		if (can_read)
@@ -162,47 +193,64 @@
 			can_read = ishuman(user) || issilicon(user)
 			if (can_read)
 				can_read = get_dist(src, user) < PAPER_EYEBALL_DISTANCE
-	var/html = "<html><head><title>[name]</title></head><body bgcolor='[color]'>"
-	if (!can_read)
-		html += PAPER_META_BAD("The paper is too far away or you can't read.")
-		html += "<hr/></body></html>"
+
 	var/has_content = length(info)
-	var/has_language = force || (language in user.languages)
-	if (has_content && !has_language && !isghost(user))
-		html += PAPER_META_BAD("The paper is written in a language you don't understand.")
-		html += "<hr/>" + language.scramble(info)
-	else if (editable)
-		if (has_content)
-			html += PAPER_META("The paper is written in [language.name].")
-			html += "<hr/>" + info_links
-		else if (force || length(user.languages))
-			if (!has_language)
-				language = user.languages[1]
-			html += PAPER_META("You are writing in <a href='?src=\ref[src];change_language=1'>[language.name]</a>.")
-			html += "<hr/>" + info_links
-		else
-			html += PAPER_META_BAD("You can't write without knowing a language.")
+	var/has_language = tgui_force || (language in user.languages)
+	var/editable = tgui_editable
+	var/can_write = tgui_force || length(user.languages)
+	var/unknown_language = has_content && !has_language && !isghost(user)
+	var/can_change_language = editable && !has_content && can_write
+
+	if (editable && !has_content && can_write && !has_language)
+		language = user.languages[1]
+
+	var/show_links = editable && (has_content ? (has_language || isghost(user)) : can_write)
+
+	var/content = ""
+	if (show_links)
+		content = get_tgui_info_links()
 	else if (has_content)
-		html += PAPER_META("The paper is written in [language.name].")
-		html += "<hr/>" + info
-	html += "[stamps]</body></html>"
-	show_browser(user, html, "window=paper_[name]")
-	onclose(user, "paper_[name]")
-	if(isnull(name))
-		crash_with("Paper failed a sanity check. It has no name. Report that! | Type: [type]")
+		content = (has_language || isghost(user)) ? info : language.scramble(info)
+
+	var/obj/item/I = user.get_active_hand()
+	var/has_pen = istype(I, /obj/item/pen)
+	if (!has_pen && user.back && istype(user.back, /obj/item/rig))
+		var/obj/item/rig/r = user.back
+		var/obj/item/rig_module/device/pen/m = locate(/obj/item/rig_module/device/pen) in r.installed_modules
+		if (!r.offline && m)
+			has_pen = TRUE
+
+	data["name"] = name
+	data["content_html"] = content
+	data["info_links"] = show_links ? get_tgui_info_links() : ""
+	data["stamps"] = stamps ? stamps : ""
+	data["language"] = language ? language.name : "Unknown"
+	data["has_language"] = has_language
+	data["has_content"] = has_content
+	data["blank"] = !has_content
+	data["editable"] = editable
+	data["show_links"] = show_links
+	data["can_read"] = can_read
+	data["can_change_language"] = can_change_language
+	data["no_language"] = editable && !has_content && !can_write
+	data["unknown_language"] = unknown_language
+	data["free_space"] = free_space
+	data["has_pen"] = has_pen
+	return data
 
 /obj/item/paper/verb/rename()
 	set name = "Rename paper"
 	set category = "Object"
 	set src in usr
 
-	if((MUTATION_CLUMSY in usr.mutations) && prob(50))
+	if(((MUTATION_CLUMSY in usr.mutations) || (HAS_TRAIT(usr, TRAIT_CLUMSY))) && prob(50))
 		to_chat(usr, SPAN_WARNING("You cut yourself on the paper."))
 		return
-	else if(is_memo)
-		to_chat(usr, SPAN_NOTICE("You decide not to alter the name of \the [src]."))
+
+	var/u_name = tgui_input_text(usr, "What would you like to label the paper?", "Paper Labelling", name, MAX_NAME_LEN)
+	if(!u_name)
 		return
-	var/n_name = sanitizeSafe(input(usr, "What would you like to label the paper?", "Paper Labelling", null)  as text, MAX_NAME_LEN)
+	var/n_name = sanitizeSafe(u_name, MAX_NAME_LEN)
 
 	// We check loc one level up, so we can rename in clipboards and such. See also: /obj/item/photo/rename()
 	if(!n_name || !CanInteract(usr, GLOB.deep_inventory_state))
@@ -282,11 +330,12 @@
 				head.forehead_graffiti = null
 				head.graffiti_style = null
 
-/obj/item/paper/proc/addtofield(id, text, links = 0)
+/obj/item/paper/proc/addtofield(id, text, links = FALSE, overwrite = FALSE)
 	var/locid = 0
 	var/laststart = 1
 	var/textindex = 1
-	while(locid < MAX_FIELDS)
+	var/field_start = null
+	while(locid < MAX_PAPER_FIELDS)
 		var/istart = 0
 		if(links)
 			istart = findtext(info_links, "<span class=\"paper_field\">", laststart)
@@ -305,16 +354,23 @@
 			else
 				iend = findtext(info, "</span>", istart)
 
+			field_start = istart
 			textindex = iend
 			break
 
 	if(links)
 		var/before = copytext(info_links, 1, textindex)
 		var/after = copytext(info_links, textindex)
+		if(overwrite)
+			var/field_closing = findtext(info_links, ">", field_start)
+			before = copytext(info_links, 1, field_closing + 1)
 		info_links = before + text + after
 	else
 		var/before = copytext(info, 1, textindex)
 		var/after = copytext(info, textindex)
+		if(overwrite)
+			var/field_closing = findtext(info, ">", field_start)
+			before = copytext(info, 1, field_closing + 1)
 		info = before + text + after
 		updateinfolinks()
 
@@ -322,8 +378,17 @@
 	info_links = info
 	var/i = 0
 	for(i=1,i<=fields,i++)
-		addtofield(i, "<font face=\"[deffont]\"><A href='?src=\ref[src];write=[i]'>write</A></font>", 1)
-	info_links = info_links + "<font face=\"[deffont]\"><A href='?src=\ref[src];write=end'>write</A></font>"
+		addtofield(i, "<font face=\"[deffont]\"><A href='byond://?src=\ref[src];write=[i]'>write</A></font>", TRUE)
+	info_links = info_links + "<font face=\"[deffont]\"><A href='byond://?src=\ref[src];write=end'>write</A></font>"
+
+/obj/item/paper/proc/get_tgui_info_links()
+	var/html = info_links
+	if (!html)
+		return ""
+	for (var/i = 1 to fields)
+		html = replacetext(html, "href='byond://?src=\ref[src];write=[i]'", "href='byond://?src=\ref[src];write=[i]' data-paper-act='write' data-paper-field='[i]'")
+	html = replacetext(html, "href='byond://?src=\ref[src];write=end'", "href='byond://?src=\ref[src];write=end' data-paper-act='write' data-paper-field='end'")
+	return html
 
 
 /obj/item/paper/proc/clearpaper()
@@ -354,6 +419,10 @@
 		t = replacetext(t, "\[/small\]", "")
 		t = replacetext(t, "\[list\]", "")
 		t = replacetext(t, "\[/list\]", "")
+		t = replacetext(t, "\[ulist\]", "")
+		t = replacetext(t, "\[/ulist\]", "")
+		t = replacetext(t, "\[olist\]", "")
+		t = replacetext(t, "\[/olist\]", "")
 		t = replacetext(t, "\[table\]", "")
 		t = replacetext(t, "\[/table\]", "")
 		t = replacetext(t, "\[row\]", "")
@@ -370,16 +439,9 @@
 	t = pencode2html(t)
 
 	//Count the fields
-	var/laststart = 1
-	while(fields < MAX_FIELDS)
-		var/i = findtext(t, "<span class=\"paper_field\">", laststart)	//</span>
-		if(i==0)
-			break
-		laststart = i+1
-		fields++
+	fields = clamp(fields + count_fields_from_html(t), 0, MAX_PAPER_FIELDS)
 
 	return t
-
 
 /obj/item/paper/proc/burnpaper(obj/item/flame/P, mob/user)
 	var/class = "warning"
@@ -403,81 +465,84 @@
 				to_chat(user, SPAN_WARNING("You must hold \the [P] steady to burn \the [src]."))
 
 
-/obj/item/paper/Topic(href, href_list)
-	..()
+/obj/item/paper/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if (..())
+		return TRUE
 	if(!usr || (usr.stat || usr.restrained()))
-		return
+		return TRUE
 
-	if (href_list["change_language"])
-		choose_language(usr)
-		show_content(usr, editable = TRUE)
-		return
+	switch(action)
+		if("change_language")
+			tgui_force = FALSE
+			tgui_editable = TRUE
+			choose_language(usr)
+			SStgui.update_uis(src)
+			return TRUE
 
-	if(href_list["write"])
-		var/id = href_list["write"]
-		//var/t = strip_html_simple(input(usr, "What text do you wish to add to " + (id=="end" ? "the end of the paper" : "field "+id) + "?", "[name]", null),8192) as message
+		if("write")
+			var/id = params["field"]
 
-		if(free_space <= 0)
-			to_chat(usr, SPAN_INFO("There isn't enough space left on \the [src] to write anything."))
-			return
+			if(free_space <= 0)
+				to_chat(usr, SPAN_INFO("There isn't enough space left on \the [src] to write anything."))
+				return TRUE
 
-		var/obj/item/I = usr.get_active_hand() // Check to see if he still got that darn pen, also check what type of pen
-		var/iscrayon = 0
-		var/isfancy = 0
-		if(!istype(I, /obj/item/pen))
-			if(usr.back && istype(usr.back,/obj/item/rig))
-				var/obj/item/rig/r = usr.back
-				var/obj/item/rig_module/device/pen/m = locate(/obj/item/rig_module/device/pen) in r.installed_modules
-				if(!r.offline && m)
-					I = m.device
+			var/obj/item/I = usr.get_active_hand() // Check to see if he still got that darn pen, also check what type of pen
+			var/iscrayon = 0
+			var/isfancy = 0
+			if(!istype(I, /obj/item/pen))
+				if(usr.back && istype(usr.back,/obj/item/rig))
+					var/obj/item/rig/r = usr.back
+					var/obj/item/rig_module/device/pen/m = locate(/obj/item/rig_module/device/pen) in r.installed_modules
+					if(!r.offline && m)
+						I = m.device
+					else
+						return TRUE
 				else
-					return
+					return TRUE
+
+			var/obj/item/pen/P = I
+			if(!P.active)
+				P.toggle()
+
+			if(P.iscrayon)
+				iscrayon = TRUE
+
+			if(P.isfancy)
+				isfancy = TRUE
+			sanitize()
+			var/t = tgui_input_text(usr, "Enter what you want to write:", "Write", null, free_space, TRUE, trim = FALSE)
+			if(!t)
+				return TRUE
+
+			// if paper is not in usr, then it must be near them, or in a clipboard or folder, which must be in or near usr
+			if(src.loc != usr && !src.Adjacent(usr) && !((istype(src.loc, /obj/item/material/clipboard) || istype(src.loc, /obj/item/folder)) && (src.loc.loc == usr || src.loc.Adjacent(usr)) ) )
+				return TRUE
+
+			var/last_fields_value = fields
+			t = parsepencode(t, I, usr, iscrayon, isfancy) // Encode everything from pencode to html
+
+			if(fields > MAX_PAPER_FIELDS)
+				to_chat(usr, SPAN_WARNING("Too many fields. Sorry, you can't do this."))
+				fields = last_fields_value
+				return TRUE
+
+			if(id!="end")
+				addtofield(text2num(id), t) // He wants to edit a field, let him.
 			else
-				return
+				info += t // Oh, he wants to edit to the end of the file, let him.
+				updateinfolinks()
 
-		var/obj/item/pen/P = I
-		if(!P.active)
-			P.toggle()
+			last_modified_ckey = usr.ckey
 
-		if(P.iscrayon)
-			iscrayon = TRUE
+			update_space(t)
 
-		if(P.isfancy)
-			isfancy = TRUE
-
-		var/t =  sanitize(input("Enter what you want to write:", "Write", null, null) as message, free_space, extra = 0, trim = 0)
-
-		if(!t)
-			return
-
-		// if paper is not in usr, then it must be near them, or in a clipboard or folder, which must be in or near usr
-		if(src.loc != usr && !src.Adjacent(usr) && !((istype(src.loc, /obj/item/material/clipboard) || istype(src.loc, /obj/item/folder)) && (src.loc.loc == usr || src.loc.Adjacent(usr)) ) )
-			return
-
-		var/last_fields_value = fields
-
-		t = parsepencode(t, I, usr, iscrayon, isfancy) // Encode everything from pencode to html
-
-
-		if(fields > MAX_FIELDS)
-			to_chat(usr, SPAN_WARNING("Too many fields. Sorry, you can't do this."))
-			fields = last_fields_value
-			return
-
-		if(id!="end")
-			addtofield(text2num(id), t) // He wants to edit a field, let him.
-		else
-			info += t // Oh, he wants to edit to the end of the file, let him.
-			updateinfolinks()
-
-		last_modified_ckey = usr.ckey
-
-		update_space(t)
-
-		show_content(usr, editable = TRUE)
-
-		playsound(src, pick('sound/effects/pen1.ogg','sound/effects/pen2.ogg'), 10)
-		update_icon()
+			tgui_force = FALSE
+			tgui_editable = TRUE
+			SStgui.update_uis(src)
+			playsound(src, pick('sounds/effects/pen1.ogg','sounds/effects/pen2.ogg'), 10)
+			update_icon()
+			return TRUE
+	return FALSE
 
 
 /obj/item/paper/attackby(obj/item/P as obj, mob/user as mob)
@@ -566,7 +631,7 @@
 		stamped += P.type
 		add_overlay(stampoverlay)
 
-		playsound(src, 'sound/effects/stamp.ogg', 50, 1)
+		playsound(src, 'sounds/effects/stamp.ogg', 50, 1)
 		to_chat(user, SPAN_NOTICE("You stamp the paper with your [P.name]."))
 
 	else if(istype(P, /obj/item/flame))
@@ -587,6 +652,32 @@
 /obj/item/paper/proc/show_info(mob/user)
 	return info
 
+// Coarse - Cramples the paper
+// 1:1 - Returns random paper type
+// Very Fine - Returns anomalous paper with various effects and blasts an EMP
+/obj/item/paper/Conversion914(mode = MODE_ONE_TO_ONE, mob/living/user = usr)
+	switch(mode)
+		if(MODE_COARSE)
+			if(icon_state == "scrap")
+				return
+			info = stars(info, 85)
+			icon_state = "scrap"
+			return src
+		if(MODE_ONE_TO_ONE)
+			return pick(typesof(/obj/item/paper))
+		if(MODE_VERY_FINE)
+			// You think you can just shove a shit-ton of paper in there? Fuck you, that's what you get
+			if(locate(/obj/item/paper/self_writing) in get_turf(src))
+				empulse(get_turf(src), 7, 14)
+				if(istype(user))
+					to_chat(user, SPAN_DANGER("You feel thousands of paper cuts appearing on your skin..."))
+					for(var/i = 1 to 10)
+						addtimer(CALLBACK(user, TYPE_PROC_REF(/mob/living, apply_damage), rand(3, 9), BRUTE, pick(BP_ALL_LIMBS), DAM_SHARP), i * (2 SECONDS))
+						addtimer(CALLBACK(GLOBAL_PROC, GLOBAL_PROC_REF(playsound), get_turf(user), 'sounds/weapons/bladeslice.ogg', rand(25, 50), TRUE), i * (2 SECONDS))
+				return null
+			empulse(get_turf(src), rand(0, 2), rand(2, 7))
+			return /obj/item/paper/self_writing
+	return ..()
 
 //For supply.
 /obj/item/paper/manifest
@@ -649,7 +740,6 @@
 /obj/item/paper/aromatherapy_disclaimer
 	name = "aromatherapy disclaimer"
 	info = "<I>The manufacturer and the retailer make no claims of the contained products' effacy.</I> <BR><BR><B>Use at your own risk.</B>"
-
 
 #undef PAPER_CAMERA_DISTANCE
 #undef PAPER_EYEBALL_DISTANCE

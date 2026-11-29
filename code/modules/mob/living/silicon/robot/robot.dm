@@ -35,12 +35,12 @@
 
 //Hud stuff
 
-	var/obj/screen/inv1 = null
-	var/obj/screen/inv2 = null
-	var/obj/screen/inv3 = null
+	var/atom/movable/screen/inv1 = null
+	var/atom/movable/screen/inv2 = null
+	var/atom/movable/screen/inv3 = null
 
 	var/shown_robot_modules = 0 //Used to determine whether they have the module menu shown or not
-	var/obj/screen/robot_modules_background
+	var/atom/movable/screen/robot_modules_background
 
 //3 Modules can be activated at any one time.
 	var/obj/item/robot_module/module = null
@@ -72,7 +72,7 @@
 	var/has_power = TRUE
 	var/spawn_module = null
 
-	var/spawn_sound = 'sound/voice/liveagain.ogg'
+	var/spawn_sound = 'sounds/voice/liveagain.ogg'
 	var/pitch_toggle = TRUE
 	var/list/req_access = list(ACCESS_ROBOTICS)
 	var/ident = 0
@@ -224,20 +224,7 @@
 /mob/living/silicon/robot/proc/set_module_sprites(list/new_sprites)
 	if(new_sprites && new_sprites.len)
 		module_sprites = new_sprites.Copy()
-		//Custom_sprite check and entry
-
-		if (custom_sprite)
-			var/list/valid_states = icon_states(CUSTOM_ITEM_SYNTH)
-			if("[ckey]-[modtype]" in valid_states)
-				module_sprites["Custom"] = "[src.ckey]-[modtype]"
-				icon = CUSTOM_ITEM_SYNTH
-				icontype = "Custom"
-			else
-				icontype = module_sprites[1]
-				icon = 'icons/mob/robots.dmi'
-				to_chat(src, SPAN_WARNING("Custom Sprite Sheet does not contain a valid icon_state for [ckey]-[modtype]"))
-		else
-			icontype = module_sprites[1]
+		icontype = module_sprites[1]
 		icon_state = module_sprites[icontype]
 	update_icon()
 	return module_sprites
@@ -326,9 +313,6 @@
 	if (camera)
 		camera.c_tag = changed_name
 
-	if(!custom_sprite) //Check for custom sprite
-		set_custom_sprite()
-
 	//Flavour text.
 	if(client)
 		var/module_flavour = client.prefs.flavour_texts_robot[modtype]
@@ -355,7 +339,7 @@
 /mob/living/silicon/robot/verb/toggle_panel_lock()
 	set name = "Toggle Panel Lock"
 	set category = "Silicon Commands"
-	if(!opened && has_power && do_after(usr, 60) && !opened && has_power)
+	if(!opened && has_power && do_after(usr, 7 SECONDS, bonus_percentage = 25) && !opened && has_power)
 		to_chat(src, "You [locked ? "un" : ""]lock your panel.")
 		locked = !locked
 
@@ -500,7 +484,7 @@
 			return
 		var/obj/item/weldingtool/WT = W
 		if (WT.remove_fuel(0))
-			user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+			user.setClickCooldown(CLICK_CD_ATTACK)
 			adjustBruteLoss(-30)
 			updatehealth()
 			add_fingerprint(user)
@@ -516,7 +500,7 @@
 			return
 		var/obj/item/stack/cable_coil/coil = W
 		if (coil.use(1))
-			user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+			user.setClickCooldown(CLICK_CD_ATTACK)
 			adjustFireLoss(-30)
 			updatehealth()
 			for(var/mob/O in viewers(user, null))
@@ -526,7 +510,7 @@
 		if(opened)
 			if(cell)
 				user.visible_message(SPAN_NOTICE("\The [user] begins clasping shut \the [src]'s maintenance hatch."), SPAN_NOTICE("You begin closing up \the [src]."))
-				if(do_after(user, 50, src))
+				if(do_after(user, 6 SECONDS, src, bonus_percentage = 25))
 					to_chat(user, SPAN_NOTICE("You close \the [src]'s maintenance hatch."))
 					opened = FALSE
 					update_icon()
@@ -538,7 +522,7 @@
 					return
 
 				user.visible_message(SPAN_NOTICE("\The [user] begins ripping [mmi] from [src]."), SPAN_NOTICE("You jam the crowbar into the robot and begin levering [mmi]."))
-				if(do_after(user, 50, src))
+				if(do_after(user, 6 SECONDS, src, bonus_percentage = 25))
 					dismantle(user)
 
 			else
@@ -571,7 +555,7 @@
 				to_chat(user, "The cover is locked and cannot be opened.")
 			else
 				user.visible_message(SPAN_NOTICE("\The [user] begins prying open \the [src]'s maintenance hatch."), SPAN_NOTICE("You start opening \the [src]'s maintenance hatch."))
-				if(do_after(user, 50, src))
+				if(do_after(user, 6 SECONDS, src, bonus_percentage = 25))
 					to_chat(user, SPAN_NOTICE("You open \the [src]'s maintenance hatch."))
 					opened = TRUE
 					update_icon()
@@ -750,9 +734,9 @@
 	dat += {"
 	<B>Activated Modules</B>
 	<BR>
-	Module 1: [module_state_1 ? "<A HREF=?src=\ref[src];mod=\ref[module_state_1]>[module_state_1]<A>" : "No Module"]<BR>
-	Module 2: [module_state_2 ? "<A HREF=?src=\ref[src];mod=\ref[module_state_2]>[module_state_2]<A>" : "No Module"]<BR>
-	Module 3: [module_state_3 ? "<A HREF=?src=\ref[src];mod=\ref[module_state_3]>[module_state_3]<A>" : "No Module"]<BR>
+	Module 1: [module_state_1 ? "<A href=byond://?src=\ref[src];mod=\ref[module_state_1]>[module_state_1]<A>" : "No Module"]<BR>
+	Module 2: [module_state_2 ? "<A href=byond://?src=\ref[src];mod=\ref[module_state_2]>[module_state_2]<A>" : "No Module"]<BR>
+	Module 3: [module_state_3 ? "<A href=byond://?src=\ref[src];mod=\ref[module_state_3]>[module_state_3]<A>" : "No Module"]<BR>
 	<BR>
 	<B>Installed Modules</B><BR><BR>"}
 
@@ -763,17 +747,17 @@
 		else if(activated(obj))
 			dat += text("[obj]: <B>Activated</B><BR>")
 		else
-			dat += text("[obj]: <A HREF=?src=\ref[src];act=\ref[obj]>Activate</A><BR>")
+			dat += text("[obj]: <A href=byond://?src=\ref[src];act=\ref[obj]>Activate</A><BR>")
 	if (emagged)
 		if(activated(module.emag))
 			dat += text("[module.emag]: <B>Activated</B><BR>")
 		else
-			dat += text("[module.emag]: <A HREF=?src=\ref[src];act=\ref[module.emag]>Activate</A><BR>")
+			dat += text("[module.emag]: <A href=byond://?src=\ref[src];act=\ref[module.emag]>Activate</A><BR>")
 /*
 		if(activated(obj))
-			dat += text("[obj]: \[<B>Activated</B> | <A HREF=?src=\ref[src];deact=\ref[obj]>Deactivate</A>\]<BR>")
+			dat += text("[obj]: \[<B>Activated</B> | <A href=byond://?src=\ref[src];deact=\ref[obj]>Deactivate</A>\]<BR>")
 		else
-			dat += text("[obj]: \[<A HREF=?src=\ref[src];act=\ref[obj]>Activate</A> | <B>Deactivated</B>\]<BR>")
+			dat += text("[obj]: \[<A href=byond://?src=\ref[src];act=\ref[obj]>Activate</A> | <B>Deactivated</B>\]<BR>")
 */
 	show_browser(src, dat, "window=robotmod")
 
@@ -857,7 +841,7 @@
 		if(module.type == /obj/item/robot_module/janitor)
 			var/turf/tile = loc
 			if(isturf(tile))
-				tile.clean_blood()
+				tile.clean()
 				if (istype(tile, /turf/simulated))
 					var/turf/simulated/S = tile
 					S.dirt = 0
@@ -867,23 +851,23 @@
 							qdel(A)
 					else if(istype(A, /obj/item))
 						var/obj/item/cleaned_item = A
-						cleaned_item.clean_blood()
+						cleaned_item.clean()
 					else if(istype(A, /mob/living/carbon/human))
 						var/mob/living/carbon/human/cleaned_human = A
 						if(cleaned_human.lying)
 							if(cleaned_human.head)
-								cleaned_human.head.clean_blood()
+								cleaned_human.head.clean()
 								cleaned_human.update_inv_head(0)
 							if(cleaned_human.wear_suit)
-								cleaned_human.wear_suit.clean_blood()
+								cleaned_human.wear_suit.clean()
 								cleaned_human.update_inv_wear_suit(0)
 							else if(cleaned_human.w_uniform)
-								cleaned_human.w_uniform.clean_blood()
+								cleaned_human.w_uniform.clean()
 								cleaned_human.update_inv_w_uniform(0)
 							if(cleaned_human.shoes)
-								cleaned_human.shoes.clean_blood()
+								cleaned_human.shoes.clean()
 								cleaned_human.update_inv_shoes(0)
-							cleaned_human.clean_blood(1)
+							cleaned_human.clean(1)
 							to_chat(cleaned_human, SPAN_WARNING("[src] cleans your face!"))
 		return
 

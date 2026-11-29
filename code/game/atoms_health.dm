@@ -17,7 +17,7 @@
 /atom/var/health_min_damage = 0
 
 /// Sound effect played when hit
-/atom/var/damage_hitsound = 'sound/weapons/genhit.ogg'
+/atom/var/damage_hitsound = 'sounds/weapons/genhit.ogg'
 
 /**
  * Retrieves the atom's current health, or `null` if not using health
@@ -327,7 +327,7 @@
 /atom/attackby(obj/item/W, mob/user, click_params)
 	. = ..()
 	if (user.a_intent == I_HURT && get_max_health())
-		user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+		user.setClickCooldown(CLICK_CD_ATTACK)
 		user.do_attack_animation(src)
 		if (!can_damage_health(W.force, W.damtype))
 			playsound(src, damage_hitsound, 35, 1)

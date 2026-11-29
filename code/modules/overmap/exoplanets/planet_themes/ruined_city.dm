@@ -12,9 +12,9 @@
 	ruin_tags_whitelist = RUIN_ALIEN|RUIN_NATURAL|RUIN_WRECK
 	sub_themes = list(/datum/exoplanet_theme/robotic_guardians)
 	var/spooky_ambience = list(
-		'sound/ambience/ominous1.ogg',
-		'sound/ambience/ominous2.ogg',
-		'sound/ambience/ominous3.ogg'
+		'sounds/ambience/ominous1.ogg',
+		'sounds/ambience/ominous2.ogg',
+		'sounds/ambience/ominous3.ogg'
 		)
 
 /datum/exoplanet_theme/ruined_city/before_map_generation(obj/effect/overmap/visitable/sector/exoplanet/E)
@@ -34,7 +34,7 @@
 
 /datum/exoplanet_theme/ruined_city/after_map_generation(obj/effect/overmap/visitable/sector/exoplanet/E)
 	var/area/A = E.planetary_area
-	LAZYDISTINCTADD(A.ambience, spooky_ambience)
+	LAZYOR(A.ambience, spooky_ambience)
 
 /datum/exoplanet_theme/ruined_city/get_sensor_data()
 	return "Extensive artificial structures detected on the surface."
@@ -136,8 +136,8 @@
 /turf/simulated/wall/containment
 	paint_color = COLOR_GRAY20
 
-/turf/simulated/wall/containment/New(newloc)
-	..(newloc,MATERIAL_CONCRETE, MATERIAL_ALIENALLOY)
+/turf/simulated/wall/containment/Initialize(mapload)
+	. = ..(mapload, MATERIAL_CONCRETE, MATERIAL_ALIENALLOY)
 
 /datum/random_map/maze/lab
 	wall_type =  /turf/simulated/wall/containment

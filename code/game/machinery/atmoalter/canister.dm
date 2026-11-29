@@ -40,7 +40,7 @@
 	if (prob(1))
 		desc += " Does not hold GAS." // huhuhu
 	if (!mapload) // Call gas creation after normal init if we're midround - otherwise, we'll runtime and have no gases
-		addtimer(CALLBACK(src, .proc/create_initial_gases), 0)
+		addtimer(CALLBACK(src, PROC_REF(create_initial_gases)), 0)
 	else
 		create_initial_gases()
 
@@ -297,7 +297,7 @@ update_flag
 
 		destroyed = TRUE
 		visible_message(SPAN_DANGER("\The [src] ruptures!"))
-		playsound(src, 'sound/effects/spray.ogg', 10, 1, -3)
+		playsound(src, 'sounds/effects/spray.ogg', 10, 1, -3)
 		set_density(FALSE)
 		update_icon()
 
@@ -359,7 +359,7 @@ update_flag
 		return
 
 	if (P.damage)
-		playsound(src, 'sound/weapons/slice.ogg', 50, TRUE)
+		playsound(src, 'sounds/weapons/slice.ogg', 50, TRUE)
 		health -= round(P.damage / 2)
 		healthcheck()
 	..()
@@ -384,7 +384,7 @@ update_flag
 			SPAN_NOTICE("You start cutting through \the [src], slicing at its weak points."),
 			SPAN_NOTICE("You hear the sound of \a [W].")
 		)
-		playsound(src, 'sound/items/Welder.ogg', 50, TRUE)
+		playsound(src, 'sounds/items/Welder.ogg', 50, TRUE)
 		if (!user.do_skilled(6 SECONDS, SKILL_CONSTRUCTION, src))
 			return
 		var/returned_sheets = destroyed ? 5 : 10
@@ -400,7 +400,7 @@ update_flag
 				SPAN_NOTICE("You deconstruct what remains of \the [src], reclaiming some of its material."),
 				SPAN_NOTICE("You hear sheets of metal collapsing.")
 			)
-		playsound(src, 'sound/items/Welder2.ogg', 50, TRUE)
+		playsound(src, 'sounds/items/Welder2.ogg', 50, TRUE)
 		var/turf/location = get_turf(src)
 		if (!destroyed)
 			location.assume_air(air_contents)
@@ -425,7 +425,7 @@ update_flag
 			SPAN_NOTICE("You start sealing the damage to \the [src]."),
 			SPAN_NOTICE("You hear tape being used.")
 		)
-		playsound(src, 'sound/effects/tape.ogg', 25)
+		playsound(src, 'sounds/effects/tape.ogg', 25)
 		if (!user.do_skilled((initial(health) - health) * 0.5, SKILL_CONSTRUCTION, src) || destroyed)
 			return
 		user.visible_message(
@@ -433,7 +433,7 @@ update_flag
 			SPAN_NOTICE("You patch up \the [src], sealing the worst of its damage."),
 			SPAN_NOTICE("You hear tape being used.")
 		)
-		playsound(src, 'sound/effects/tape.ogg', 25)
+		playsound(src, 'sounds/effects/tape.ogg', 25)
 		health = initial(health)
 		return
 
@@ -459,21 +459,26 @@ update_flag
 			healthcheck()
 		user.do_attack_animation(src)
 		user.setClickCooldown(W.attack_cooldown + W.w_class) // Mirror the logic from base attack cooldowns
-		playsound(user, 'sound/weapons/smash.ogg', 50, TRUE)
+		playsound(user, 'sounds/weapons/smash.ogg', 50, TRUE)
 		show_sound_effect(src.loc, user)
 		return
 
 	. = ..()
 
-	SSnano.update_uis(src) // Update all NanoUIs attached to src
+	SStgui.update_uis(src)
 
 /obj/machinery/portable_atmospherics/canister/interface_interact(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 	return TRUE
 
-/obj/machinery/portable_atmospherics/canister/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1)
-	// this is the data which will be sent to the ui
-	var/data[0]
+/obj/machinery/portable_atmospherics/canister/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Canister", name)
+		ui.open()
+
+/obj/machinery/portable_atmospherics/canister/tgui_data(mob/user)
+	var/list/data = list()
 	data["name"] = name
 	data["canLabel"] = can_label ? 1 : 0
 	data["portConnected"] = connected_port ? 1 : 0
@@ -484,64 +489,59 @@ update_flag
 	data["valveOpen"] = valve_open ? 1 : 0
 
 	data["hasHoldingTank"] = holding ? 1 : 0
-	if (holding)
+	if(holding)
 		data["holdingTank"] = list("name" = holding.name, "tankPressure" = round(holding.air_contents.return_pressure()))
+	return data
 
-	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "canister.tmpl", "canister", 480, 400)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
+/obj/machinery/portable_atmospherics/canister/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
 
-/obj/machinery/portable_atmospherics/canister/OnTopic(mob/user, href_list, state)
-	if (href_list["toggle"])
-		if (!valve_open)
-			if (!holding)
-				log_open()
-		valve_open = !valve_open
-		. = TOPIC_REFRESH
-
-	else if (href_list["remove_tank"])
-		if (!holding)
-			return TOPIC_HANDLED
-		if (valve_open)
-			valve_open = FALSE
-		if (istype(holding, /obj/item/tank))
-			holding.manipulated_by = user.real_name
-		holding.dropInto(loc)
-		holding = null
-		update_icon()
-		. = TOPIC_REFRESH
-
-	else if (href_list["pressure_adj"])
-		var/diff = text2num(href_list["pressure_adj"])
-		if (diff > 0)
-			release_pressure = min(10*ONE_ATMOSPHERE, release_pressure+diff)
-		else
-			release_pressure = max(ONE_ATMOSPHERE/10, release_pressure+diff)
-		. = TOPIC_REFRESH
-
-	else if (href_list["relabel"])
-		if (!can_label)
-			return 0
-		var/list/colors = list(\
-			"\[N2O\]" = "redws", \
-			"\[N2\]" = "red", \
-			"\[O2\]" = "blue", \
-			"\[Phoron\]" = "orange", \
-			"\[CO2\]" = "black", \
-			"\[H2\]" = "purple", \
-			"\[Air\]" = "grey", \
-			"\[CAUTION\]" = "yellow", \
-		)
-		var/label = input(user, "Choose canister label", name) as null|anything in colors
-		if (label && CanUseTopic(user, state))
-			canister_color = colors[label]
-			icon_state = colors[label]
-			SetName("gas canister [label]")
-		update_icon()
-		. = TOPIC_REFRESH
+	switch(action)
+		if("toggle")
+			if(!valve_open)
+				if(!holding)
+					log_open()
+			valve_open = !valve_open
+			return TRUE
+		if("remove_tank")
+			if(!holding)
+				return
+			if(valve_open)
+				valve_open = FALSE
+			if(istype(holding, /obj/item/tank))
+				holding.manipulated_by = usr.real_name
+			holding.dropInto(loc)
+			holding = null
+			update_icon()
+			return TRUE
+		if("pressure_adj")
+			var/diff = text2num(params["pressure_adj"])
+			if(diff > 0)
+				release_pressure = min(10*ONE_ATMOSPHERE, release_pressure+diff)
+			else
+				release_pressure = max(ONE_ATMOSPHERE/10, release_pressure+diff)
+			return TRUE
+		if("relabel")
+			if(!can_label)
+				return
+			var/list/colors = list(\
+				"\[N2O\]" = "redws", \
+				"\[N2\]" = "red", \
+				"\[O2\]" = "blue", \
+				"\[Phoron\]" = "orange", \
+				"\[CO2\]" = "black", \
+				"\[H2\]" = "purple", \
+				"\[Air\]" = "grey", \
+				"\[CAUTION\]" = "yellow", \
+			)
+			var/label = input(usr, "Choose canister label", name) as null|anything in colors
+			if(label && CanUseTopic(usr, state))
+				canister_color = colors[label]
+				icon_state = colors[label]
+				SetName("gas canister [label]")
+			update_icon()
+			return TRUE
 
 /obj/machinery/portable_atmospherics/canister/CanUseTopic()
 	if (destroyed)

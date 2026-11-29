@@ -4,10 +4,8 @@
 	#include "site53areas.dm"
 	#include "site53elevators.dm"
 	#include "site53_presets.dm"
-	#include "site_53_ranks.dm"
 	#include "site53shuttles.dm"
 
-	#include "items/cards_ids.dm"
 	#include "items/encryption_keys.dm"
 	#include "items/headsets.dm"
 	#include "items/items.dm"
@@ -35,11 +33,7 @@
 	#include "structures/closets/services.dm"
 	#include "structures/closets/supply.dm"
 
-	#include "site53-1.dmm"
-	#include "site53-2.dmm"
-	#include "site53-3.dmm"
-	#include "site53-4.dmm"
-	#include "site53-5.dmm"
+	#include "site53.dmm"
 	#include "z1_admin.dmm"
 	#include "z2_transit.dmm"
 	#include "away_mission-1.dmm"

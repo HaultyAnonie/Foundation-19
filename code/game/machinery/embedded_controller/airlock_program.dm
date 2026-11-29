@@ -283,20 +283,20 @@
 	state = STATE_IDLE
 	target_state = TARGET_INOPEN
 	memory["purge"] = cycle_to_external_air
-	playsound(master, 'sound/machines/warning-buzzer.ogg', 50)
+	playsound(master, 'sounds/machines/warning-buzzer.ogg', 50)
 	shutAlarm()
 
 /datum/computer/file/embedded_program/airlock/proc/begin_dock_cycle()
 	state = STATE_IDLE
 	target_state = TARGET_INOPEN
-	playsound(master, 'sound/machines/warning-buzzer.ogg', 50)
+	playsound(master, 'sounds/machines/warning-buzzer.ogg', 50)
 	shutAlarm()
 
 /datum/computer/file/embedded_program/airlock/proc/begin_cycle_out()
 	state = STATE_IDLE
 	target_state = TARGET_OUTOPEN
 	memory["purge"] = cycle_to_external_air
-	playsound(master, 'sound/machines/warning-buzzer.ogg', 50)
+	playsound(master, 'sounds/machines/warning-buzzer.ogg', 50)
 	shutAlarm()
 
 /datum/computer/file/embedded_program/airlock/proc/close_doors()
@@ -340,7 +340,7 @@
 		"tag" = tag,
 		"sigtype" = "command",
 		"set_power" = power,
-		"set_direction" = direction ? "release" : "siphon",
+		"setDirection" = direction ? "release" : "siphon",
 		"set_external_pressure" = pressure,
 		"status" = TRUE
 	)

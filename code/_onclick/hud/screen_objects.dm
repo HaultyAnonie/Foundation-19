@@ -6,24 +6,36 @@
 	They are used with the client/screen list and the screen_loc var.
 	For more information, see the byond documentation on the screen_loc and screen vars.
 */
-/obj/screen
+/atom/movable/screen
 	name = ""
 	icon = 'icons/mob/screen1.dmi'
 	plane = HUD_PLANE
 	layer = HUD_BASE_LAYER
 	appearance_flags = NO_CLIENT_COLOR
-	acid_resistance = -1
-	var/obj/master = null    //A reference to the object in the slot. Grabs or items, generally.
-	var/globalscreen = FALSE //Global screens are not qdeled when the holding mob is destroyed.
+	var/obj/master = null
+	var/globalscreen = FALSE
 	var/weakref/hud_ref
-	//var/datum/hud/hud
+	var/assigned_map
+	var/del_on_map_removal = TRUE
 
-/obj/screen/Destroy()
+/atom/movable/screen/Destroy()
 	master = null
 	hud_ref = null
 	return ..()
 
-/obj/screen/text
+/atom/movable/screen/proc/set_position(x, y, px = 0, py = 0)
+	if(assigned_map)
+		screen_loc = "[assigned_map]:[x]:[px],[y]:[py]"
+	else
+		screen_loc = "[x]:[px],[y]:[py]"
+
+/atom/movable/screen/proc/fill_rect(x1, y1, x2, y2)
+	if(assigned_map)
+		screen_loc = "[assigned_map]:[x1],[y1] to [x2],[y2]"
+	else
+		screen_loc = "[x1],[y1] to [x2],[y2]"
+
+/atom/movable/screen/text
 	icon = null
 	icon_state = null
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
@@ -32,14 +44,14 @@
 	maptext_width = 480
 
 
-/obj/screen/inventory
+/atom/movable/screen/inventory
 	var/slot_id	//The indentifier for the slot. It has nothing to do with ID cards.
 
 
-/obj/screen/close
+/atom/movable/screen/close
 	name = "close"
 
-/obj/screen/close/Click()
+/atom/movable/screen/close/Click()
 	if(master)
 		if(istype(master, /obj/item/storage))
 			var/obj/item/storage/S = master
@@ -47,14 +59,14 @@
 	return 1
 
 
-/obj/screen/item_action
+/atom/movable/screen/item_action
 	var/obj/item/owner
 
-/obj/screen/item_action/Destroy()
+/atom/movable/screen/item_action/Destroy()
 	..()
 	owner = null
 
-/obj/screen/item_action/Click()
+/atom/movable/screen/item_action/Click()
 	if(!usr || !owner)
 		return 1
 	if(!usr.canClick())
@@ -69,10 +81,10 @@
 	owner.ui_action_click()
 	return 1
 
-/obj/screen/storage
+/atom/movable/screen/storage
 	name = "storage"
 
-/obj/screen/storage/Click()
+/atom/movable/screen/storage/Click()
 	if(!usr.canClick())
 		return 1
 	if(usr.stat || usr.paralysis || usr.stunned || usr.weakened)
@@ -81,13 +93,13 @@
 		usr.ClickOn(master)
 	return 1
 
-/obj/screen/zone_sel
+/atom/movable/screen/zone_sel
 	name = "damage zone"
 	icon_state = "zone_sel"
 	screen_loc = ui_zonesel
 	var/selecting = BP_CHEST
 
-/obj/screen/zone_sel/Click(location, control,params)
+/atom/movable/screen/zone_sel/Click(location, control,params)
 	var/list/PL = params2list(params)
 	var/icon_x = text2num(PL["icon-x"])
 	var/icon_y = text2num(PL["icon-y"])
@@ -147,25 +159,26 @@
 	set_selected_zone(new_selecting)
 	return 1
 
-/obj/screen/zone_sel/proc/set_selected_zone(bodypart)
+/atom/movable/screen/zone_sel/proc/set_selected_zone(bodypart)
 	var/old_selecting = selecting
 	selecting = bodypart
 	if(old_selecting != selecting)
+		SEND_SIGNAL(src, COMSIG_SET_SELECTED_ZONE, selecting, old_selecting)
 		update_icon()
 		return TRUE
 
-/obj/screen/zone_sel/on_update_icon()
+/atom/movable/screen/zone_sel/on_update_icon()
 	cut_overlays()
 	add_overlay(image('icons/mob/zone_sel.dmi', "[selecting]"))
 
-/obj/screen/intent
-	name = "intent"
+/atom/movable/screen/intent
+	name = "Intents"
 	icon = 'icons/mob/screen1_White.dmi'
 	icon_state = "intent_help"
 	screen_loc = ui_acti
 	var/intent = I_HELP
 
-/obj/screen/intent/Click(location, control, params)
+/atom/movable/screen/intent/Click(location, control, params)
 	var/list/P = params2list(params)
 	var/icon_x = text2num(P["icon-x"])
 	var/icon_y = text2num(P["icon-y"])
@@ -180,10 +193,10 @@
 	update_icon()
 	usr.a_intent = intent
 
-/obj/screen/intent/on_update_icon()
+/atom/movable/screen/intent/on_update_icon()
 	icon_state = "intent_[intent]"
 
-/obj/screen/Click(location, control, params)
+/atom/movable/screen/Click(location, control, params)
 	if(!usr)	return 1
 	switch(name)
 		if("toggle")
@@ -357,7 +370,7 @@
 			return 0
 	return 1
 
-/obj/screen/inventory/Click()
+/atom/movable/screen/inventory/Click()
 	// At this point in client Click() code we have passed the 1/10 sec check and little else
 	// We don't even know if it's a middle click
 	if(!usr.canClick())
@@ -389,14 +402,31 @@
 				usr.update_inv_r_hand(0)
 	return 1
 
-/obj/screen/fov
+/atom/movable/screen/fov
 	icon = 'icons/mob/hide.dmi'
 	icon_state = "combat"
 	screen_loc = "1,1"
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	plane = VISION_CONE_PLANE
+	var/view
 
-/obj/screen/fov_mask
+/atom/movable/screen/fov/New(loc, size)
+	..()
+	update_size(size)
+
+/atom/movable/screen/fov/proc/update_size(size)
+	if(view == size)
+		return
+	view = size
+
+	// Unfortunately, our vision cone icon is from the southwest of screen.
+	// This causes us to have to translate it (not just scale) unlike other fullscreen overlays.
+	var/list/actual_size = getviewsize(size)
+	var/x_translation = (actual_size[1] - 15) * world.icon_size / 2
+	var/y_translation = (actual_size[2] - 15) * world.icon_size / 2
+	transform = matrix(actual_size[1] / 15, 0, x_translation, 0, actual_size[2] / 15, y_translation)
+
+/atom/movable/screen/fov/fov_mask
 	icon = 'icons/mob/hide.dmi'
 	icon_state = "combat_mask_alt"
 	screen_loc = "1,1"

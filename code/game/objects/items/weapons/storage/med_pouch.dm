@@ -11,7 +11,7 @@ Single Use Emergency Pouches
 	max_w_class = ITEM_SIZE_SMALL
 	icon_state = "pack0"
 	opened = FALSE
-	open_sound = 'sound/effects/rip1.ogg'
+	open_sound = 'sounds/effects/rip1.ogg'
 	var/injury_type = "generic"
 	var/global/image/cross_overlay
 
@@ -33,7 +33,6 @@ Single Use Emergency Pouches
 	for(var/obj/item/reagent_containers/pill/P in contents)
 		P.color = color
 	for(var/obj/item/reagent_containers/hypospray/autoinjector/A in contents)
-		A.band_color = color
 		A.update_icon()
 
 /obj/item/storage/med_pouch/on_update_icon()
@@ -46,7 +45,7 @@ Single Use Emergency Pouches
 
 /obj/item/storage/med_pouch/examine(mob/user)
 	. = ..()
-	to_chat(user, "<A href='?src=\ref[src];show_info=1'>Please read instructions before use.</A>")
+	to_chat(user, "<A href='byond://?src=\ref[src];show_info=1'>Please read instructions before use.</A>")
 
 /obj/item/storage/med_pouch/CanUseTopic()
 	return STATUS_INTERACTIVE

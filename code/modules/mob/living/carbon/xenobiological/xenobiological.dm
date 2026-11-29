@@ -89,7 +89,7 @@
 	regenerate_icons()
 	. = ..()
 
-/mob/living/carbon/slime/movement_delay()
+/mob/living/carbon/slime/movement_delay(decl/move_intent/using_intent = move_intent)
 	if (bodytemperature >= 330.23) // 135 F
 		return -1	// slimes become supercharged at high temperatures
 
@@ -224,13 +224,13 @@
 		if(Victim == M)
 			if(prob(60))
 				visible_message(SPAN_WARNING("\The [M] attempts to wrestle \the [src] off!"))
-				playsound(loc, 'sound/weapons/punchmiss.ogg', 25, 1, -1)
+				playsound(loc, 'sounds/weapons/punchmiss.ogg', 25, 1, -1)
 
 			else
 				visible_message(SPAN_WARNING("\The [M] manages to wrestle \the [src] off!"))
-				playsound(loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+				playsound(loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 
-				confused = max(confused, 2)
+				set_confusion_if_lower(2 SECONDS)
 				Feedstop()
 				UpdateFace()
 				step_away(src, M)
@@ -239,13 +239,13 @@
 		else
 			if(prob(30))
 				visible_message(SPAN_WARNING("\The [M] attempts to wrestle \the [src] off \the [Victim]!"))
-				playsound(loc, 'sound/weapons/punchmiss.ogg', 25, 1, -1)
+				playsound(loc, 'sounds/weapons/punchmiss.ogg', 25, 1, -1)
 
 			else
 				visible_message(SPAN_WARNING("\The [M] manages to wrestle \the [src] off \the [Victim]!"))
-				playsound(loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+				playsound(loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 
-				confused = max(confused, 2)
+				set_confusion_if_lower(2 SECONDS)
 				Feedstop()
 				UpdateFace()
 				step_away(src, M)
@@ -260,11 +260,11 @@
 			var/success = prob(40)
 			visible_message(SPAN_WARNING("\The [M] pushes \the [src]![success ? " \The [src] looks momentarily disoriented!" : ""]"))
 			if(success)
-				confused = max(confused, 2)
+				set_confusion_if_lower(2 SECONDS)
 				UpdateFace()
-				playsound(loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+				playsound(loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 			else
-				playsound(loc, 'sound/weapons/punchmiss.ogg', 25, 1, -1)
+				playsound(loc, 'sounds/weapons/punchmiss.ogg', 25, 1, -1)
 
 		else
 
@@ -289,7 +289,7 @@
 				adjustBruteLoss(damage)
 				updatehealth()
 			else
-				playsound(loc, 'sound/weapons/punchmiss.ogg', 25, 1, -1)
+				playsound(loc, 'sounds/weapons/punchmiss.ogg', 25, 1, -1)
 				visible_message(SPAN_DANGER("[M] has attempted to punch [src]!"))
 	return
 

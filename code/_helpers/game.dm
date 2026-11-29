@@ -24,7 +24,13 @@
 					return TRUE
 	return FALSE
 
-/proc/get_area_name(N) //get area by its name
+/// Returns the name of the area the atom is in
+/proc/get_area_name(atom/checked_atom)
+	var/area/checked_area = isarea(checked_atom) ? checked_atom : get_area(checked_atom)
+	return checked_area?.name
+
+/// Returns the area with the name given
+/proc/get_area_by_name(N)
 	for(var/area/A in world)
 		if(A.name == N)
 			return A
@@ -341,7 +347,7 @@
 	return candidates
 
 /proc/ScreenText(obj/O, maptext="", screen_loc="CENTER-7,CENTER-7", maptext_height=480, maptext_width=480)
-	if(!isobj(O))	O = new /obj/screen/text()
+	if(!isobj(O))	O = new /atom/movable/screen/text()
 	O.maptext = maptext
 	O.maptext_height = maptext_height
 	O.maptext_width = maptext_width
@@ -533,19 +539,6 @@
 
 /proc/round_is_spooky(spookiness_threshold = config.cult_ghostwriter_req_cultists)
 	return (GLOB.cult.current_antagonists.len > spookiness_threshold)
-
-/proc/getviewsize(view)
-	var/viewX
-	var/viewY
-	if(isnum(view))
-		var/totalviewrange = 1 + 2 * view
-		viewX = totalviewrange
-		viewY = totalviewrange
-	else
-		var/list/viewrangelist = splittext(view,"x")
-		viewX = text2num(viewrangelist[1])
-		viewY = text2num(viewrangelist[2])
-	return list(viewX, viewY)
 
 /proc/has_station_trait(trait)
 	return is_path_in_list(trait, SSstation.station_traits)

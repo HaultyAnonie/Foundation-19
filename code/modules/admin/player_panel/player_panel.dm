@@ -68,16 +68,16 @@
 					body += "<font size='2'><b>"+job+" "+name+"</b><br><b>Real name "+real_name+"</b><br><b>Played by "+key+" ("+ip+")</b></font>"
 					body += "</td><td align='center'>";
 
-					body += "<a href='?src=\ref[src];adminplayeropts="+ref+"'>PP</a> - "
-					body += "<a href='?src=\ref[src];playerpanelextended="+ref+"'>PPE</a> - "
-					body += "<a href='?src=\ref[src];notes=show;mob="+ref+"'>N</a> - "
-					body += "<a href='?_src_=vars;Vars="+ref+"'>VV</a> - "
-					body += "<a href='?src=\ref[src];traitor="+ref+"'>TP</a> - "
-					body += "<a href='?src=\ref[usr];priv_msg="+ref+"'>PM</a> - "
-					body += "<a href='?src=\ref[src];subtlemessage="+ref+"'>SM</a> - "
-					body += "<a href='?src=\ref[src];adminplayerobservejump="+ref+"'>JMP</a><br>"
+					body += "<a href='byond://?src=\ref[src];adminplayeropts="+ref+"'>PP</a> - "
+					body += "<a href='byond://?src=\ref[src];playerpanelextended="+ref+"'>PPE</a> - "
+					body += "<a href='byond://?src=\ref[src];notes=show;mob="+ref+"'>N</a> - "
+					body += "<a href='byond://?_src_=vars;Vars="+ref+"'>VV</a> - "
+					body += "<a href='byond://?src=\ref[src];traitor="+ref+"'>TP</a> - "
+					body += "<a href='byond://?src=\ref[usr];priv_msg="+ref+"'>PM</a> - "
+					body += "<a href='byond://?src=\ref[src];subtlemessage="+ref+"'>SM</a> - "
+					body += "<a href='byond://?src=\ref[src];adminplayerobservejump="+ref+"'>JMP</a><br>"
 					if(antagonist > 0)
-						body += "<font size='2'><a href='?src=\ref[src];check_antagonist=1'><font color='red'><b>Antagonist</b></font></a></font>";
+						body += "<font size='2'><a href='byond://?src=\ref[src];check_antagonist=1'><font color='red'><b>Antagonist</b></font></a></font>";
 					body += "</td></tr></table>";
 
 					span.innerHTML = body
@@ -175,7 +175,7 @@
 			<tr id='title_tr'>
 				<td align='center'>
 					<font size='5'><b>Player panel</b></font><br>
-					Hover over a line to see more information - <a href='?src=\ref[src];check_antagonist=1'>Check antagonists</a>
+					Hover over a line to see more information - <a href='byond://?src=\ref[src];check_antagonist=1'>Check antagonists</a>
 					<p>
 				</td>
 			</tr>
@@ -293,8 +293,8 @@
 	for(var/mob/M in mobs)
 		if(!M.ckey) continue
 
-		dat += "<tr><td>[(M.client ? "[M.client]" : "No client")]</td>"
-		dat += "<td><a href='?src=\ref[usr];priv_msg=\ref[M]'>[M.name]</a></td>"
+		dat += "<tr><td>[M.client ? "[M.client]" : "No client"]</td>"
+		dat += "<td>[M.name] [ADMIN_PM(M)]]</td>"
 		if(isAI(M))
 			dat += "<td>AI</td>"
 		else if(isrobot(M))
@@ -309,11 +309,11 @@
 			dat += "<td>Unknown</td>"
 
 
-		dat += {"<td align=center><a HREF='?src=\ref[src];adminplayeropts=\ref[M]'>X</a></td>
+		dat += {"<td align=center>[ADMIN_PP(M)]</td>
 		<td>[M.computer_id]</td>
 		<td>[M.lastKnownIP]</td>
-		<td><a href='?src=\ref[src];adminplayerobservejump=\ref[M]'>JMP</a></td>
-		<td><a href='?src=\ref[src];notes=show;mob=\ref[M]'>Notes</a></td>
+		<td><a href='byond://?src=\ref[src];adminplayerobservejump=\ref[M]'>JMP</a></td>
+		<td><a href='byond://?src=\ref[src];notes=show;mob=\ref[M]'>Notes</a></td>
 		"}
 
 
@@ -332,14 +332,14 @@
 	dat += "Round Duration: <B>[DisplayTimeText(world.time - SSticker.round_start_time)]</B><BR>"
 	dat += "<B>Evacuation</B><BR>"
 	if (evacuation_controller.is_idle())
-		dat += "<a href='?src=\ref[src];call_shuttle=1'>Call Evacuation</a><br>"
+		dat += "<a href='byond://?src=\ref[src];call_shuttle=1'>Call Evacuation</a><br>"
 	else
 		var/timeleft = evacuation_controller.get_eta()
 		if (evacuation_controller.waiting_to_leave())
 			dat += "ETA: [(timeleft / 60) % 60]:[add_zero(num2text(timeleft % 60), 2)]<BR>"
-			dat += "<a href='?src=\ref[src];call_shuttle=2'>Send Back</a><br>"
+			dat += "<a href='byond://?src=\ref[src];call_shuttle=2'>Send Back</a><br>"
 
-	dat += "<a href='?src=\ref[src];delay_round_end=1'>[SSticker.delay_end ? "End Round Normally" : "Delay Round End"]</a><br>"
+	dat += "<a href='byond://?src=\ref[src];delay_round_end=1'>[SSticker.delay_end ? "End Round Normally" : "Delay Round End"]</a><br>"
 	dat += "<hr>"
 	var/list/all_antag_types = GLOB.all_antag_types_
 	for(var/antag_type in all_antag_types)
@@ -355,7 +355,7 @@
 		dat += "Round Duration: <B>[round(world.time / 36000)]:[add_zero(world.time / 600 % 60, 2)]:[world.time / 100 % 6][world.time / 100 % 10]</B><BR>"
 
 		if(check_rights(R_DEBUG, 0))
-			dat += "<br><A HREF='?_src_=vars;Vars=\ref[evacuation_controller]'>VV Evacuation Controller</A><br>"
+			dat += "<br>[ADMIN_VV(evacuation_controller)]<br>"
 
 		if(check_rights(R_ADMIN|R_MOD, 0))
 			dat += "<b>Evacuation:</b> "
@@ -374,12 +374,12 @@
 					dat += "COMPLETE"
 			dat += "<br>"
 
-			dat += "<a href='?src=\ref[src];evac_authority=init_evac'>Initiate Evacuation</a><br>"
-			dat += "<a href='?src=\ref[src];evac_authority=cancel_evac'>Cancel Evacuation</a><br>"
-			dat += "<a href='?src=\ref[src];evac_authority=toggle_evac'>Toggle Evacuation Permission (does not affect evac in progress)</a><br>"
-			if(check_rights(R_ADMIN, 0)) dat += "<a href='?src=\ref[src];evac_authority=force_evac'>Force Evacuation Now</a><br>"
+			dat += "<a href='byond://?src=\ref[src];evac_authority=init_evac'>Initiate Evacuation</a><br>"
+			dat += "<a href='byond://?src=\ref[src];evac_authority=cancel_evac'>Cancel Evacuation</a><br>"
+			dat += "<a href='byond://?src=\ref[src];evac_authority=toggle_evac'>Toggle Evacuation Permission (does not affect evac in progress)</a><br>"
+			if(check_rights(R_ADMIN, 0)) dat += "<a href='byond://?src=\ref[src];evac_authority=force_evac'>Force Evacuation Now</a><br>"
 
-		dat += "<br><a href='?src=\ref[src];delay_round_end=1'>[SSticker.delay_end ? "End Round Normally" : "Delay Round End"]</a><br>"
+		dat += "<br><a href='byond://?src=\ref[src];delay_round_end=1'>[SSticker.delay_end ? "End Round Normally" : "Delay Round End"]</a><br>"
 		dat += "</body></html>"
 		show_browser(usr, dat, "window=roundstatus;size=600x500")
 	else
@@ -399,19 +399,20 @@
 	var/txt = {"
 		<tr>
 			<td>
-				<a href='?src=\ref[admins];adminplayeropts=\ref[M]'>[M.real_name]</a>
+				[ADMIN_PP(M)]
+				[M.real_name]
 				[M.client ? "" : " <i>(logged out)</i>"]
 				[M.is_dead() ? " <b><font color='red'>(DEAD)</font></b>" : ""]
 			</td>
 			<td>
-				<a href='?src=\ref[usr];priv_msg=\ref[M]'>PM</a>
+				[ADMIN_PM(M)]
 			</td>
 	"}
 
 	if (show_objectives)
 		txt += {"
 			<td>
-				<a href='?src=\ref[admins];traitor=\ref[M]'>Show Objective</a>
+				[ADMIN_TP(M)]
 			</td>
 		"}
 

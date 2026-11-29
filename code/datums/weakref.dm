@@ -1,11 +1,11 @@
 #define IS_WEAKREF_OF(thing, potential_weakref) (isdatum(thing) && !isnull(potential_weakref) && thing.weak_reference == potential_weakref)
 
 /datum
-	var/tmp/weakref/weakref
+	var/weakref/weakref
 
 //obtain a weak reference to a datum
 /proc/weakref(datum/D)
-	if(istype(D) & !QDELETED(D))
+	if(istype(D) && !QDELETED(D))
 		if(isweakref(D))
 			return D
 		if(!D.weakref)
@@ -60,15 +60,18 @@
 	var/tmp/ref_type
 
 /weakref/New(datum/D)
-	ref = "\ref[D]"
+	ref = REF(D)
 	ref_name = "[D]"
 	ref_type = D.type
 
-/weakref/Destroy()
-	// A weakref datum should not be manually destroyed as it is a shared resource,
-	//  rather it should be automatically collected by the BYOND GC when all references are gone.
-	SHOULD_CALL_PARENT(FALSE)
-	return QDEL_HINT_IWILLGC
+/weakref/Destroy(force)
+	var/datum/target = resolve()
+	qdel(target)
+
+	if(!force)
+		return QDEL_HINT_LETMELIVE //Let BYOND autoGC this when nothing is using it anymore.
+	target?.weakref = null
+	return ..()
 
 /**
  * Retrieves the datum that this weakref is referencing.
@@ -90,7 +93,7 @@
  * adding it to an atom's contents or vis_contents, giving it a key (if it's a mob), attaching it to an atom (if it's an image),
  * or assigning it to a datum or list referenced somewhere other than a temporary value.
  *
- * Unless you're resolving a weakref to a datum in a COMSIG_QDELETING signal handler registered on that very same datum,
+ * Unless you're resolving a weakref to a datum in a COMSIG_PARENT_QDELETING signal handler registered on that very same datum,
  * just use resolve instead.
  */
 /weakref/proc/hard_resolve()

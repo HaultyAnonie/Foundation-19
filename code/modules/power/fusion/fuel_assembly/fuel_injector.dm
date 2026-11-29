@@ -45,7 +45,7 @@
 
 	if(isMultitool(W))
 		var/datum/extension/local_network_member/lanm = get_extension(src, /datum/extension/local_network_member)
-		lanm.set_tag(null, initial_id_tag)
+		lanm.get_new_tag(user)
 		return
 
 	if(istype(W, /obj/item/fuel_assembly))
@@ -70,7 +70,7 @@
 			to_chat(user, SPAN_WARNING("Shut \the [src] off first!"))
 			return
 		anchored = !anchored
-		playsound(src.loc, 'sound/items/Ratchet.ogg', 75, 1)
+		playsound(src.loc, 'sounds/items/Ratchet.ogg', 75, 1)
 		if(anchored)
 			user.visible_message("\The [user] secures \the [src] to the floor.")
 		else

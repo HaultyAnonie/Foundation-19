@@ -1,14 +1,31 @@
-/obj/structure/scp_216
-	name = "SCP 216"
+/obj/structure/scp216
+	name = "safe"
 	desc = "A metalic safe with multiple-dial combination lock."
 	icon = 'icons/obj/structures.dmi'
+
 	icon_state = "safe"
 	anchored = TRUE
 	density = TRUE
+
+	//Config
+
+	///Max items 216 can contain
+	var/max_items = 10
+	///Chance that items are generated for a code
+	var/generate_chance = 75
+	///Max amount of items that can be generated for a code
+	var/max_items_generated = 9
+
+	//Mechanics
+
+	///Are we open?
 	var/open = FALSE
+	///Our currrent code.
 	var/current_code = 0
 	/// Assoc list of codes in use and items stored in them.
 	var/list/all_codes = list()
+	/// Codes that research has identified as "dimensionally resonant" (always yield contents)
+	var/list/resonant_codes = list()
 
 	/* Note: If editing, please keep the descending order by groups. More common items should be at the top. */
 	// Unsorted
@@ -111,111 +128,159 @@
 		/mob/living/simple_animal/hostile/giant_spider/spitter = 40,
 		)
 
-// Generate random loot for lucky people to find
-/obj/structure/scp_216/Initialize()
+/obj/structure/scp216/Initialize()
 	. = ..()
-	for(var/i = 1 to 35)
-		var/code = rand(0, 999999) // Not infinitely impossible to find loot
-		if(code in all_codes)
-			i -= 1
-			continue
+	SCP = new /datum/scp(
+		src,
+		"safe",
+		SCP_SAFE,
+		"216",
+	)
+	if(SCP && SCP.research)
+		SCP.research.set_containment_status(SCP_CONTAINED)
+	build_resonant_codes()
 
-		GenerateRandomItemsAt(code)
+/obj/structure/scp216/forceMove(atom/dest)
+	var/atom/old_loc = loc
+	. = ..()
+	if(loc != old_loc && SCP && SCP.research)
+		SCP.research.set_containment_status(SCP_BREACHED)
 
-/obj/structure/scp_216/Destroy()
-	all_codes = list() // Forever gone
+/obj/structure/scp216/Destroy()
+	LAZYCLEARLIST(all_codes) // Forever gone
 	return ..()
 
-/obj/structure/scp_216/on_update_icon()
+/obj/structure/scp216/on_update_icon()
 	if(open)
 		icon_state = "[initial(icon_state)]-open"
 	else
 		icon_state = initial(icon_state)
 
-/obj/structure/scp_216/attackby(obj/item/I, mob/user)
+/obj/structure/scp216/attackby(obj/item/I, mob/user)
 	if(!open)
 		return ..()
 	InsertItem(user, I, current_code)
 
-/obj/structure/scp_216/attack_hand(mob/user)
-	var/text_code = add_zero(num2text(current_code, 7), 7)
-	var/dat = "<center>"
-	dat += "<a href='?src=\ref[src];open=1'>[open ? "Close" : "Open"] [src]</a><br>"
-	dat += "Current code: <a href='?src=\ref[src];change_code=1'>[text_code]</a><br>"
-	if(open && (num2text(current_code, 7) in all_codes))
-		dat += "<table>"
-		for(var/atom/movable/A in all_codes[num2text(current_code, 7)])
-			dat += "<tr><td><a href='?src=\ref[src];retrieve=\ref[A]'>[A.name]</a></td></tr>"
-		dat += "</table></center>"
-	var/datum/browser/popup = new(user, "safe", "Safe", 350, 300)
-	popup.set_content(dat)
-	popup.open()
+/obj/structure/scp216/attack_hand(mob/user)
+	tgui_interact(user)
 
-/obj/structure/scp_216/Topic(href, href_list)
+/obj/structure/scp216/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "SCP216", name)
+		ui.open()
+
+/obj/structure/scp216/tgui_data(mob/user)
+	var/list/data = list()
+	data["open"] = open
+	data["current_code"] = add_zero(num2text(current_code, 7), 7)
+	var/list/item_list = list()
+	if(open && (num2text(current_code, 7) in all_codes))
+		for(var/atom/movable/A in all_codes[num2text(current_code, 7)])
+			item_list += list(list("name" = A.name, "ref" = "\ref[A]"))
+	data["items"] = item_list
+	return data
+
+/obj/structure/scp216/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
 	if(!ishuman(usr))
-		return
+		return TRUE
 	var/mob/living/carbon/human/user = usr
 
-	if(href_list["open"])
-		to_chat(user, SPAN_NOTICE("You [open ? "close" : "open"] [src]."))
-		open = !open
-		update_icon()
-		// JUMPSCARE!!
-		if(open && (num2text(current_code, 7) in all_codes))
-			for(var/mob/living/L in all_codes[num2text(current_code, 7)])
-				L.forceMove(get_turf(src))
-				visible_message(SPAN_DANGER("[L] falls out of \the [src]!"))
-		attack_hand(user)
-		return
+	switch(action)
+		if("open")
+			to_chat(user, SPAN_NOTICE("You [open ? "close" : "open"] [src]."))
+			open = !open
+			update_icon()
+			// JUMPSCARE!!
+			if(open && (num2text(current_code, 7) in all_codes))
+				for(var/mob/living/L in all_codes[num2text(current_code, 7)])
+					L.forceMove(get_turf(src))
+					visible_message(SPAN_DANGER("[L] falls out of \the [src]!"))
+			return TRUE
 
-	if(href_list["change_code"])
-		if(open)
-			to_chat(user, SPAN_WARNING("You have to close the safe before changing the code!"))
-			return
-		var/temp_code = text2num(input(user, "Enter the new code.", "SCP 216") as null|text)
-		if(!isnum(temp_code))
-			to_chat(user, SPAN_WARNING("Input a number!"))
-			return
-		if(temp_code > 9999999)
-			to_chat(user, SPAN_WARNING("The code can be no longer than 7 numbers!"))
-			return
-		if(temp_code < 0)
-			to_chat(user, SPAN_WARNING("The code can't be lower than zero!"))
-			return
-		current_code = temp_code
-		attack_hand(user)
-		return
+		if("change_code")
+			if(open)
+				to_chat(user, SPAN_WARNING("You have to close the safe before changing the code!"))
+				return TRUE
+			var/temp_code = text2num(input(user, "Enter the new code.", "SCP 216") as null|text)
+			if(!isnum(temp_code))
+				to_chat(user, SPAN_WARNING("Input a number!"))
+				return TRUE
+			if(temp_code > 9999999)
+				to_chat(user, SPAN_WARNING("The code can be no longer than 7 numbers!"))
+				return TRUE
+			if(temp_code < 0)
+				to_chat(user, SPAN_WARNING("The code can't be lower than zero!"))
+				return TRUE
+			current_code = temp_code
+			if(!(num2text(current_code, 7) in all_codes))
+				GenerateRandomItemsAt(current_code)
+			return TRUE
 
-	if(href_list["retrieve"])
-		var/atom/movable/A = locate(href_list["retrieve"]) in all_codes[num2text(current_code, 7)]
-		if(!A)
-			to_chat(user, SPAN_WARNING("Couldn't find the item."))
-			return
-		if(!open)
-			return
-		if(!in_range(src, user))
-			return
-		RetrieveItem(user, A, current_code)
+		if("retrieve")
+			var/atom/movable/A = locate(params["ref"]) in all_codes[num2text(current_code, 7)]
+			if(!A)
+				to_chat(user, SPAN_WARNING("Couldn't find the item."))
+				return TRUE
+			if(!open)
+				return TRUE
+			if(!in_range(src, user))
+				return TRUE
+			RetrieveItem(user, A, current_code)
+			return TRUE
+	return FALSE
 
-/obj/structure/scp_216/proc/GenerateRandomItemsAt(code)
+/obj/structure/scp216/proc/GenerateRandomItemsAt(code)
 	if(!(num2text(code, 7) in all_codes) || !islist(all_codes[num2text(code, 7)]))
 		all_codes[num2text(code, 7)] = list()
-	for(var/i = 1 to rand(1, 9))
+	var/gen_chance = generate_chance
+	var/research_tier = SCP && SCP.research ? SCP.research.research_level : 0
+	// Tier unlocks: T1 +5%, T2 +10%, T3 +15%, T4 guarantees generation (dimensional insight)
+	if(research_tier >= 4)
+		gen_chance = 100
+	else
+		gen_chance += research_tier * 5
+	// Resonant codes identified by research always yield contents
+	if(num2text(code, 7) in resonant_codes)
+		gen_chance = 100
+	if(!(prob(gen_chance)))
+		return
+	for(var/i = 1 to rand(1, max_items_generated))
 		var/chosen_atom = pickweight(random_items)
 		all_codes[num2text(code, 7)] += new chosen_atom(src)
 
-/obj/structure/scp_216/proc/InsertItem(mob/living/carbon/human/user, atom/movable/A, code_loc = 0)
+/obj/structure/scp216/proc/InsertItem(mob/living/carbon/human/user, atom/movable/A, code_loc = 0)
 	if(!(num2text(code_loc, 7) in all_codes) || !islist(all_codes[num2text(code_loc, 7)]))
 		all_codes[num2text(code_loc, 7)] = list()
-	if(length(all_codes[num2text(code_loc, 7)]) >= 10)
+	if(length(all_codes[num2text(code_loc, 7)]) >= max_items)
 		to_chat(user, SPAN_WARNING("There is already too many things in there!"))
 		return
 	if(!user.unEquip(A, src))
 		return
 	all_codes[num2text(code_loc, 7)] += A
-	attack_hand(user)
 
-/obj/structure/scp_216/proc/RetrieveItem(mob/living/carbon/human/user, atom/movable/A, code_loc = 0)
+GLOBAL_LIST_INIT(scp216_known_codes, null)
+
+/obj/structure/scp216/proc/build_resonant_codes()
+	GLOB.scp216_known_codes = null
+	resonant_codes.Cut()
+	for(var/i = 1 to 12)
+		resonant_codes += "[rand(0, 9999999)]"
+
+/proc/get_scp216_known_codes(tier)
+	if(!GLOB.scp216_known_codes && tier > 0)
+		for(var/obj/structure/scp216/S in GLOB.SCP_list)
+			if(!length(S.resonant_codes))
+				S.build_resonant_codes()
+			GLOB.scp216_known_codes = S.resonant_codes
+			break
+	if(GLOB.scp216_known_codes)
+		return GLOB.scp216_known_codes.Copy(1, min(tier * 3, length(GLOB.scp216_known_codes)) + 1)
+	return null
+
+/obj/structure/scp216/proc/RetrieveItem(mob/living/carbon/human/user, atom/movable/A, code_loc = 0)
 	if(!locate(A) in all_codes[num2text(code_loc, 7)])
 		return
 	all_codes[num2text(code_loc, 7)] -= A
@@ -223,4 +288,4 @@
 		user.put_in_hands(A)
 	else // In case we want to get funky and put mobs into it
 		A.forceMove(get_turf(src))
-	attack_hand(user)
+	SStgui.update_uis(src)

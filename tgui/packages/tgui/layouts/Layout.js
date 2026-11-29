@@ -9,7 +9,9 @@ import { computeBoxClassName, computeBoxProps } from '../components/Box';
 import { addScrollableNode, removeScrollableNode } from '../events';
 
 export const Layout = (props) => {
-  const { className, theme = 'nanotrasen', children, ...rest } = props;
+  const { className, theme = 'scp_terminal', children, ...rest } = props;
+  document.documentElement.className = `theme-${theme}`;
+
   return (
     <div className={'theme-' + theme}>
       <div

@@ -72,7 +72,7 @@
 				else
 					src.take_organ_damage(d, 0)
 				user.visible_message(SPAN_DANGER("[user] attacks [src]'s stomach wall with the [I.name]!"))
-				playsound(user.loc, 'sound/effects/attackblob.ogg', 50, 1)
+				playsound(user.loc, 'sounds/effects/attackblob.ogg', 50, 1)
 
 				if(prob(src.getBruteLoss() - 50))
 					gib()
@@ -137,7 +137,7 @@
 		if(31 to INFINITY)
 			Weaken(10) //This should work for now, more is really silly and makes you lay there forever
 
-	make_jittery(min(shock_damage*5, 200))
+	adjust_jitter(min(shock_damage/2 SECONDS, 20 SECONDS))
 
 	var/datum/effect/effect/system/spark_spread/s = new /datum/effect/effect/system/spark_spread
 	s.set_up(5, 1, loc)
@@ -155,6 +155,7 @@
 	return(shock_damage)
 
 /mob/proc/swap_hand()
+	SEND_SIGNAL(src, COMSIG_SWAPPED_HANDS)
 	return
 
 /mob/living/carbon/swap_hand()
@@ -187,14 +188,14 @@
 /mob/living/carbon/proc/help_shake_act(mob/living/carbon/M)
 	if(!is_asystole())
 		if (on_fire)
-			playsound(src.loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+			playsound(src.loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 			if (M.on_fire)
 				M.visible_message(SPAN_WARNING("[M] tries to pat out [src]'s flames, but to no avail!"),
 				SPAN_WARNING("You try to pat out [src]'s flames, but to no avail! Put yourself out first!"))
 			else
 				M.visible_message(SPAN_WARNING("[M] tries to pat out [src]'s flames!"),
 				SPAN_WARNING("You try to pat out [src]'s flames! Hot!"))
-				if(do_after(M, 1.5 SECONDS, src))
+				if(do_after(M, 2 SECONDS, src, bonus_percentage = 25))
 					src.fire_stacks -= 0.5
 					if (prob(10) && (M.fire_stacks <= 0))
 						M.fire_stacks += 1
@@ -248,9 +249,9 @@
 				AdjustStunned(-3)
 				AdjustWeakened(-3)
 
-			playsound(src.loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+			playsound(src.loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 
-/mob/living/carbon/flash_eyes(intensity = FLASH_PROTECTION_MODERATE, override_blindness_check = FALSE, affect_silicon = FALSE, visual = FALSE, type = /obj/screen/fullscreen/flash)
+/mob/living/carbon/flash_eyes(intensity = FLASH_PROTECTION_MODERATE, override_blindness_check = FALSE, affect_silicon = FALSE, visual = FALSE, type = /atom/movable/screen/fullscreen/flash)
 	if(eyecheck() < intensity || override_blindness_check)
 		return ..()
 
@@ -273,7 +274,7 @@
 	src.throw_mode_off()
 	if(src.stat || !target)
 		return
-	if(target.type == /obj/screen) return
+	if(target.type == /atom/movable/screen) return
 
 	var/atom/movable/item = src.get_active_hand()
 
@@ -319,13 +320,13 @@
 	throw_range *= skill_mod
 
 	//actually throw it!
-	src.visible_message(SPAN_WARNING("[message]"), range = min(itemsize*2,world.view))
+	visible_message(SPAN_WARNING("[message]"), range = min(itemsize*2,world.view))
 
-	if(!src.lastarea)
-		src.lastarea = get_area(src.loc)
-	if((istype(src.loc, /turf/space)) || (src.lastarea.has_gravity == 0))
-		if(prob((itemsize * itemsize * 10) * MOB_MEDIUM/src.mob_size))
-			src.inertia_dir = get_dir(target, src)
+	if(!lastarea)
+		lastarea = get_area(loc)
+	if((isspaceturf(loc)) || (lastarea.has_gravity == 0))
+		if(prob((itemsize * itemsize * 10) * MOB_MEDIUM / mob_size))
+			inertia_dir = get_dir(target, src)
 			step(src, inertia_dir)
 
 	item.throw_at(target, throw_range, item.throw_speed * skill_mod, src)
@@ -383,7 +384,7 @@
 		return FALSE
 	stop_pulling()
 	to_chat(src, SPAN_WARNING("You slipped on [slipped_on]!"))
-	playsound(loc, 'sound/misc/slip.ogg', 50, 1, -3)
+	playsound(loc, 'sounds/misc/slip.ogg', 50, 1, -3)
 	Weaken(Floor(stun_duration/2))
 	return TRUE
 
@@ -419,14 +420,14 @@
 	var/dat = {"
 	<B><HR><FONT size=3>[name]</FONT></B>
 	<BR><HR>
-	<BR><B>Head(Mask):</B> <A href='?src=\ref[src];item=mask'>[(wear_mask ? wear_mask : "Nothing")]</A>
-	<BR><B>Left Hand:</B> <A href='?src=\ref[src];item=l_hand'>[(l_hand ? l_hand  : "Nothing")]</A>
-	<BR><B>Right Hand:</B> <A href='?src=\ref[src];item=r_hand'>[(r_hand ? r_hand : "Nothing")]</A>
-	<BR><B>Back:</B> <A href='?src=\ref[src];item=back'>[(back ? back : "Nothing")]</A> [((istype(wear_mask, /obj/item/clothing/mask) && istype(back, /obj/item/tank) && !( internal )) ? text(" <A href='?src=\ref[];item=internal'>Set Internal</A>", src) : "")]
-	<BR>[(internal ? text("<A href='?src=\ref[src];item=internal'>Remove Internal</A>") : "")]
-	<BR><A href='?src=\ref[src];item=pockets'>Empty Pockets</A>
-	<BR><A href='?src=\ref[user];refresh=1'>Refresh</A>
-	<BR><A href='?src=\ref[user];mach_close=mob[name]'>Close</A>
+	<BR><B>Head(Mask):</B> <A href='byond://?src=\ref[src];item=mask'>[(wear_mask ? wear_mask : "Nothing")]</A>
+	<BR><B>Left Hand:</B> <A href='byond://?src=\ref[src];item=l_hand'>[(l_hand ? l_hand  : "Nothing")]</A>
+	<BR><B>Right Hand:</B> <A href='byond://?src=\ref[src];item=r_hand'>[(r_hand ? r_hand : "Nothing")]</A>
+	<BR><B>Back:</B> <A href='byond://?src=\ref[src];item=back'>[(back ? back : "Nothing")]</A> [((istype(wear_mask, /obj/item/clothing/mask) && istype(back, /obj/item/tank) && !( internal )) ? text(" <A href='byond://?src=\ref[];item=internal'>Set Internal</A>", src) : "")]
+	<BR>[(internal ? text("<A href='byond://?src=\ref[src];item=internal'>Remove Internal</A>") : "")]
+	<BR><A href='byond://?src=\ref[src];item=pockets'>Empty Pockets</A>
+	<BR><A href='byond://?src=\ref[user];refresh=1'>Refresh</A>
+	<BR><A href='byond://?src=\ref[user];mach_close=mob[name]'>Close</A>
 	<BR>"}
 	show_browser(user, dat, text("window=mob[];size=325x500", name))
 	onclose(user, "mob[name]")
@@ -511,7 +512,7 @@
 		if(!source_string)
 			source_string = source.name
 		to_chat(src, SPAN_NOTICE("You are now running on internals from \the [source_string]."))
-		playsound(src, 'sound/effects/internals.ogg', 50, 0)
+		playsound(src, 'sounds/effects/internals.ogg', 50, 0)
 	if(old_internal && !internal)
 		to_chat(src, SPAN_WARNING("You are no longer running on internals."))
 	if(internals)

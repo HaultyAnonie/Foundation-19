@@ -47,7 +47,7 @@
 	if(!istype(recipient))
 		return
 
-	var/list/output = list()
+	var/list/output = list() + "<meta http-equiv='X-UA-Compatible' content='IE=edge' charset='UTF-8'/>"
 	var/last_owner_name
 	// We pretend that memories are stored in some semblance of an order
 	for(var/mem in memories)
@@ -56,7 +56,7 @@
 		if(owner_name != last_owner_name && current)
 			output += "<B>[current.real_name]'s Memories</B><HR>"
 			last_owner_name = owner_name
-		output += "[M.memory] <a href='?src=\ref[src];remove_memory=\ref[M]'>\[Remove\]</a>"
+		output += "[M.memory] <a href='byond://?src=\ref[src];remove_memory=\ref[M]'>\[Remove\]</a>"
 
 	if(objectives.len > 0)
 		output += "<HR><B>Objectives:</B>"

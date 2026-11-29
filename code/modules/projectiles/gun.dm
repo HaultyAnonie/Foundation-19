@@ -65,7 +65,7 @@
 	var/fire_delay = 6 	//delay after shooting before the gun can be used again. Cannot be less than [burst_delay+1]
 	var/burst_delay = 2	//delay between shots, if firing in bursts
 	var/move_delay = 1
-	var/fire_sound = 'sound/weapons/gunshot/gunshot.ogg'
+	var/fire_sound = 'sounds/weapons/gunshot/gunshot.ogg'
 	var/fire_sound_text = "gunshot"
 	var/fire_anim = null
 	var/screen_shake = 0 //shouldn't be greater than 2 unless zoomed
@@ -86,7 +86,7 @@
 
 	var/sel_mode = 1 //index of the currently selected mode
 	var/list/firemodes = list()
-	var/selector_sound = 'sound/weapons/guns/selector.ogg'
+	var/selector_sound = 'sounds/weapons/guns/selector.ogg'
 
 	//aiming system stuff
 	var/keep_aim = 1 	//1 for keep shooting until aim is lowered
@@ -106,7 +106,7 @@
 	var/mob/autofiring_by
 	var/autofiring_timer
 
-	var/general_codex_key = "guns"	// for codex
+	var/codex_special_info = null	// special info shown in the codex entry
 
 /obj/item/gun/Initialize()
 	. = ..()
@@ -137,7 +137,7 @@
 		autofiring_at = fire_at
 		autofiring_by = fire_by
 		if(!autofiring_timer)
-			autofiring_timer = addtimer(CALLBACK(src, .proc/handle_autofire), burst_delay, (TIMER_STOPPABLE | TIMER_LOOP | TIMER_UNIQUE | TIMER_OVERRIDE))
+			autofiring_timer = addtimer(CALLBACK(src, PROC_REF(handle_autofire)), burst_delay, (TIMER_STOPPABLE | TIMER_LOOP | TIMER_UNIQUE | TIMER_OVERRIDE))
 	else
 		clear_autofire()
 
@@ -155,12 +155,15 @@
 		. = FALSE
 	else if(autofiring_by.get_active_hand() != src || autofiring_by.incapacitated())
 		. = FALSE
-	else if(!autofiring_by.client || !(autofiring_by in view(autofiring_by.client.view, autofiring_by)))
+	else if(!autofiring_by.client)
 		. = FALSE
+	else if(autofiring_by.client)
+		var/view_size = getviewsize(autofiring_by.client.view)
+		. = (autofiring_at in view(max(view_size[1], view_size[2]), autofiring_by))
 	if(!.)
 		clear_autofire()
 	else if(can_autofire())
-		autofiring_by.set_dir(get_dir(src, autofiring_at))
+		autofiring_by.setDir(get_dir(src, autofiring_at))
 		Fire(autofiring_at, autofiring_by, null, (get_dist(autofiring_at, autofiring_by) <= 1), FALSE, FALSE)
 
 /obj/item/gun/update_twohanding()
@@ -191,7 +194,7 @@
 
 	if(!istype(user, /mob/living))
 		return 0
-	if(!user.IsAdvancedToolUser())
+	if(!ISADVANCEDTOOLUSER(user))
 		return 0
 
 	var/mob/living/M = user
@@ -199,10 +202,11 @@
 		if(prob(30))
 			toggle_safety()
 			return 1
-	if(MUTATION_HULK in M.mutations)
-		to_chat(M, SPAN_DANGER("Your fingers are much too large for the trigger guard!"))
+	if((MUTATION_HULK in M.mutations) || HAS_TRAIT(user, TRAIT_FATFINGERS))
+		balloon_alert(M, "fingers too big!")
+		to_chat(M, SPAN_DANGER("Your fingers are too big for the trigger guard!"))
 		return 0
-	if((MUTATION_CLUMSY in M.mutations) && prob(40)) //Clumsy handling
+	if(((MUTATION_CLUMSY in M.mutations) || (HAS_TRAIT(user, TRAIT_CLUMSY))) && prob(40)) //Clumsy handling
 		var/obj/P = consume_next_projectile()
 		if(P)
 			if(process_projectile(P, user, user, pick(BP_L_FOOT, BP_R_FOOT)))
@@ -259,7 +263,13 @@
 
 	add_fingerprint(user)
 
+	if(user.client?.get_preference_value(/datum/client_preference/facedir_after_shoot) == GLOB.PREF_YES)	// could be signallified but w/e
+		user.set_face_dir(get_cardinal_dir(user, target))
+
 	if((!waterproof && submerged()) || !special_check(user))
+		return
+
+	if (HAS_TRAIT(user, TRAIT_PACIFISM))
 		return
 
 	if(safety())
@@ -270,8 +280,7 @@
 			return
 
 	if(world.time < next_fire_time)
-		if (world.time % 3) //to prevent spam
-			to_chat(user, SPAN_WARNING("[src] is not ready to fire again!"))
+		balloon_alert(user, "can't fire yet!")
 		return
 
 	last_safety_check = world.time
@@ -312,7 +321,7 @@
 
 	//update timing
 	var/delay = max(burst_delay+1, fire_delay)
-	user.setClickCooldown(min(delay, DEFAULT_QUICK_COOLDOWN))
+	user.setClickCooldown(min(delay, CLICK_CD_QUICK))
 	user.SetMoveCooldown(move_delay)
 	next_fire_time = world.time + delay
 
@@ -334,7 +343,7 @@
 		user.visible_message("*click click*", SPAN_DANGER("*click*"))
 	else
 		src.visible_message("*click click*")
-	playsound(src.loc, 'sound/weapons/empty.ogg', 100, 1)
+	playsound(src.loc, 'sounds/weapons/empty.ogg', 100, 1)
 	show_sound_effect(get_turf(src), user, SFX_ICON_SMALL)
 
 /obj/item/gun/proc/handle_click_safety(mob/user)
@@ -346,13 +355,12 @@
 		flick(fire_anim, src)
 
 	if (user)
-		var/user_message = SPAN_WARNING("You fire \the [src][pointblank ? " point blank":""] at \the [target][reflex ? " by reflex" : ""]!")
 		if (silenced)
-			to_chat(user, user_message)
+			to_chat(user, SPAN_WARNING("You fire \the [src][pointblank ? " point blank":""] at \the [target][reflex ? " by reflex" : ""]!"))
 		else
 			user.visible_message(
 				SPAN_DANGER("\The [user] fires \the [src][pointblank ? " point blank":""] at \the [target][reflex ? " by reflex" : ""]!"),
-				user_message,
+				SPAN_WARNING("You fire \the [src][pointblank ? " point blank":""] at \the [target][reflex ? " by reflex" : ""]!"),
 				SPAN_DANGER("You hear a [fire_sound_text]!")
 			)
 
@@ -507,7 +515,7 @@
 	mouthshoot = 1
 	admin_attacker_log(user, "is attempting to suicide with \a [src]")
 	M.visible_message(SPAN_DANGER("[user] sticks their gun in their mouth, ready to pull the trigger..."))
-	if(!do_after(user, 40, do_flags = DO_DEFAULT & ~DO_SHOW_PROGRESS))
+	if(!do_after(user, 4 SECONDS))
 		M.visible_message(SPAN_NOTICE("[user] decided life was worth living"))
 		mouthshoot = 0
 		return
@@ -530,7 +538,7 @@
 			user.apply_damage(in_chamber.damage*2.5, in_chamber.damage_type, BP_HEAD, in_chamber.damage_flags(), used_weapon = "Point blank shot in the mouth with \a [in_chamber]")
 			user.death()
 		else
-			to_chat(user, "<span class = 'notice'>Ow...</span>")
+			to_chat(user, SPAN_NOTICE("Ow..."))
 			user.apply_effect(110,PAIN,0)
 		qdel(in_chamber)
 		mouthshoot = 0
@@ -550,8 +558,11 @@
 /obj/item/gun/proc/toggle_scope(mob/user, zoom_amount=2.0)
 	//looking through a scope limits your periphereal vision
 	//still, increase the view size by a tiny amount so that sniping isn't too restricted to NSEW
-	var/zoom_offset = round(world.view * zoom_amount)
-	var/view_size = round(world.view + zoom_amount)
+	var/default_view = getviewsize(config.default_view_square)
+	default_view = max(default_view[1], default_view[2])
+
+	var/zoom_offset = round(default_view * zoom_amount)
+	var/view_size = round(default_view + zoom_amount)
 
 	if(zoom)
 		unzoom(user)
@@ -609,7 +620,7 @@
 	if(prob(20) && !user.skill_check(SKILL_WEAPONS, SKILL_BASIC))
 		new_mode = switch_firemodes(user)
 	if(new_mode)
-		to_chat(user, SPAN_NOTICE("\The [src] is now set to [new_mode.name]."))
+		balloon_alert(user, "set to [new_mode.name]")
 
 /obj/item/gun/proc/toggle_safety(mob/user)
 	if (user?.is_physically_disabled())
@@ -620,7 +631,7 @@
 	if(user)
 		user.visible_message(SPAN_WARNING("[user] switches the safety of \the [src] [safety_state ? "on" : "off"]."), SPAN_NOTICE("You switch the safety of \the [src] [safety_state ? "on" : "off"]."), range = 3)
 		last_safety_check = world.time
-		playsound(src, 'sound/weapons/flipblade.ogg', 15, 1)
+		playsound(src, 'sounds/weapons/flipblade.ogg', 15, 1)
 
 /obj/item/gun/verb/toggle_safety_verb()
 	set src in usr

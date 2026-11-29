@@ -59,11 +59,9 @@
 	)
 
 	skills = list(
-		SKILL_PILOT			= SKILL_EXPERIENCED,
 		SKILL_HAULING		= SKILL_EXPERIENCED,
 		SKILL_COMPUTER		= SKILL_EXPERIENCED,
 		SKILL_FINANCE		= SKILL_EXPERIENCED,
-		SKILL_BOTANY		= SKILL_EXPERIENCED,
 		SKILL_COOKING		= SKILL_EXPERIENCED,
 		SKILL_COMBAT		= SKILL_EXPERIENCED,
 		SKILL_WEAPONS		= SKILL_EXPERIENCED,
@@ -96,14 +94,14 @@
 		 /obj/item/stack/material/cyborg/glass/reinforced
 		))
 		var/obj/item/stack/stack = locate(thing) in equipment
-		LAZYDISTINCTADD(stack.synths, metal)
+		LAZYOR(stack.synths, metal)
 
 	for(var/thing in list(
 		 /obj/item/stack/material/cyborg/glass/reinforced,
 		 /obj/item/stack/material/cyborg/glass
 		))
 		var/obj/item/stack/stack = locate(thing) in equipment
-		LAZYDISTINCTADD(stack.synths, glass)
+		LAZYOR(stack.synths, glass)
 
 	var/obj/item/stack/cable_coil/cyborg/C = locate() in equipment
 	C.synths = list(wire)

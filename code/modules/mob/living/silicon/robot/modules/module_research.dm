@@ -9,7 +9,9 @@
 		NETWORK_RESEARCH
 	)
 	sprites = list(
-		"Droid" = "droid-science"
+		"Droid" = "droid-science",
+		"Android - Scientist" = "scientistrobot",
+		"Android - Senior Scientist" = "seniorscientistrobot"
 	)
 	equipment = list(
 		/obj/item/device/flash,
@@ -41,7 +43,6 @@
 		SKILL_DEVICES             = SKILL_MASTER,
 		SKILL_ANATOMY             = SKILL_TRAINED,
 		SKILL_CHEMISTRY           = SKILL_TRAINED,
-		SKILL_BOTANY              = SKILL_EXPERIENCED,
 		SKILL_ELECTRICAL          = SKILL_EXPERIENCED
 	)
 /obj/item/robot_module/research/finalize_equipment()

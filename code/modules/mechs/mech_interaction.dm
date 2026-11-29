@@ -44,9 +44,8 @@
 		//If this happens something broke tbh
 		user.RemoveClickHandler(src)
 		return
-	if(E.hatch_closed)
-		return E.ClickOn(A, params, user)
-	else return ..()
+
+	return E.ClickOn(A, params, user)
 
 /datum/click_handler/default/mech/OnDblClick(atom/A, params)
 	OnClick(A, params)
@@ -82,6 +81,8 @@
 				selected_system.CtrlClick(user)
 				setClickCooldown(3)
 			return
+	if(modifiers["alt"])
+		return user.AltClickOn(A)
 
 	if(!(user in pilots) && user != src)
 		return
@@ -102,10 +103,10 @@
 		to_chat(user, SPAN_WARNING("Your motivators are damaged! You can't use your manipulators!"))
 		setClickCooldown(15)
 		return
-
-	if(!get_cell()?.checked_use(arms.power_use * CELLRATE))
-		to_chat(user, power == MECH_POWER_ON ? SPAN_WARNING("Error: Power levels insufficient.") :  SPAN_WARNING("\The [src] is powered off."))
-		return
+	if(selected_system && !(selected_system.equipment_flags & ME_ARM_INDEPENDENT))
+		if(!get_cell(FALSE, ME_ANY_POWER)?.checked_use(arms.power_use * CELLRATE))
+			to_chat(user, power == MECH_POWER_ON ? SPAN_WARNING("Error: Power levels insufficient.") :  SPAN_WARNING("\The [src] is powered off."))
+			return
 
 	// User is not necessarily the exosuit, or the same person, so update intent.
 	if(user != src)
@@ -116,7 +117,7 @@
 			zone_sel.set_selected_zone(BP_CHEST)
 	// You may attack the target with your exosuit FIST if you're malfunctioning.
 	var/atom/movable/AM = A
-	var/fail_prob = (user != src && istype(AM) && AM.loc != src) ? (user.skill_check(SKILL_PILOT, HAS_PERK) ? 0: 15 ) : 0
+	var/fail_prob = (user != src && istype(AM) && AM.loc != src) ? (user.skill_check(SKILL_WEAPONS, HAS_PERK) ? 0: 15 ) : 0
 	var/failed = FALSE
 	if(prob(fail_prob))
 		to_chat(user, SPAN_DANGER("Your incompetence leads you to target the wrong thing with the exosuit!"))
@@ -126,6 +127,12 @@
 		failed = TRUE
 
 	if(!failed)
+		if(istype(A, /obj/item/mech_equipment))
+			var/obj/item/mech_equipment/cast = A
+			if(cast.equipment_flags & ME_NOT_SELECTABLE)
+				setClickCooldown(5)
+				cast.attack_self(user)
+				return
 		if(selected_system)
 			if(selected_system == A)
 				selected_system.attack_self(user)
@@ -209,7 +216,7 @@
 		for(var/hardpoint in hardpoints)
 			if(hardpoint != selected_hardpoint)
 				continue
-			var/obj/screen/exosuit/hardpoint/H = hardpoint_hud_elements[hardpoint]
+			var/atom/movable/screen/exosuit/hardpoint/H = hardpoint_hud_elements[hardpoint]
 			if(istype(H))
 				H.icon_state = "hardpoint"
 				break
@@ -236,7 +243,7 @@
 	if(!check_enter(user))
 		return
 	to_chat(user, SPAN_NOTICE("You start climbing into \the [src]..."))
-	if(!body || !do_after(user, body.climb_time))
+	if(!body || !do_after(user, body.climb_time, bonus_percentage = 25))
 		return
 	if(!body)
 		return
@@ -244,13 +251,16 @@
 		return
 	to_chat(user, SPAN_NOTICE("You climb into \the [src]."))
 	user.forceMove(src)
-	LAZYDISTINCTADD(pilots, user)
+	LAZYOR(pilots, user)
 	sync_access()
-	playsound(src, 'sound/machines/windowdoor.ogg', 50, 1)
+	playsound(src, 'sounds/machines/windowdoor.ogg', 50, 1)
 	if(user.client) user.client.screen |= hud_elements
-	LAZYDISTINCTADD(user.additional_vision_handlers, src)
+	LAZYOR(user.additional_vision_handlers, src)
 	update_pilots()
 	user.PushClickHandler(/datum/click_handler/default/mech)
+	var/mob/living/carbon/human/man = user
+	man.reset_view(null)
+	man.check_fov()
 	return 1
 
 /mob/living/exosuit/proc/sync_access()
@@ -276,6 +286,7 @@
 			to_chat(user, SPAN_NOTICE("You climb out of \the [src]."))
 
 	user.RemoveClickHandler(/datum/click_handler/default/mech)
+	user.clear_alert(ALERT_CHARGE)
 	user.dropInto(loc)
 	LAZYREMOVE(user.additional_vision_handlers, src)
 	if(user.client)
@@ -286,6 +297,8 @@
 		LAZYREMOVE(pilots, user)
 		UNSETEMPTY(pilots)
 		update_pilots()
+	var/mob/living/carbon/human/man = user
+	man.check_fov()
 	return 1
 
 /mob/living/exosuit/attackby(obj/item/thing, mob/user)
@@ -306,6 +319,7 @@
 		var/to_place = input("Where would you like to install it?") as null|anything in (realThing.restricted_hardpoints & free_hardpoints)
 		if(!to_place)
 			to_chat(user, SPAN_WARNING("There is no room to install \the [thing]."))
+			return
 		if(install_system(thing, to_place, user))
 			return
 		to_chat(user, SPAN_WARNING("\The [thing] could not be installed in that hardpoint."))
@@ -326,6 +340,16 @@
 
 	else
 		if(user.a_intent != I_HURT)
+			if(istype(thing, /obj/item/reagent_containers))
+				var/obj/item/reagent_containers/W = thing
+				if(!(HARDPOINT_POWER in hardpoints))
+					to_chat(user, SPAN_WARNING("There is no engine to try refueling!"))
+					return
+				if(!istype(hardpoints[HARDPOINT_POWER], /obj/item/mech_equipment/engine ))
+					to_chat(user, SPAN_WARNING("There is no engine to try refueling!"))
+					return
+				W.standard_pour_into(user, hardpoints[HARDPOINT_POWER])
+				return
 			if(isMultitool(thing))
 				if(hardpoints_locked)
 					to_chat(user, SPAN_WARNING("Hardpoint system access is disabled."))
@@ -348,8 +372,8 @@
 					return
 
 				visible_message(SPAN_WARNING("\The [user] begins unwrenching the securing bolts holding \the [src] together."))
-				var/delay = 60 * user.skill_delay_mult(SKILL_DEVICES)
-				if(!do_after(user, delay) || !maintenance_protocols)
+				var/delay = 6 SECONDS * user.skill_delay_mult(SKILL_DEVICES)
+				if(!do_after(user, delay, bonus_percentage = 25) || !maintenance_protocols)
 					return
 				visible_message(SPAN_NOTICE("\The [user] loosens and removes the securing bolts, dismantling \the [src]."))
 				dismantle()
@@ -378,23 +402,47 @@
 				return
 			else if(isScrewdriver(thing))
 				if(!maintenance_protocols)
-					to_chat(user, SPAN_WARNING("The cell compartment remains locked while maintenance protocols are disabled."))
+					to_chat(user, SPAN_WARNING("The power supply compartment remains locked while maintenance protocols are disabled."))
 					return
-				if(!body || !body.cell)
-					to_chat(user, SPAN_WARNING("There is no cell here for you to remove!"))
+				var/chosen_hardpoint
+				if(hardpoints[HARDPOINT_POWER] && hardpoints[HARDPOINT_BACKUP_POWER])
+					chosen_hardpoint = input(user, "Choose power hardpoint to interact with", "MechEngineer3000", HARDPOINT_POWER) as anything in list(HARDPOINT_POWER, HARDPOINT_BACKUP_POWER)
+				else if(hardpoints[HARDPOINT_POWER])
+					chosen_hardpoint = HARDPOINT_POWER
+				else if(hardpoints[HARDPOINT_BACKUP_POWER])
+					chosen_hardpoint = HARDPOINT_BACKUP_POWER
+
+				if(!chosen_hardpoint)
+					to_chat(user, SPAN_WARNING("There is nothing to remove with the use of a screwdriver!"))
 					return
-				var/delay = 20 * user.skill_delay_mult(SKILL_DEVICES)
-				if(!do_after(user, delay) || !maintenance_protocols || !body || !body.cell)
+				if(!hardpoints[chosen_hardpoint])
+					to_chat(user, SPAN_WARNING("There is nothing to remove with the use of a screwdriver!"))
 					return
 
-				user.put_in_hands(body.cell)
-				to_chat(user, SPAN_NOTICE("You remove \the [body.cell] from \the [src]."))
-				playsound(user.loc, 'sound/items/Crowbar.ogg', 50, 1)
-				visible_message(SPAN_NOTICE("\The [user] pries out \the [body.cell] using \the [thing]."))
+				if(!body)
+					to_chat(user, SPAN_WARNING("There is no power provider here for you to remove!"))
+					return
+				var/delay = 2.5 SECONDS * user.skill_delay_mult(SKILL_DEVICES)
+				if(!do_after(user, delay, bonus_percentage = 25) || !maintenance_protocols || !body || !hardpoints[chosen_hardpoint])
+					return
+
+				var/atom/movable/power_provider = hardpoints[chosen_hardpoint]
+				if(istype(power_provider, /obj/item/mech_equipment/power_cell))
+					var/obj/item/mech_equipment/power_cell/cast = power_provider
+					remove_system(chosen_hardpoint, null, TRUE)
+					power_provider = cast.internal_cell
+					power_provider.forceMove(get_turf(src))
+					cast.internal_cell = null
+					qdel(cast)
+				else
+					remove_system(chosen_hardpoint, null, TRUE)
+				user.put_in_hands(power_provider)
+				to_chat(user, SPAN_NOTICE("You remove \the [power_provider] from \the [src]."))
+				playsound(user.loc, 'sounds/items/Crowbar.ogg', 50, 1)
+				visible_message(SPAN_NOTICE("\The [user] pries out \the [power_provider] using \the [thing]."))
 				power = MECH_POWER_OFF
-				hud_power_control.queue_icon_update()
-				body.cell = null
 				return
+
 			else if(isCrowbar(thing))
 				if(!hatch_locked)
 					to_chat(user, SPAN_NOTICE("The cockpit isn't locked. There is no need for this."))
@@ -403,10 +451,10 @@
 					return
 				var/delay = min(50 * user.skill_delay_mult(SKILL_DEVICES), 50 * user.skill_delay_mult(SKILL_HAULING))
 				visible_message(SPAN_NOTICE("\The [user] starts forcing the \the [src]'s emergency [body.hatch_descriptor] release using \the [thing]."))
-				if(!do_after(user, delay, src, DO_DEFAULT | DO_PUBLIC_PROGRESS))
+				if(!do_after(user, delay, src))
 					return
 				visible_message(SPAN_NOTICE("\The [user] forces \the [src]'s [body.hatch_descriptor] open using the \the [thing]."))
-				playsound(user.loc, 'sound/machines/bolts_up.ogg', 25, 1)
+				playsound(user.loc, 'sounds/machines/bolts_up.ogg', 25, 1)
 				hatch_locked = FALSE
 				hatch_closed = FALSE
 				for(var/mob/pilot in pilots)
@@ -416,18 +464,18 @@
 				return
 			else if(istype(thing, /obj/item/cell))
 				if(!maintenance_protocols)
-					to_chat(user, SPAN_WARNING("The cell compartment remains locked while maintenance protocols are disabled."))
+					to_chat(user, SPAN_WARNING("The power supply compartment remains locked while maintenance protocols are disabled."))
 					return
-				if(!body || body.cell)
-					to_chat(user, SPAN_WARNING("There is already a cell in there!"))
+				if(hardpoints[HARDPOINT_POWER] || !body)
+					to_chat(user, SPAN_WARNING("There is already a power provider installed in there!"))
 					return
-
 				if(user.unEquip(thing))
-					thing.forceMove(body)
-					body.cell = thing
-					to_chat(user, SPAN_NOTICE("You install \the [body.cell] into \the [src]."))
-					playsound(user.loc, 'sound/items/Screwdriver.ogg', 50, 1)
-					visible_message(SPAN_NOTICE("\The [user] installs \the [body.cell] into \the [src]."))
+					var/obj/item/mech_equipment/power_cell/holder = new(null)
+					holder.set_power_cell(thing)
+					install_system(holder, HARDPOINT_POWER, null)
+					to_chat(user, SPAN_NOTICE("You install \the [thing] into \the [src]."))
+					playsound(user.loc, 'sounds/items/Screwdriver.ogg', 50, 1)
+					visible_message(SPAN_NOTICE("\The [user] installs \the [thing] into \the [src]."))
 				return
 			else if(istype(thing, /obj/item/device/robotanalyzer))
 				to_chat(user, SPAN_NOTICE("Diagnostic Report for \the [src]:"))
@@ -445,12 +493,12 @@
 		else if(!hatch_closed)
 			var/mob/pilot = pick(pilots)
 			user.visible_message(SPAN_DANGER("\The [user] is trying to pull \the [pilot] out of \the [src]!"))
-			if(do_after(user, 30) && user.Adjacent(src) && (pilot in pilots) && !hatch_closed)
+			if(do_after(user, 3 SECONDS, bonus_percentage = 25) && user.Adjacent(src) && (pilot in pilots) && !hatch_closed)
 				user.visible_message(SPAN_DANGER("\The [user] drags \the [pilot] out of \the [src]!"))
 				eject(pilot, silent=1)
 		else if(hatch_closed)
 			if(MUTATION_FERAL in user.mutations)
-				user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+				user.setClickCooldown(CLICK_CD_ATTACK)
 				attack_generic(user, 5)
 		return
 
@@ -461,8 +509,8 @@
 
 /mob/living/exosuit/attack_generic(mob/user, damage, attack_message = "smashes into")
 	if(..())
-		playsound(loc, 'sound/effects/metal_close.ogg', 40, 1)
-		playsound(loc, 'sound/weapons/tablehit1.ogg', 40, 1)
+		playsound(loc, 'sounds/effects/metal_close.ogg', 40, 1)
+		playsound(loc, 'sounds/weapons/tablehit1.ogg', 40, 1)
 
 /mob/living/exosuit/proc/attack_self(mob/user)
 	return visible_message("\The [src] pokes itself.")
@@ -481,3 +529,13 @@
 		if(hardpoints[h] == I)
 			return h
 	return 0
+
+/// Checks the mech for places to store the ore.
+/mob/living/exosuit/proc/getOreCarrier()
+	for(var/hardpoint in hardpoints)
+		if(istype(hardpoints[hardpoint], /obj/item/mech_equipment/clamp))
+			var/obj/item/mech_equipment/clamp/holder = hardpoints[hardpoint]
+			var/ore_box = locate(/obj/structure/ore_box) in holder.carrying
+			if(ore_box)
+				return ore_box
+	return null

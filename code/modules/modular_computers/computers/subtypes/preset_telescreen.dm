@@ -2,7 +2,7 @@
 	..()
 	processor_unit = new/obj/item/stock_parts/computer/processor_unit(src)
 	tesla_link = new/obj/item/stock_parts/computer/tesla_link(src)
-	hard_drive = new/obj/item/stock_parts/computer/hard_drive(src)
+	hard_drive = new/obj/item/stock_parts/computer/storage/hard_drive(src)
 	network_card = new/obj/item/stock_parts/computer/network_card(src)
 
 /obj/item/modular_computer/telescreen/preset/generic/install_default_programs()
@@ -23,5 +23,4 @@
 	hard_drive.store_file(new/datum/computer_file/program/alarm_monitor())
 	hard_drive.store_file(new/datum/computer_file/program/camera_monitor())
 	hard_drive.store_file(new/datum/computer_file/program/shields_monitor())
-	hard_drive.store_file(new/datum/computer_file/program/supermatter_monitor())
 	set_autorun("alarmmonitor")

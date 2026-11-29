@@ -56,7 +56,7 @@
 	if(istype(W, /obj/item/material/kitchen/rollingpin) && user.a_intent == I_HURT)
 		if(bash_cooldown < world.time)
 			user.visible_message(SPAN_WARNING("[user] bashes [src] with [W]!"))
-			playsound(user.loc, 'sound/effects/shieldbash.ogg', 50, 1)
+			playsound(user.loc, 'sounds/effects/shieldbash.ogg', 50, 1)
 			bash_cooldown = world.time + 25
 		return TRUE
 	else if (user.a_intent != I_HURT && !istype(W, /obj/item/projectile) && !istype(W, /obj/item/clothing))
@@ -66,7 +66,7 @@
 			to_chat(user, SPAN_WARNING("\The [src] can't hold \the [W]!"))
 		else
 			to_chat(user, SPAN_NOTICE("You add \the [W] to \the [src]."))
-			user.drop_item()
+			user.drop_active_hand()
 			pickup_item(W)
 		return TRUE
 	else
@@ -104,7 +104,7 @@
 // Intercepts hits against atoms in order to pick up items or dump stuff out as required.
 /obj/item/tray/resolve_attackby(atom/A, mob/user)
 	var/grab_intent = ishuman(user) ? I_GRAB : I_HELP
-	if (user.a_intent != grab_intent || istype(A, /obj/item/storage) || istype(A, /obj/screen/storage))
+	if (user.a_intent != grab_intent || istype(A, /obj/item/storage) || istype(A, /atom/movable/screen/storage))
 		return ..()
 
 	var/turf/T = get_turf(A)

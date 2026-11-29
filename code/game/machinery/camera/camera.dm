@@ -56,9 +56,9 @@
 /obj/machinery/camera/apply_visual(mob/living/carbon/human/M)
 	if(!M.client)
 		return
-	M.overlay_fullscreen("fishbed",/obj/screen/fullscreen/fishbed)
-	M.overlay_fullscreen("scanlines",/obj/screen/fullscreen/scanline)
-	M.overlay_fullscreen("whitenoise",/obj/screen/fullscreen/noise)
+	M.overlay_fullscreen("fishbed",/atom/movable/screen/fullscreen/fishbed)
+	M.overlay_fullscreen("scanlines",/atom/movable/screen/fullscreen/scanline)
+	M.overlay_fullscreen("whitenoise",/atom/movable/screen/fullscreen/noise)
 	M.machine_visual = src
 	return 1
 
@@ -165,7 +165,7 @@
 		set_status(0)
 		user.do_attack_animation(src)
 		visible_message(SPAN_WARNING("\The [user] slashes at [src]!"))
-		playsound(src.loc, 'sound/weapons/slash.ogg', 100, 1)
+		playsound(src.loc, 'sounds/weapons/slash.ogg', 100, 1)
 		add_hiddenprint(user)
 		destroy()
 		return TRUE
@@ -180,7 +180,7 @@
 		panel_open = !panel_open
 		user.visible_message(SPAN_WARNING("[user] screws the camera's panel [panel_open ? "open" : "closed"]!"),
 		SPAN_NOTICE("You screw the camera's panel [panel_open ? "open" : "closed"]."))
-		playsound(src.loc, 'sound/items/Screwdriver.ogg', 50, 1)
+		playsound(src.loc, 'sounds/items/Screwdriver.ogg', 50, 1)
 
 	else if((isWirecutter(W) || isMultitool(W)) && panel_open)
 		return wires.Interact(user)
@@ -220,7 +220,7 @@
 			show_browser(O, text("<HTML><HEAD><TITLE>[]</TITLE></HEAD><BODY><TT>[]</TT></BODY></HTML>", itemname, info), text("window=[]", itemname))
 
 	else if(W?.damtype == BRUTE || W?.damtype == BURN) //bashing cameras
-		user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+		user.setClickCooldown(CLICK_CD_ATTACK)
 		if (W.force >= src.toughness)
 			user.do_attack_animation(src)
 			visible_message(SPAN_WARNING("<b>[src] has been [pick(W.attack_verb)] with [W] by [user]!</b>"))
@@ -248,7 +248,7 @@
 			visible_message(SPAN_NOTICE(" [user] has deactivated [src]!"))
 		else
 			visible_message(SPAN_NOTICE(" [src] clicks and shuts down. "))
-		playsound(src.loc, 'sound/items/Wirecutter.ogg', 100, 1)
+		playsound(src.loc, 'sounds/items/Wirecutter.ogg', 100, 1)
 		icon_state = "[initial(icon_state)]1"
 		add_hiddenprint(user)
 	else
@@ -256,7 +256,7 @@
 			visible_message(SPAN_NOTICE(" [user] has reactivated [src]!"))
 		else
 			visible_message(SPAN_NOTICE(" [src] clicks and reactivates itself. "))
-		playsound(src.loc, 'sound/items/Wirecutter.ogg', 100, 1)
+		playsound(src.loc, 'sounds/items/Wirecutter.ogg', 100, 1)
 		icon_state = initial(icon_state)
 		add_hiddenprint(user)
 
@@ -344,19 +344,19 @@
 /atom/proc/auto_turn()
 	//Automatically turns based on nearby walls.
 	var/turf/simulated/wall/T = null
-	for(var/i = 1, i <= 8; i += i)
+	for(var/i = 1, i <= 8, i += i)
 		T = get_ranged_target_turf(src, i, 1)
 		if(istype(T))
 			//If someone knows a better way to do this, let me know. -Giacom
 			switch(i)
 				if(NORTH)
-					src.set_dir(SOUTH)
+					src.setDir(SOUTH)
 				if(SOUTH)
-					src.set_dir(NORTH)
+					src.setDir(NORTH)
 				if(WEST)
-					src.set_dir(EAST)
+					src.setDir(EAST)
 				if(EAST)
-					src.set_dir(WEST)
+					src.setDir(WEST)
 			break
 
 //Return a working camera that can see a given mob
@@ -382,10 +382,10 @@
 
 	if(WT.remove_fuel(0, user))
 		to_chat(user, SPAN_NOTICE("You start to weld \the [src].."))
-		playsound(src.loc, 'sound/items/Welder.ogg', 50, 1)
+		playsound(src.loc, 'sounds/items/Welder.ogg', 50, 1)
 		busy = 1
-		if(do_after(user, 100, src) && WT.isOn())
-			playsound(src.loc, 'sound/items/Welder.ogg', 50, 1)
+		if(do_after(user, 12 SECONDS, src, bonus_percentage = 25) && WT.isOn())
+			playsound(src.loc, 'sounds/items/Welder.ogg', 50, 1)
 			busy = 0
 			return 1
 
@@ -445,6 +445,8 @@
 	cam["x"] = get_x(src)
 	cam["y"] = get_y(src)
 	cam["z"] = get_z(src)
+	var/area/A = get_area(src)
+	cam["area"] = A ? A.name : "Unknown"
 	return cam
 
 /obj/machinery/camera/proc/tgui_structure()

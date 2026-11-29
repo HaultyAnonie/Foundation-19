@@ -5,7 +5,7 @@
 	icon_state = "projector0"
 	max_w_class = ITEM_SIZE_SMALL
 	max_storage_space = BASE_STORAGE_CAPACITY(ITEM_SIZE_SMALL)
-	use_sound = 'sound/effects/storage/toolbox.ogg'
+	use_sound = 'sounds/effects/storage/toolbox.ogg'
 	var/static/list/projection_types = list(
 		/obj/item/photo = /obj/effect/projection/photo,
 		/obj/item/paper = /obj/effect/projection/paper,
@@ -21,10 +21,6 @@
 
 /obj/item/storage/slide_projector/on_update_icon()
 	icon_state = "projector[!!projection]"
-
-/obj/item/storage/slide_projector/get_mechanics_info()
-	. = ..()
-	. += "Use in hand to open the interface."
 
 /obj/item/storage/slide_projector/remove_from_storage(obj/item/W, atom/new_location, NoUpdate = 0)
 	. = ..()
@@ -53,7 +49,7 @@
 	. = ..()
 
 	if(over == usr)
-		interact(usr)
+		tgui_interact(usr)
 		return
 
 	var/turf/T = get_turf(over)
@@ -62,7 +58,7 @@
 
 /obj/item/storage/slide_projector/proc/set_slide(obj/item/new_slide)
 	current_slide = new_slide
-	playsound(loc, 'sound/machines/slide_change.ogg', 50)
+	playsound(loc, 'sounds/machines/slide_change.ogg', 50)
 	if(projection)
 		project_at(get_turf(projection))
 
@@ -75,7 +71,7 @@
 /obj/item/storage/slide_projector/proc/stop_projecting()
 	if(projection)
 		QDEL_NULL(projection)
-	GLOB.moved_event.unregister(src, src, .proc/check_projections)
+	UnregisterSignal(src, COMSIG_MOVED)
 	set_light(0)
 	update_icon()
 
@@ -92,55 +88,46 @@
 			break
 	projection = new projection_type(target)
 	projection.set_source(current_slide)
-	GLOB.moved_event.register(src, src, .proc/check_projections)
+	RegisterSignal(src, COMSIG_MOVED, PROC_REF(check_projections))
 	set_light(0.1, 0.1, 1, 2, COLOR_WHITE) //Bit of light
 	update_icon()
 
 /obj/item/storage/slide_projector/attack_self(mob/user)
-	interact(user)
+	tgui_interact(user)
 
-/obj/item/storage/slide_projector/interact(mob/user)
-	var/data = list()
-	if(projection)
-		data += "<a href='?src=\ref[src];stop_projector=1'>Disable projector</a>"
-	else
-		data += "Projector inactive"
+/obj/item/storage/slide_projector/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "SlideProjector", "Slide Projector")
+		ui.open()
 
-	var/table = list("<table><tr><th>#</th><th>SLIDE</th><th>SHOW</th></tr>")
+/obj/item/storage/slide_projector/tgui_data(mob/user)
+	var/list/data = list()
+	data["projecting"] = projection ? TRUE : FALSE
+	var/list/slides = list()
 	var/i = 1
 	for(var/obj/item/I in contents)
-		table += "<tr><td>#[i]</td>"
-		if(I == current_slide)
-			table += "<td><b>[I.name]</b></td><td>SHOWING</td>"
-		else
-			table += "<td>[I.name]</td><td><a href='?src=\ref[src];set_active=[i]'>SHOW</a></td>"
-		table += "</tr>"
+		slides += list(list("index" = i, "name" = I.name, "active" = (I == current_slide)))
 		i++
-	table += "</table>"
-	data += jointext(table,null)
-	var/datum/browser/popup = new(user, "slides\ref[src]", "Slide Projector")
-	popup.set_content(jointext(data, "<br>"))
-	popup.open()
+	data["slides"] = slides
+	return data
 
-/obj/item/storage/slide_projector/OnTopic(mob/user, href_list, datum/topic_state/state)
-	. = ..()
-	if(.)
-		return
-	if(href_list["stop_projector"])
-		if(!projection)
-			return TOPIC_HANDLED
-		stop_projecting()
-		. = TOPIC_REFRESH
-
-	if(href_list["set_active"])
-		var/index = text2num(href_list["set_active"])
-		if(index < 1 || index > contents.len)
-			return TOPIC_HANDLED
-		set_slide(contents[index])
-		. = TOPIC_REFRESH
-
-	if(. == TOPIC_REFRESH)
-		interact(user)
+/obj/item/storage/slide_projector/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	switch(action)
+		if("stop_projector")
+			if(!projection)
+				return TRUE
+			stop_projecting()
+			return TRUE
+		if("set_active")
+			var/index = text2num(params["index"])
+			if(index < 1 || index > contents.len)
+				return TRUE
+			set_slide(contents[index])
+			return TRUE
+	return FALSE
 
 /obj/effect/projection
 	name = "projected slide"

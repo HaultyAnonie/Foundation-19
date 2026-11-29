@@ -40,7 +40,6 @@
 		/obj/item/clothing/glasses/welding/superior,
 		/obj/item/device/holowarrant,
 		/obj/item/clothing/suit/armor/pcarrier/light,
-		/obj/item/storage/box/secret_project_disks/science,
 		new /datum/atom_creator/weighted(list(/obj/item/storage/backpack/toxins)),
 		new /datum/atom_creator/simple(/obj/item/storage/backpack/messenger/tox, 50)
 	)
@@ -182,7 +181,7 @@
 	)
 
 /obj/structure/closet/secure_closet/scpscience/directorofscience
-	name = "Research Director's Locker"
+	name = "research director's locker"
 	req_access = list(ACCESS_SCIENCE_LVL5)
 	icon_state = "dslocked"
 	icon_closed = "dsunlocked"

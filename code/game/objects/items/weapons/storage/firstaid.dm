@@ -9,25 +9,17 @@
  */
 /obj/item/storage/firstaid
 	name = "first-aid kit"
-	desc = "It's an emergency medical kit for those serious boo-boos."
+	desc = "It's a standard, yet universal medical kit meant for treatment of basic wounds."
 	icon_state = "firstaid"
+	item_state = "firstaid"
+	open_icon = "firstaidopen"
 	throw_speed = 2
 	throw_range = 8
 	max_w_class = ITEM_SIZE_SMALL
 	max_storage_space = DEFAULT_BOX_STORAGE
-	use_sound = 'sound/effects/storage/box.ogg'
-
-/obj/item/storage/firstaid/open(mob/user)
-	. = ..()
-	icon_state = "firstaidopen"
-
-/obj/item/storage/firstaid/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
+	use_sound = 'sounds/effects/storage/box.ogg'
 
 /obj/item/storage/firstaid/empty
-	icon_state = "firstaid"
 	name = "First-Aid (empty)"
 
 /obj/item/storage/firstaid/regular
@@ -41,99 +33,62 @@
 		/obj/item/stack/medical/splint
 		)
 
-/obj/item/storage/firstaid/trauma
-	name = "trauma first-aid kit"
-	desc = "It's an emergency medical kit for when people brought ballistic weapons to a laser fight."
-	icon_state = "radfirstaid"
-	item_state = "firstaid-ointment"
+/obj/item/storage/firstaid/brute
+	name = "brute first-aid kit"
+	desc = "It's a sterile medical kit for blunt or bleeding-based trauma, manual not included."
+	icon_state = "brutefirstaid"
+	item_state = "brutefirstaid"
+	open_icon = "brutefirstaidopen"
 
 	startswith = list(
-		/obj/item/storage/med_pouch/trauma = 4
+		/obj/item/stack/medical/bruise_pack = 2,
+		/obj/item/stack/medical/advanced/bruise_pack = 2,
+		/obj/item/storage/pill_bottle/bicaridine
 		)
 
-/obj/item/storage/firstaid/trauma/New()
-	..()
-	icon_state = pick("radfirstaid", "radfirstaid2")
-
-/obj/item/storage/firstaid/trauma/open(mob/user)
-	. = ..()
-	icon_state = "radopen"
-
-/obj/item/storage/firstaid/trauma/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
-
-/obj/item/storage/firstaid/fire
-	name = "fire first-aid kit"
-	desc = "It's an emergency medical kit for when the toxins lab <i>-spontaneously-</i> burns down."
-	icon_state = "ointment"
-	item_state = "firstaid-ointment"
+/obj/item/storage/firstaid/burn
+	name = "burn first-aid kit"
+	desc = "It's a sterile medical kit for burn or heat-based trauma, manual not included."
+	icon_state = "firefirstaid"
+	item_state = "firefirstaid"
+	open_icon = "firefirstaidopen"
 
 	startswith = list(
-		/obj/item/storage/med_pouch/burn = 4
+		/obj/item/stack/medical/ointment = 2,
+		/obj/item/stack/medical/advanced/ointment = 2,
+		/obj/item/storage/pill_bottle/kelotane
 		)
-
-/obj/item/storage/firstaid/fire/New()
-	..()
-	icon_state = pick("ointment","firefirstaid")
-
-/obj/item/storage/firstaid/fire/open(mob/user)
-	. = ..()
-	icon_state = "fireopen"
-
-/obj/item/storage/firstaid/fire/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
 
 /obj/item/storage/firstaid/toxin
-	name = "toxin first aid"
-	desc = "Used to treat when you have a high amount of toxins in your body."
-	icon_state = "antitoxin"
-	item_state = "firstaid-toxin"
+	name = "toxin first-aid kit"
+	desc = "It's an extremely sterilized medical kit for poisoning or toxic reagents, manual not included."
+	icon_state = "toxinfirstaid"
+	item_state = "toxinfirstaid"
+	open_icon = "toxinfirstaidopen"
 
 	startswith = list(
-		/obj/item/storage/med_pouch/toxin = 4
+		/obj/item/reagent_containers/glass/bottle/antitoxin,
+		/obj/item/reagent_containers/syringe/antitoxin,
+		/obj/item/storage/pill_bottle/dylovene
 		)
 
-/obj/item/storage/firstaid/toxin/New()
-	..()
-	icon_state = pick("antitoxin","antitoxfirstaid")
-
-/obj/item/storage/firstaid/toxin/open(mob/user)
-	. = ..()
-	icon_state = "toxinopen"
-
-/obj/item/storage/firstaid/toxin/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
-
 /obj/item/storage/firstaid/o2
-	name = "oxygen deprivation first aid"
-	desc = "A box full of oxygen goodies."
-	icon_state = "o2"
-	item_state = "firstaid-o2"
+	name = "oxygen deprivation first-aid kit"
+	desc = "It's a not-so-sterile medical kit for that rare chance you start choking, manual not included."
+	icon_state = "o2firstaid"
+	item_state = "o2firstaid"
+	open_icon = "o2firstaidopen"
 
 	startswith = list(
 		/obj/item/storage/med_pouch/oxyloss = 4
 		)
 
-/obj/item/storage/firstaid/o2/open(mob/user)
-	. = ..()
-	icon_state = "o2open"
-
-/obj/item/storage/firstaid/o2/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
-
 /obj/item/storage/firstaid/adv
 	name = "advanced first-aid kit"
-	desc = "Contains advanced medical treatments."
-	icon_state = "doctor-kit"
-	item_state = "firstaid-advanced"
+	desc = "It's an extremely sterilized medical kit for all sorts of treatment ranging from swift pain relief, to burn and brute treatment, as well as bloodloss, manual not included."
+	icon_state = "advfirstaid"
+	item_state = "advfirstaid"
+	open_icon = "advfirstaidopen"
 
 	startswith = list(
 		/obj/item/storage/pill_bottle/assorted,
@@ -142,20 +97,12 @@
 		/obj/item/stack/medical/splint
 		)
 
-/obj/item/storage/firstaid/adv/open(mob/user)
-	. = ..()
-	icon_state = "doctor-kitopen"
-
-/obj/item/storage/firstaid/adv/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
-
 /obj/item/storage/firstaid/combat
 	name = "combat medical kit"
 	desc = "Contains advanced medical treatments."
 	icon_state = "bezerk"
 	item_state = "firstaid-advanced"
+	open_icon = "bezerkopen"
 
 	startswith = list(
 		/obj/item/storage/pill_bottle/bicaridine,
@@ -163,18 +110,9 @@
 		/obj/item/storage/pill_bottle/dexalin_plus,
 		/obj/item/storage/pill_bottle/dylovene,
 		/obj/item/storage/pill_bottle/tramadol,
-		/obj/item/storage/pill_bottle/spaceacillin,
+		/obj/item/storage/pill_bottle/penicillin,
 		/obj/item/stack/medical/splint,
 		)
-
-/obj/item/storage/firstaid/combat/open(mob/user)
-	. = ..()
-	icon_state = "bezerkopen"
-
-/obj/item/storage/firstaid/combat/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
 
 /obj/item/storage/firstaid/stab
 	name = "stabilisation first aid"
@@ -199,7 +137,8 @@
 	storage_slots = 14
 	max_w_class = ITEM_SIZE_NORMAL
 	max_storage_space = null
-	use_sound = 'sound/effects/storage/briefcase.ogg'
+	use_sound = 'sounds/effects/storage/briefcase.ogg'
+	open_icon = "surgerykitopen"
 
 	can_hold = list(
 		/obj/item/bonesetter,
@@ -228,15 +167,6 @@
 		/obj/item/stack/medical/advanced/bruise_pack,
 		)
 
-/obj/item/storage/firstaid/surgery/open(mob/user)
-	. = ..()
-	icon_state = "surgerykitopen"
-
-/obj/item/storage/firstaid/surgery/close(mob/user)
-	. = ..()
-	icon_state = initial(icon_state)
-	playsound(src, use_sound, 30)
-
 /*
  * Pill Bottles
  */
@@ -252,7 +182,7 @@
 	can_hold = list(/obj/item/reagent_containers/pill,/obj/item/dice,/obj/item/paper)
 	allow_quick_gather = 1
 	use_to_pickup = 1
-	use_sound = 'sound/effects/storage/pillbottle.ogg'
+	use_sound = 'sounds/effects/storage/pillbottle.ogg'
 	matter = list(MATERIAL_PLASTIC = 250)
 	var/wrapper_color
 	var/label
@@ -266,7 +196,7 @@
 	var/zone = user.zone_sel.selecting
 	if(zone == BP_MOUTH && target.can_eat())
 		user.visible_message(SPAN_NOTICE("[user] pops a pill from \the [src]."))
-		playsound(get_turf(src), 'sound/effects/peelz.ogg', 50)
+		playsound(get_turf(src), 'sounds/effects/peelz.ogg', 50)
 		var/list/peelz = filter_list(contents,/obj/item/reagent_containers/pill)
 		if(peelz.len)
 			var/obj/item/reagent_containers/pill/P = pick(peelz)
@@ -377,11 +307,11 @@
 	startswith = list(/obj/item/reagent_containers/pill/kelotane = 21)
 	wrapper_color = COLOR_YELLOW
 
-/obj/item/storage/pill_bottle/spaceacillin
-	name = "pill bottle (Spaceacillin)"
+/obj/item/storage/pill_bottle/penicillin
+	name = "pill bottle (Penicillin)"
 	desc = "A theta-lactam antibiotic. Effective against many diseases likely to be encountered in space."
 
-	startswith = list(/obj/item/reagent_containers/pill/spaceacillin = 14)
+	startswith = list(/obj/item/reagent_containers/pill/penicillin = 14)
 	wrapper_color = COLOR_PALE_GREEN_GRAY
 
 /obj/item/storage/pill_bottle/tramadol

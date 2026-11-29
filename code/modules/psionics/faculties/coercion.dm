@@ -45,9 +45,9 @@
 					M.emote("scream")
 			to_chat(M, SPAN_DANGER("Your senses are blasted into oblivion by a psionic scream!"))
 			M.flash_eyes()
-			M.eye_blind = max(M.eye_blind,3)
+			M.adjust_temp_blindness(3 SECONDS)
 			M.ear_deaf = max(M.ear_deaf,6)
-			M.confused = rand(3,8)
+			M.adjust_confusion(rand(5 SECONDS, 10 SECONDS))
 		return TRUE
 
 /decl/psionic_power/coercion/mindread
@@ -71,7 +71,7 @@
 
 	user.visible_message(SPAN_WARNING("\The [user] touches \the [target]'s temple..."))
 	var/question =  input(user, "Say something?", "Read Mind", "Penny for your thoughts?") as null|text
-	if(!question || user.incapacitated() || !do_after(user, 20))
+	if(!question || user.incapacitated() || !do_after(user, 2 SECONDS, bonus_percentage = 25))
 		return TRUE
 
 	var/started_mindread = world.time
@@ -102,7 +102,7 @@
 	. = ..()
 	if(.)
 		user.visible_message(SPAN_DANGER("\The [target] has been struck by \the [user]!"))
-		playsound(user.loc, 'sound/weapons/Egloves.ogg', 50, 1, -1)
+		playsound(user.loc, 'sounds/weapons/Egloves.ogg', 50, 1, -1)
 		target.stun_effect_act(0, 60, user.zone_sel.selecting)
 		return TRUE
 
@@ -160,7 +160,7 @@
 		user.visible_message(SPAN_DANGER("<i>\The [user] seizes the head of \the [target] in both hands...</i>"))
 		to_chat(user, SPAN_WARNING("You plunge your mentality into that of \the [target]..."))
 		to_chat(target, SPAN_DANGER("Your mind is invaded by the presence of \the [user]! They are trying to make you a slave!"))
-		if(!do_after(user, target.stat == CONSCIOUS ? 80 : 40, target))
+		if(!do_after(user, target.stat == CONSCIOUS ? 12 SECONDS : 6 SECONDS, target, bonus_percentage = 25))
 			user.psi.backblast(rand(10,25))
 			return TRUE
 		to_chat(user, SPAN_DANGER("You sear through \the [target]'s neurons, reshaping as you see fit and leaving them subservient to your will!"))
@@ -184,7 +184,7 @@
 		user.visible_message(SPAN_WARNING("\The [user] holds the head of \the [target] in both hands..."))
 		to_chat(user, SPAN_NOTICE("You insinuate your mentality into that of \the [target]..."))
 		to_chat(target, SPAN_WARNING("Your persona is being probed by the psychic lens of \the [user]."))
-		if(!do_after(user, (target.stat == CONSCIOUS ? 50 : 25), target))
+		if(!do_after(user, (target.stat == CONSCIOUS ? 7 SECONDS : 3 SECONDS), target, bonus_percentage = 25))
 			user.psi.backblast(rand(5,10))
 			return TRUE
 		to_chat(user, SPAN_NOTICE("You retreat from \the [target], holding your new knowledge close."))
@@ -208,7 +208,7 @@
 		user.visible_message(SPAN_WARNING("\The [user] holds the head of \the [target] in both hands..."))
 		to_chat(user, SPAN_NOTICE("You probe \the [target]'s mind for various ailments.."))
 		to_chat(target, SPAN_WARNING("Your mind is being cleansed of ailments by \the [user]."))
-		if(!do_after(user, (target.stat == CONSCIOUS ? 50 : 25), target))
+		if(!do_after(user, (target.stat == CONSCIOUS ? 7 SECONDS : 3 SECONDS), target, bonus_percentage = 25))
 			user.psi.backblast(rand(5,10))
 			return TRUE
 		to_chat(user, SPAN_WARNING("You clear \the [target]'s mind of ailments."))
@@ -217,7 +217,7 @@
 		var/coercion_rank = user.psi.get_rank(PSI_COERCION)
 		if(coercion_rank >= PSI_RANK_GRANDMASTER)
 			target.AdjustParalysis(-1)
-		target.drowsyness = 0
+		target.set_drowsiness(0)
 		if(istype(target, /mob/living/carbon))
 			var/mob/living/carbon/M = target
 			M.adjust_hallucination(-30)

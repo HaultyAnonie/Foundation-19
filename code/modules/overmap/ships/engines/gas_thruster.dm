@@ -171,7 +171,7 @@
 	if(!removed)
 		return 0
 	. = calculate_thrust(removed)
-	playsound(loc, 'sound/machines/thruster.ogg', 100 * thrust_limit, 0, world.view * 4, 0.1)
+	playsound(loc, 'sounds/machines/thruster.ogg', 100 * thrust_limit, 0, world.view * 4, 0.1)
 	if(network)
 		network.update = 1
 
@@ -207,7 +207,7 @@
 	..(nloc)
 	nloc.hotspot_expose(1000,125)
 	set_light(0.5, 1, 4)
-	set_dir(ndir)
+	setDir(ndir)
 	spawn(20)
 		qdel(src)
 

@@ -52,12 +52,48 @@
 	for(var/token in tokens)
 		W.write(token, pref.cultural_info[token])
 
+/datum/category_item/player_setup_item/background/culture/get_setup_data(mob/user)
+	var/list/data = list()
+	var/list/culture_entries = list()
+	for(var/token in tokens)
+		var/list/valid_values
+		GET_ALLOWED_VALUES(valid_values, token)
+		var/list/value_list = list()
+		for(var/V in valid_values)
+			value_list += V
+		culture_entries += list(list(
+			"token" = token,
+			"label" = tokens[token],
+			"current" = pref.cultural_info[token],
+			"hidden" = hidden[token],
+			"expanded" = expanded[token],
+			"values" = value_list
+		))
+	data["cultures"] = culture_entries
+	return data
+
+/datum/category_item/player_setup_item/background/culture/act_setup(action, list/params, mob/user)
+
+	for(var/token in tokens)
+		if(action == "toggle_verbose_[token]")
+			hidden[token] = !hidden[token]
+			return TRUE
+		if(action == "expand_options_[token]")
+			expanded[token] = !expanded[token]
+			return TRUE
+		if(action == "set_token_entry_[token]")
+			var/new_val = params["value"]
+			pref.cultural_info[token] = html_decode(replacetext(new_val, "PLUS", "+"))
+			return TRUE
+
+	return FALSE
+
 /datum/category_item/player_setup_item/background/culture/content()
 	. = list()
 	for(var/token in tokens)
 		var/decl/cultural_info/culture = SSculture.get_culture(pref.cultural_info[token])
-		var/title = "<a href='?src=\ref[src];expand_options_[token]=1'>[tokens[token]]</a><b>- </b>[pref.cultural_info[token]]"
-		var/append_text = "<a href='?src=\ref[src];toggle_verbose_[token]=1'>[hidden[token] ? "Expand" : "Collapse"]</a>"
+		var/title = "<a href='byond://?src=\ref[src];expand_options_[token]=1'>[tokens[token]]</a><b>- </b>[pref.cultural_info[token]]"
+		var/append_text = "<a href='byond://?src=\ref[src];toggle_verbose_[token]=1'>[hidden[token] ? "Expand" : "Collapse"]</a>"
 		. += culture.get_description(title, append_text, verbose = !hidden[token])
 		if (expanded[token])
 			var/list/valid_values
@@ -74,7 +110,7 @@
 				if (pref.cultural_info[token] == V)
 					. += "<span class='linkOn'>[V]</span> "
 				else
-					. += "<a href='?src=\ref[src];set_token_entry_[token]=[sanitized_value]'>[V]</a> "
+					. += "<a href='byond://?src=\ref[src];set_token_entry_[token]=[sanitized_value]'>[V]</a> "
 			. += "</table>"
 		. += "<hr>"
 	. = jointext(.,null)

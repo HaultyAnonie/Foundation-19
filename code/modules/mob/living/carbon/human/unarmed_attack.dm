@@ -6,7 +6,7 @@ var/global/list/sparring_attack_cache = list()
 	var/attack_noun = list("fist")
 	var/damage = 0						// Extra empty hand attack damage.
 	var/attack_sound = SFX_PUNCH
-	var/miss_sound = 'sound/weapons/punchmiss.ogg'
+	var/miss_sound = 'sounds/weapons/punchmiss.ogg'
 	var/shredding = FALSE // Calls the old attack_alien() behavior on objects/mobs when on harm intent.
 	var/sharp = FALSE
 	var/edge = FALSE
@@ -63,7 +63,7 @@ var/global/list/sparring_attack_cache = list()
 			if(BP_HEAD, BP_EYES, BP_MOUTH)
 				// Induce blurriness
 				target.visible_message(SPAN_DANGER("[target] looks momentarily disoriented."), SPAN_DANGER("You see stars."))
-				target.apply_effect(attack_damage*2, EYE_BLUR, armour)
+				target.adjust_eye_blur(attack_damage SECONDS)
 			if(BP_L_ARM, BP_L_HAND)
 				if (target.l_hand)
 					// Disarm left hand
@@ -82,11 +82,12 @@ var/global/list/sparring_attack_cache = list()
 						step(target, get_dir(get_turf(user), get_turf(target)))
 						target.visible_message(SPAN_DANGER("[pick("[target] was sent flying backward!", "[target] staggers back from the impact!")]"))
 					if(prob(50))
-						target.set_dir(GLOB.reverse_dir[target.dir])
+						target.setDir(GLOB.reverse_dir[target.dir])
 					target.apply_effect(attack_damage * 0.4, WEAKEN, armour)
 			if(BP_GROIN)
 				target.visible_message(SPAN_WARNING("[target] looks like \he is in pain!"), SPAN_WARNING("[(target.gender=="female") ? "Oh god that hurt!" : "Oh no, not your[pick("testicles", "crown jewels", "clockweights", "family jewels", "marbles", "bean bags", "teabags", "sweetmeats", "goolies")]!"]"))
-				target.apply_effects(stutter = attack_damage * 2, agony = attack_damage* 3, blocked = armour)
+				target.adjust_stutter((attack_damage/5) SECONDS)
+				target.apply_effects(agony = attack_damage* 3, blocked = armour)
 			if(BP_L_LEG, BP_L_FOOT, BP_R_LEG, BP_R_FOOT)
 				if(!target.lying)
 					target.visible_message(SPAN_WARNING("[target] gives way slightly."))
@@ -122,7 +123,7 @@ var/global/list/sparring_attack_cache = list()
 
 /datum/unarmed_attack/bite
 	attack_verb = list("bit")
-	attack_sound = 'sound/weapons/bite.ogg'
+	attack_sound = 'sounds/weapons/bite.ogg'
 	damage = 0
 	attack_name = "bite"
 

@@ -63,7 +63,7 @@
 		var/r_eyes = hex2num(copytext(new_eyes, 2, 4))
 		var/g_eyes = hex2num(copytext(new_eyes, 4, 6))
 		var/b_eyes = hex2num(copytext(new_eyes, 6, 8))
-		if(do_after(owner, 10) && owner.change_eye_color(r_eyes, g_eyes, b_eyes))
+		if(do_after(owner, 1 SECOND, bonus_percentage = 100) && owner.change_eye_color(r_eyes, g_eyes, b_eyes))
 			update_colour()
 			// Finally, update the eye icon on the mob.
 			owner.regenerate_icons()
@@ -99,9 +99,11 @@
 	if(!owner)
 		return
 	if(is_bruised())
-		owner.eye_blurry = 20
+		owner.set_eye_blur_if_lower(3 SECONDS)
 	if(is_broken())
-		owner.eye_blind = 20
+		owner.become_blind(DAMAGED_TRAIT)
+	else
+		owner.cure_blind(DAMAGED_TRAIT)
 
 /obj/item/organ/internal/eyes/Initialize()
 	. = ..()
@@ -142,9 +144,12 @@
 // Blinking Mechanics
 
 /obj/item/organ/internal/eyes/proc/handle_blink()
-	for(var/blink_causer in owner.blink_causers) //Extra precaution to avoid lingering refrences
-		if(!(owner in dview(world.view, blink_causer)) && !(blink_causer in dview(world.view, owner)))
-			owner.disable_blink(blink_causer)
+	if(owner.client)
+		var/list/view_size = getviewsize(config.default_view)
+		var/to_view = max(view_size[1], view_size[2]) / 2
+		for(var/blink_causer in owner.blink_causers) //Extra precaution to avoid lingering refrences
+			if(!(owner in dview(to_view, blink_causer)) && !(blink_causer in dview(to_view, owner)))
+				owner.disable_blink(blink_causer)
 	if(!owner.is_blinking || owner.stat)
 		owner.blink_total = null
 		owner.blink_current = null

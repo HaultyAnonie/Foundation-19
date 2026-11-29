@@ -23,17 +23,10 @@
 		href_list["datumrefresh"] = href_list["rename"]
 
 	else if(href_list["dressup"])
-		if(!check_rights(R_VAREDIT))	return
-
-		var/mob/living/carbon/human/H = locate(href_list["dressup"])
-		if(!istype(H))
-			to_chat(usr, "This can only be used on instances of type /mob/living/carbon/human")
-			return
-		var/decl/hierarchy/outfit/outfit = tgui_input_list(usr, "Select outfit.", "Select equipment.", outfits())
-		if(!outfit)
+		if(!check_rights(R_SPAWN))
 			return
 
-		dressup_human(H, outfit, TRUE)
+		DressUpMobTarget(locate(href_list["dressup"]))
 
 	else if(href_list["varnameedit"] && href_list["datumedit"])
 		if(!check_rights(R_VAREDIT))	return
@@ -244,7 +237,7 @@
 			to_chat(usr, "This can only be done to instances of type /datum")
 			return
 
-		src.holder.marked_datum_weak = weakref(D)
+		src.holder.marked_datum_weakref = weakref(D)
 		href_list["datumrefresh"] = href_list["mark_object"]
 
 	else if(href_list["rotatedatum"])
@@ -256,8 +249,8 @@
 			return
 
 		switch(href_list["rotatedir"])
-			if("right")	A.set_dir(turn(A.dir, -45))
-			if("left")	A.set_dir(turn(A.dir, 45))
+			if("right")	A.setDir(turn(A.dir, -45))
+			if("left")	A.setDir(turn(A.dir, 45))
 		href_list["datumrefresh"] = href_list["rotatedatum"]
 
 	else if(href_list["makemonkey"])
@@ -484,7 +477,7 @@
 			to_chat(usr, "This can only be done on mobs with clients")
 			return
 
-		SSnano.close_uis(H)
+		SStgui.close_uis(H)
 		var/datum/asset/simple/nanoui/asset = get_asset_datum(/datum/asset/simple/nanoui)
 		//Pretend we never recieved this asset
 		H.client.sent_assets -= asset.assets

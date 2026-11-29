@@ -273,7 +273,7 @@
 			SPAN_INFO("[wearer]'s suit emits a quiet hum as it begins to adjust its seals."), \
 			SPAN_INFO("With a quiet hum, the suit begins running checks and adjusting components."))
 
-			if(seal_delay && !do_after(wearer,seal_delay, src))
+			if(seal_delay && !do_after(wearer, seal_delay, src, bonus_percentage = 25))
 				failed_to_seal = 1
 
 		if(!wearer)
@@ -296,7 +296,7 @@
 
 				if(!failed_to_seal && wearer.back == src && piece == compare_piece)
 
-					if(seal_delay && !instant && !do_after(wearer, seal_delay, src, do_flags = DO_DEFAULT & ~DO_USER_SAME_HAND))
+					if(seal_delay && !instant && !do_after(wearer, seal_delay, src, do_flags = DO_DEFAULT & ~DO_USER_SAME_HAND, bonus_percentage = 25))
 						failed_to_seal = 1
 
 					piece.icon_state = "[initial(icon_state)][!seal_target ? "_sealed" : ""]"
@@ -320,7 +320,7 @@
 					var/datum/extension/armor/rig/armor_datum = get_extension(piece, /datum/extension/armor)
 					if(istype(armor_datum))
 						armor_datum.sealed = !seal_target
-					playsound(src, 'sound/machines/suitstorage_lockdoor.ogg', 10, 0)
+					playsound(src, 'sounds/machines/suitstorage_lockdoor.ogg', 10, 0)
 
 				else
 					failed_to_seal = 1
@@ -472,10 +472,16 @@
 	cell.use(cost * CELLRATE)
 	return 1
 
-/obj/item/rig/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1, nano_state = GLOB.inventory_state)
+/obj/item/rig/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/nano_state = GLOB.inventory_state)
 	if(!user)
 		return
 
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "RigSuit", interface_title, 480, 550, state = nano_state)
+		ui.open()
+
+/obj/item/rig/tgui_data(mob/user)
 	var/list/data = list()
 
 	if(selected_module)
@@ -555,12 +561,7 @@
 	if(module_list.len)
 		data["modules"] = module_list
 
-	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, ((src.loc != user) ? ai_interface_path : interface_path), interface_title, 480, 550, state = nano_state)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
+	return data
 
 /obj/item/rig/on_update_icon(update_mob_icon)
 
@@ -628,23 +629,23 @@
 	return 1
 
 //TODO: Fix Topic vulnerabilities for malfunction and AI override.
-/obj/item/rig/Topic(href,href_list)
+/obj/item/rig/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
 	if(!check_suit_access(usr))
-		return 0
+		return FALSE
 
-	if(href_list["toggle_piece"])
-		toggle_piece(href_list["toggle_piece"], usr)
-		return 1
-	if(href_list["toggle_seals"])
+	if(action == "toggle_piece")
+		toggle_piece(params["toggle_piece"], usr)
+		return TRUE
+	if(action == "toggle_seals")
 		toggle_seals(usr)
-		return 1
-	if(href_list["interact_module"])
+		return TRUE
+	if(action == "interact_module")
 
-		var/module_index = text2num(href_list["interact_module"])
+		var/module_index = text2num(params["interact_module"])
 
 		if(module_index > 0 && module_index <= installed_modules.len)
 			var/obj/item/rig_module/module = installed_modules[module_index]
-			switch(href_list["module_mode"])
+			switch(params["module_mode"])
 				if("activate")
 					module.activate()
 				if("deactivate")
@@ -657,18 +658,18 @@
 					else
 						module.select()
 				if("select_charge_type")
-					module.charge_selected = href_list["charge_type"]
-		return 1
-	if(href_list["toggle_ai_control"])
+					module.charge_selected = params["charge_type"]
+		return TRUE
+	if(action == "toggle_ai_control")
 		ai_override_enabled = !ai_override_enabled
 		notify_ai("Synthetic suit control has been [ai_override_enabled ? "enabled" : "disabled"].")
-		return 1
-	if(href_list["toggle_suit_lock"])
+		return TRUE
+	if(action == "toggle_suit_lock")
 		locked = !locked
-		return 1
-	if(href_list["air_supply"])
-		air_supply.OnTopic(wearer,href_list)
-		return 1
+		return TRUE
+	if(action == "air_supply")
+		air_supply.OnTopic(wearer,params)
+		return TRUE
 
 /obj/item/rig/proc/notify_ai(message)
 	for(var/obj/item/rig_module/ai_container/module in installed_modules)
@@ -684,7 +685,7 @@
 		SPAN_INFO("[M] starts putting on \the [src]..."), \
 		SPAN_INFO("You start putting on \the [src]..."))
 
-		if(!do_after(M,seal_delay,src))
+		if(!do_after(M, seal_delay, src, bonus_percentage = 25))
 			if(M?.back == src)
 				if(!M.unEquip(src))
 					return

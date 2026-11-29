@@ -322,9 +322,9 @@ SUBSYSTEM_DEF(dbcore)
 	for (var/thing in querys)
 		var/datum/db_query/query = thing
 		if (warn)
-			INVOKE_ASYNC(query, /datum/db_query.proc/warn_execute)
+			INVOKE_ASYNC(query, TYPE_PROC_REF(/datum/db_query, warn_execute))
 		else
-			INVOKE_ASYNC(query, /datum/db_query.proc/Execute)
+			INVOKE_ASYNC(query, TYPE_PROC_REF(/datum/db_query, Execute))
 
 	for (var/thing in querys)
 		var/datum/db_query/query = thing
@@ -533,7 +533,7 @@ Delayed insert mode was removed in mysql 7 and only works with MyISAM type table
 
 
 /datum/db_query/proc/slow_query_check()
-	//message_staff("HEY! A database query timed out. Did the server just hang? <a href='?_src_=holder;[HrefToken()];slowquery=yes'>\[YES\]</a>|<a href='?_src_=holder;[HrefToken()];slowquery=no'>\[NO\]</a>")
+	//message_staff("HEY! A database query timed out. Did the server just hang? <a href='byond://?_src_=holder;[HrefToken()];slowquery=yes'>\[YES\]</a>|<a href='byond://?_src_=holder;[HrefToken()];slowquery=no'>\[NO\]</a>")
 	message_staff("HEY! A database query timed out. Did the server just hang?") // Above requires OOS stuff
 
 /datum/db_query/proc/NextRow(async = TRUE)

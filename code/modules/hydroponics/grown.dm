@@ -62,8 +62,8 @@
 	if(reagents.total_volume > 0)
 		bitesize = 1+round(reagents.total_volume / 2, 1)
 
-/obj/item/reagent_containers/food/snacks/grown/proc/update_desc()
-
+/obj/item/reagent_containers/food/snacks/grown/update_desc()
+	. = ..()
 	if(!seed)
 		return
 	if(!SSplants)
@@ -154,7 +154,7 @@
 
 			M.stop_pulling()
 			to_chat(M, SPAN_NOTICE("You slipped on the [name]!"))
-			playsound(src.loc, 'sound/misc/slip.ogg', 50, 1, -3)
+			playsound(src.loc, 'sounds/misc/slip.ogg', 50, 1, -3)
 			M.Stun(8)
 			M.Weaken(5)
 			seed.thrown_at(src,M)

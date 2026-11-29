@@ -16,6 +16,7 @@
 	density = FALSE
 	interact_offline = 1
 	var/mode = null
+	var/view_mode = null
 
 	//Used for logging people entering cryosleep and important items they are carrying.
 	var/list/frozen_crew = list()
@@ -36,86 +37,85 @@
 	storage_name = "Robotic Storage Control"
 	allow_items = 0
 
+/obj/machinery/computer/cryopod/living_quarters
+	name = "living quarters oversight console"
+	desc = "An interface between the main ship and the living quarters where the crew lives."
+
+	storage_name = "Living Quarters Oversight Control"
+	allow_items = TRUE
+
 /obj/machinery/computer/cryopod/interface_interact(mob/user)
-	interact(user)
+	tgui_interact(user)
 	return TRUE
 
-/obj/machinery/computer/cryopod/interact(mob/user)
-	user.set_machine(src)
+/obj/machinery/computer/cryopod/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		view_mode = null
+		ui = new(user, src, "CryopodConsole", "Cryopod Console")
+		ui.open()
 
-	var/dat
+/obj/machinery/computer/cryopod/tgui_data(mob/user)
+	var/list/data = list()
+	data["storage_name"] = storage_name
+	data["storage_type"] = storage_type
+	data["allow_items"] = allow_items
+	data["user_name"] = user.real_name
+	data["view_mode"] = view_mode
+	var/list/crew = list()
+	for(var/person in frozen_crew)
+		crew += person
+	data["frozen_crew"] = crew
+	var/list/items = list()
+	for(var/obj/item/I in frozen_items)
+		items += list(list(
+			"name" = I.name,
+			"ref" = REF(I)))
+	data["frozen_items"] = items
+	return data
 
-	dat += "<hr/><br/><b>[storage_name]</b><br/>"
-	dat += "<i>Welcome, [user.real_name].</i><br/><br/><hr/>"
-	dat += "<a href='?src=\ref[src];log=1'>View storage log</a><br>"
-	if(allow_items)
-		dat += "<a href='?src=\ref[src];view=1'>View objects</a><br>"
-		dat += "<a href='?src=\ref[src];item=1'>Recover object</a><br>"
-		dat += "<a href='?src=\ref[src];allitems=1'>Recover all objects</a><br>"
-
-	var/datum/browser/popup = new(user, "cryopod_console", "Cryopod Console")
-	popup.set_content(dat)
-	popup.open()
-	onclose(user, "cryopod_console")
-
-/obj/machinery/computer/cryopod/OnTopic(user, href_list, state)
-	if(href_list["log"])
-		var/dat = "<b>Recently stored [storage_type]</b><br/><hr/><br/>"
-		for(var/person in frozen_crew)
-			dat += "[person]<br/>"
-		dat += "<hr/>"
-		var/datum/browser/popup = new(user, "cryolog", "Cryopod Logs")
-		popup.set_content(dat)
-		popup.open()
-		. = TOPIC_HANDLED
-
-	else if(href_list["view"])
-		if(!allow_items) return
-
-		var/dat = "<b>Recently stored objects</b><br/><hr/><br/>"
-		for(var/obj/item/I in frozen_items)
-			dat += "[I.name]<br/>"
-		dat += "<hr/>"
-
-		var/datum/browser/popup = new(user, "cryoitems", "Cryopod Items")
-		popup.set_content(dat)
-		popup.open()
-		. = TOPIC_HANDLED
-
-	else if(href_list["item"])
-		if(!allow_items) return
-
-		if(frozen_items.len == 0)
-			to_chat(user, SPAN_NOTICE("There is nothing to recover from storage."))
-			return TOPIC_HANDLED
-
-		var/obj/item/I = input(user, "Please choose which object to retrieve.","Object recovery",null) as null|anything in frozen_items
-		if(!I || !CanUseTopic(user, state))
-			return TOPIC_HANDLED
-
-		if(!(I in frozen_items))
-			to_chat(user, SPAN_NOTICE("\The [I] is no longer in storage."))
-			return TOPIC_HANDLED
-
-		visible_message(SPAN_NOTICE("The console beeps happily as it disgorges \the [I]."), range = 3)
-
-		I.dropInto(loc)
-		frozen_items -= I
-		. = TOPIC_REFRESH
-
-	else if(href_list["allitems"])
-		if(!allow_items) return TOPIC_HANDLED
-
-		if(frozen_items.len == 0)
-			to_chat(user, SPAN_NOTICE("There is nothing to recover from storage."))
-			return TOPIC_HANDLED
-
-		visible_message(SPAN_NOTICE("The console beeps happily as it disgorges the desired objects."), range = 3)
-
-		for(var/obj/item/I in frozen_items)
+/obj/machinery/computer/cryopod/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	switch(action)
+		if("log")
+			view_mode = "log"
+		if("view")
+			if(!allow_items) return TRUE
+			view_mode = "view"
+		if("item")
+			if(!allow_items) return TRUE
+			if(frozen_items.len == 0)
+				to_chat(usr, SPAN_NOTICE("There is nothing to recover from storage."))
+				return TRUE
+			view_mode = "recover"
+		if("recover")
+			if(!allow_items) return TRUE
+			if(frozen_items.len == 0)
+				to_chat(usr, SPAN_NOTICE("There is nothing to recover from storage."))
+				return TRUE
+			var/obj/item/I = locate(params["item"])
+			if(isnull(I))
+				return TRUE
+			if(!(I in frozen_items))
+				to_chat(usr, SPAN_NOTICE("\The [I] is no longer in storage."))
+				return TRUE
+			visible_message(SPAN_NOTICE("The console beeps happily as it disgorges \the [I]."), range = 3)
 			I.dropInto(loc)
 			frozen_items -= I
-		. = TOPIC_REFRESH
+		if("allitems")
+			if(!allow_items) return TRUE
+			if(frozen_items.len == 0)
+				to_chat(usr, SPAN_NOTICE("There is nothing to recover from storage."))
+				return TRUE
+			visible_message(SPAN_NOTICE("The console beeps happily as it disgorges the desired objects."), range = 3)
+			for(var/obj/item/I in frozen_items)
+				I.dropInto(loc)
+				frozen_items -= I
+		if("back")
+			view_mode = null
+	SStgui.update_uis(src)
+	return TRUE
 
 /obj/item/stock_parts/circuitboard/cryopodcontrol
 	name = "Circuit board (Cryogenic Oversight Console)"
@@ -125,6 +125,10 @@
 /obj/item/stock_parts/circuitboard/robotstoragecontrol
 	name = "Circuit board (Robotic Storage Console)"
 	build_path = /obj/machinery/computer/cryopod/robot
+	origin_tech = list(TECH_DATA = 3)
+
+/obj/item/circuitboard/living_quarters_cryo
+	name = "Circuit board (Living Quarters Console)"
 	origin_tech = list(TECH_DATA = 3)
 
 //Decorative structures to go alongside cryopods.
@@ -197,6 +201,19 @@
 	disallow_occupant_types = list(/mob/living/silicon/robot/drone)
 	applies_stasis = 0
 
+/obj/machinery/cryopod/living_quarters
+	name = "living quarters lift"
+	desc = "A lift heading to the living quarters."
+	icon = 'icons/obj/crew_quarters_lift.dmi'
+	icon_state = "lift_open"
+	base_icon_state = "lift_open"
+	occupied_icon_state = "lift_occupied"
+	on_store_message = "has departed for the living quarters."
+	on_store_name = "Living Quarters Oversight"
+
+	on_enter_occupant_message = "The elevator door closes slowly, ready to bring you down to the living quarters."
+	disallow_occupant_types = list(/mob/living/silicon/robot)
+
 /obj/machinery/cryopod/lifepod
 	name = "life pod"
 	desc = "A man-sized pod for entering suspended animation. Dubbed 'cryocoffin' by more cynical spacers, it is pretty barebone, counting on stasis system to keep the victim alive rather than packing extended supply of food or air. Can be ordered with symbols of common religious denominations to be used in space funerals too."
@@ -238,9 +255,9 @@
 	if(possible_locations.len && prob(10))
 		newz = pick(possible_locations)
 	var/turf/nloc = locate(rand(TRANSITIONEDGE, world.maxx-TRANSITIONEDGE), rand(TRANSITIONEDGE, world.maxy-TRANSITIONEDGE),newz)
-	if(!istype(nloc, /turf/space))
+	if(!isspaceturf(nloc))
 		explosion(nloc, 1, 2, 3)
-	playsound(loc,'sound/effects/rocket.ogg',100)
+	playsound(loc,'sounds/effects/rocket.ogg',100)
 	forceMove(nloc)
 
 //Don't use these for in-round leaving
@@ -439,7 +456,7 @@
 	set_occupant(null)
 
 /obj/machinery/cryopod/proc/attempt_enter(mob/target, mob/user)
-	if (!user.IsAdvancedToolUser())
+	if (!ISADVANCEDTOOLUSER(user))
 		to_chat(user, SPAN_WARNING("You're too simple to understand how to do that."))
 		return
 	if (user.incapacitated() || !user.Adjacent(src))
@@ -460,7 +477,7 @@
 		to_chat(user, SPAN_WARNING("\The [target] isn't close enough."))
 		return
 	add_fingerprint(user)
-	if (!do_after(user, 2 SECONDS, src, do_flags = DO_DEFAULT | DO_TARGET_UNIQUE_ACT | DO_PUBLIC_PROGRESS))
+	if (!do_after(user, 2.5 SECONDS, src, do_flags = DO_DEFAULT | DO_TARGET_UNIQUE_ACT, bonus_percentage = 25))
 		return
 	if (QDELETED(target))
 		return
@@ -541,7 +558,7 @@
 
 	visible_message("\The [usr] starts climbing into \the [src].", range = 3)
 
-	if(do_after(usr, 20, src))
+	if(do_after(usr, 2.5 SECONDS, src, bonus_percentage = 25))
 
 		if(!usr || !usr.client)
 			return
@@ -622,7 +639,7 @@
 		if (isCrowbar(W))
 			busy = 1
 			visible_message("[user] starts to pry the glass cover off of \the [src].")
-			if (!do_after(user, 50, src))
+			if (!do_after(user, 7 SECONDS, src, bonus_percentage = 25))
 				visible_message("[user] stops trying to pry the glass off of \the [src].")
 				busy = 0
 				return

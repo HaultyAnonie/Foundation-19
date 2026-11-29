@@ -1,7 +1,6 @@
 //Shuttle controller computer for shuttles going between sectors
 /obj/machinery/computer/shuttle_control/explore
 	name = "general shuttle control console"
-	ui_template = "shuttle_control_console_exploration.tmpl"
 	base_type = /obj/machinery/computer/shuttle_control/explore
 	machine_name = "long range shuttle console"
 	machine_desc = "Used to control spacecraft that are designed to move between local sectors in open space."
@@ -28,9 +27,6 @@
 		)
 
 /obj/machinery/computer/shuttle_control/explore/handle_topic_href(datum/shuttle/autodock/overmap/shuttle, list/href_list)
-	if(ismob(usr))
-		var/mob/user = usr
-		shuttle.operator_skill = user.get_skill_value(SKILL_PILOT)
 
 	if((. = ..()) != null)
 		return

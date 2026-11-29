@@ -20,13 +20,13 @@ GLOBAL_LIST(end_titles)
 	LAZYINITLIST(credits)
 
 	if(mob)
-		mob.overlay_fullscreen("fishbed",/obj/screen/fullscreen/fishbed)
-		mob.overlay_fullscreen("fadeout",/obj/screen/fullscreen/fadeout)
+		mob.overlay_fullscreen("fishbed",/atom/movable/screen/fullscreen/fishbed)
+		mob.overlay_fullscreen("fadeout",/atom/movable/screen/fullscreen/fadeout)
 
 		if(mob.get_preference_value(/datum/client_preference/play_lobby_music) == GLOB.PREF_YES)
 			sound_to(mob, sound(null, channel = GLOB.lobby_sound_channel))
 			if(GLOB.end_credits_song == null)
-				var/title_song = pick('sound/music/THUNDERDOME.ogg', 'sound/music/europa/Chronox_-_03_-_In_Orbit.ogg', 'sound/music/europa/asfarasitgets.ogg')
+				var/title_song = pick('sounds/music/THUNDERDOME.ogg', 'sounds/music/europa/Chronox_-_03_-_In_Orbit.ogg', 'sounds/music/europa/asfarasitgets.ogg')
 				sound_to(mob, sound(title_song, wait = 0, volume = 40, channel = GLOB.lobby_sound_channel))
 			else if(get_preference_value(/datum/client_preference/play_admin_midis) == GLOB.PREF_YES)
 				sound_to(mob, sound(GLOB.end_credits_song, wait = 0, volume = 40, channel = GLOB.lobby_sound_channel))
@@ -36,7 +36,7 @@ GLOBAL_LIST(end_titles)
 	for(var/I in GLOB.end_titles)
 		if(!credits)
 			return
-		var/obj/screen/credit/T = new(null, I, src)
+		var/atom/movable/screen/credit/T = new(null, I, src)
 		_credits += T
 		T.rollem()
 		sleep(CREDIT_SPAWN_SPEED)
@@ -54,7 +54,7 @@ GLOBAL_LIST(end_titles)
 	mob.clear_fullscreen("fadeout")
 	sound_to(mob, sound(null, channel = GLOB.lobby_sound_channel))
 
-/obj/screen/credit
+/atom/movable/screen/credit
 	icon_state = "blank"
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	alpha = 0
@@ -64,14 +64,14 @@ GLOBAL_LIST(end_titles)
 	var/client/parent
 	var/matrix/target
 
-/obj/screen/credit/Initialize(mapload, credited, client/P)
+/atom/movable/screen/credit/Initialize(mapload, credited, client/P)
 	. = ..()
 	parent = P
 	maptext = {"<div style="font:'Small Fonts'">[credited]</div>"}
 	maptext_height = world.icon_size * 2
 	maptext_width = world.icon_size * 14
 
-/obj/screen/credit/proc/rollem()
+/atom/movable/screen/credit/proc/rollem()
 	var/matrix/M = matrix(transform)
 	M.Translate(0, CREDIT_ANIMATE_HEIGHT)
 	animate(src, transform = M, time = CREDIT_ROLL_SPEED)
@@ -84,7 +84,7 @@ GLOBAL_LIST(end_titles)
 			qdel(src)
 	parent.screen += src
 
-/obj/screen/credit/Destroy()
+/atom/movable/screen/credit/Destroy()
 	var/client/P = parent
 	if(parent)
 		P.screen -= src
@@ -101,8 +101,8 @@ GLOBAL_LIST(end_titles)
 	if(!GLOB.end_credits_title)
 		/* Establish a big-ass list of potential titles for the "episode". */
 		possible_titles += "THE [pick("DOWNFALL OF", "RISE OF", "TROUBLE WITH", "FINAL STAND OF", "DARK SIDE OF", "DESOLATION OF", "DESTRUCTION OF", "CRISIS OF")]\
-							 [pick("SPACEMEN", "HUMANITY", "DIGNITY", "SANITY", "THE CHIMPANZEES", "THE VENDOMAT PRICES", "GIANT ARMORED", "THE GAS JANITOR",\
-							"THE SUPERMATTER CRYSTAL", "MEDICAL", "ENGINEERING", "SECURITY", "RESEARCH", "THE SERVICE DEPARTMENT", "COMMAND", "THE EXPLORERS", "THE PATHFINDER",\
+							 [pick("HUMANITY", "DIGNITY", "SANITY", "THE CHIMPANZEES", "THE VENDOMAT PRICES", "GIANT ARMORED", "THE GAS JANITOR",\
+							"MEDICAL", "ENGINEERING", "SECURITY", "RESEARCH", "THE SERVICE DEPARTMENT", "COMMAND", "THE EXPLORERS", "THE PATHFINDER",\
 							"[uppertext(GLOB.using_map.station_name)]")]"
 		possible_titles += "THE CREW GETS [pick("RACIST", "PICKLED", "AN INCURABLE DISEASE", "PIZZA", "A VALUABLE HISTORY LESSON", "A BREAK", "HIGH", "TO LIVE", "TO RELIVE THEIR CHILDHOOD", "EMBROILED IN CIVIL WAR", "A BAD HANGOVER", "SERIOUS ABOUT [pick("DRUG ABUSE", "CRIME", "PRODUCTIVITY", "ANCIENT AMERICAN CARTOONS", "SPACEBALL", "DECOMPRESSION PROCEDURES")]")]"
 		possible_titles += "THE CREW LEARNS ABOUT [pick("LOVE", "DRUGS", "THE DANGERS OF MONEY LAUNDERING", "XENIC SENSITIVITY", "INVESTMENT FRAUD", "KELOTANE ABUSE", "RADIATION PROTECTION", "SACRED GEOMETRY", "STRING THEORY", "ABSTRACT MATHEMATICS", "[pick("UNATHI", "SKRELLIAN", "DIONAN", "KHAARMANI", "VOX", "SERPENTID")] MATING RITUALS", "ANCIENT CHINESE MEDICINE")]"
@@ -117,7 +117,7 @@ GLOBAL_LIST(end_titles)
 	for(var/mob/living/carbon/human/H in GLOB.living_mob_list_|GLOB.dead_mob_list_)
 		if(findtext(H.real_name,"(mannequin)"))
 			continue
-		if(H.isMonkey() && findtext(H.real_name,"[lowertext(H.species.name)]")) //no monki
+		if(ismonkey(H) && findtext(H.real_name,"[lowertext(H.species.name)]")) //no monki
 			continue
 		if(H.timeofdeath && H.timeofdeath < 5 MINUTES) //don't mention these losers (prespawned corpses mostly)
 			continue
@@ -128,10 +128,9 @@ GLOBAL_LIST(end_titles)
 			job = ", [uppertext(H.get_assignment())]"
 		var/used_name = H.real_name
 		var/datum/computer_file/report/crew_record/R = get_crewmember_record(H.real_name)
-		if(R?.get_rank())
-			var/datum/mil_rank/rank = mil_branches.get_rank(R.get_branch(), R.get_rank())
-			if(rank.name_short)
-				used_name = "[rank.name_short] [used_name]"
+		if(R?.get_job())
+			var/datum/job/j = R.get_job()
+			used_name = "[j.class] [used_name]"
 		var/showckey = 0
 		if(H.ckey && H.client)
 			if(H.client.get_preference_value(/datum/client_preference/show_ckey_credits) == GLOB.PREF_SHOW)
@@ -161,7 +160,7 @@ GLOBAL_LIST(end_titles)
 	for(var/mob/living/carbon/human/H in GLOB.dead_mob_list_)
 		if(H.timeofdeath < 5 MINUTES) //no prespawned corpses
 			continue
-		if(H.isMonkey() && findtext(H.real_name,"[lowertext(H.species.name)]"))
+		if(ismonkey(H) && findtext(H.real_name,"[lowertext(H.species.name)]"))
 			monkies[H.species.name] += 1
 		else if(H.real_name)
 			corpses += H.real_name

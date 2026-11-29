@@ -14,7 +14,7 @@
 	var/timer = 240 //eventually the person will be freed
 
 /obj/structure/closet/statue/New(loc, mob/living/L)
-	if(L && (ishuman(L) || L.isMonkey() || iscorgi(L)))
+	if(L && (ishuman(L) || ismonkey(L) || iscorgi(L)))
 		if(L.buckled)
 			L.buckled = 0
 			L.anchored = FALSE
@@ -22,7 +22,7 @@
 			L.client.perspective = EYE_PERSPECTIVE
 			L.client.eye = src
 		L.forceMove(src)
-		L.set_sdisability(MUTED)
+		ADD_TRAIT(L, TRAIT_MUTE, STATUE_MUTE_TRAIT)
 		set_max_health(L.health + 100) //stoning damaged mobs will result in easier to shatter statues
 		intialTox = L.getToxLoss()
 		intialFire = L.getFireLoss()
@@ -32,7 +32,7 @@
 			name = "statue of [L.name]"
 			if(L.gender == "female")
 				icon_state = "human_female"
-		else if(L.isMonkey())
+		else if(ismonkey(L))
 			name = "statue of a monkey"
 			icon_state = "monkey"
 		else if(iscorgi(L))
@@ -65,7 +65,7 @@
 
 	for(var/mob/living/M in src)
 		M.dropInto(loc)
-		M.unset_sdisability(MUTED)
+		REMOVE_TRAIT(M, TRAIT_MUTE, STATUE_MUTE_TRAIT)
 		M.take_overall_damage(M.health - get_damage_value(), 0) //any new damage the statue incurred is transfered to the mob
 		if(M.client)
 			M.client.eye = M.client.mob

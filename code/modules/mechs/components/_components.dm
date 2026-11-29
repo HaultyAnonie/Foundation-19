@@ -36,7 +36,7 @@
 		show_missing_parts(user)
 
 //These icons have multiple directions but before they're attached we only want south.
-/obj/item/mech_component/set_dir()
+/obj/item/mech_component/setDir()
 	..(SOUTH)
 
 /obj/item/mech_component/proc/show_missing_parts(mob/user)
@@ -48,7 +48,7 @@
 /obj/item/mech_component/proc/install_component(obj/item/thing, mob/user)
 	if(user.unEquip(thing, src))
 		user.visible_message(SPAN_NOTICE("\The [user] installs \the [thing] in \the [src]."))
-		return 1
+		return TRUE
 
 /obj/item/mech_component/proc/update_health()
 	total_damage = brute_damage + burn_damage
@@ -57,29 +57,43 @@
 	damage_state = Clamp(round((total_damage/max_damage) * 4), MECH_COMPONENT_DAMAGE_UNDAMAGED, MECH_COMPONENT_DAMAGE_DAMAGED_TOTAL)
 	if(damage_state > prev_state)
 		if(damage_state == MECH_COMPONENT_DAMAGE_DAMAGED_BAD)
-			playsound(src.loc, 'sound/mecha/internaldmgalarm.ogg', 40, 1)
+			playsound(src.loc, 'sounds/mecha/internaldmgalarm.ogg', 40, 1)
 		if(damage_state == MECH_COMPONENT_DAMAGE_DAMAGED_TOTAL)
-			playsound(src.loc, 'sound/mecha/critdestr.ogg', 50)
+			playsound(src.loc, 'sounds/mecha/critdestr.ogg', 50)
 
 /obj/item/mech_component/proc/ready_to_install()
 	return 1
 
 /obj/item/mech_component/proc/repair_brute_damage(amt)
-	take_brute_damage(-amt)
+	if(total_damage == max_damage)
+		take_brute_damage(-amt)
+		if(istype(loc, /mob/living/exosuit))
+			loc.update_icon()
+	else
+		take_brute_damage(-amt)
 
 /obj/item/mech_component/proc/repair_burn_damage(amt)
-	take_burn_damage(-amt)
+	if(total_damage == max_damage)
+		take_burn_damage(-amt)
+		if(istype(loc, /mob/living/exosuit))
+			loc.update_icon()
+	else
+		take_burn_damage(-amt)
 
 /obj/item/mech_component/proc/take_brute_damage(amt)
 	brute_damage = max(0, brute_damage + amt)
 	update_health()
 	if(total_damage == max_damage)
+		if(istype(loc, /mob/living/exosuit))
+			loc.update_icon()
 		take_component_damage(amt,0)
 
 /obj/item/mech_component/proc/take_burn_damage(amt)
 	burn_damage = max(0, burn_damage + amt)
 	update_health()
 	if(total_damage == max_damage)
+		if(istype(loc, /mob/living/exosuit))
+			loc.update_icon()
 		take_component_damage(0,amt)
 
 /obj/item/mech_component/proc/take_component_damage(brute, burn)
@@ -107,7 +121,7 @@
 				return
 			user.visible_message(SPAN_NOTICE("\The [user] removes \the [removed] from \the [src]."))
 			removed.forceMove(user.loc)
-			playsound(user.loc, 'sound/effects/pop.ogg', 50, 0)
+			playsound(user.loc, 'sounds/effects/pop.ogg', 50, 0)
 			update_components()
 		else
 			to_chat(user, SPAN_WARNING("There is nothing to remove."))
@@ -143,10 +157,10 @@
 			SPAN_NOTICE("You begin welding the damage on \the [src]...")
 		)
 		var/repair_value = 10 * max(user.get_skill_value(SKILL_CONSTRUCTION), user.get_skill_value(SKILL_DEVICES))
-		if(user.do_skilled(10, SKILL_DEVICES , src, 0.6, DO_PUBLIC_PROGRESS | DO_DEFAULT) && brute_damage)
+		if(user.do_skilled(10, SKILL_DEVICES , src, 0.6) && brute_damage)
 			repair_brute_damage(repair_value)
 			to_chat(user, SPAN_NOTICE("You mend the damage to \the [src]."))
-			playsound(user.loc, 'sound/items/Welder.ogg', 25, 1)
+			playsound(user.loc, 'sounds/items/Welder.ogg', 25, 1)
 
 /obj/item/mech_component/proc/repair_burn_generic(obj/item/stack/cable_coil/CC, mob/user)
 	if(!istype(CC))
@@ -162,13 +176,13 @@
 
 	user.visible_message("\The [user] begins replacing the wiring of \the [src]...")
 
-	if(user.do_skilled(10, SKILL_DEVICES , src, 0.6, DO_PUBLIC_PROGRESS | DO_DEFAULT) && burn_damage)
+	if(user.do_skilled(10, SKILL_DEVICES , src, 0.6) && burn_damage)
 		if(QDELETED(CC) || QDELETED(src) || !CC.use(needed_amount))
 			return
 
 		repair_burn_damage(25)
 		to_chat(user, SPAN_NOTICE("You mend the damage to \the [src]'s wiring."))
-		playsound(user.loc, 'sound/items/Deconstruct.ogg', 25, 1)
+		playsound(user.loc, 'sounds/items/Deconstruct.ogg', 25, 1)
 	return
 
 /obj/item/mech_component/proc/get_damage_string()

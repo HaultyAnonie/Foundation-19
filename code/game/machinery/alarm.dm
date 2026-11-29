@@ -139,7 +139,7 @@
 	..(loc)
 
 	if(dir)
-		src.set_dir(dir)
+		src.setDir(dir)
 
 	if(istype(frame))
 		buildstage = 0
@@ -195,7 +195,7 @@
 
 	if (old_level != danger_level)
 		if(danger_level == 2)
-			playsound(src.loc, 'sound/machines/airalarm.ogg', 25, 0, 4)
+			playsound(src.loc, 'sounds/machines/airalarm.ogg', 25, 0, 4)
 		apply_danger_level(danger_level)
 
 	if (pressure_dangerlevel != 0)
@@ -318,7 +318,7 @@
 //disables breach detection temporarily
 /obj/machinery/alarm/proc/breach_start_cooldown()
 	breach_cooldown = TRUE
-	addtimer(CALLBACK(src,/obj/machinery/alarm/proc/breach_end_cooldown), 10 MINUTES, TIMER_UNIQUE | TIMER_OVERRIDE)
+	addtimer(CALLBACK(src,TYPE_PROC_REF(/obj/machinery/alarm, breach_end_cooldown)), 10 MINUTES, TIMER_UNIQUE | TIMER_OVERRIDE)
 	return
 
 /obj/machinery/alarm/proc/get_danger_level(current_value, list/danger_levels)
@@ -491,35 +491,29 @@
 	frequency.post_signal(src, alert_signal)
 
 /obj/machinery/alarm/interface_interact(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 	return TRUE
 
-/obj/machinery/alarm/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1, master_ui = null, datum/topic_state/state = GLOB.default_state)
-	var/data[0]
-	var/remote_connection = 0
-	var/remote_access = 0
-	if(state)
-		var/list/href = state.href_list(user)
-		remote_connection = href["remote_connection"]	// Remote connection means we're non-adjacent/connecting from another computer
-		remote_access = href["remote_access"]			// Remote access means we also have the privilege to alter the air alarm.
+/obj/machinery/alarm/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "AirAlarm", name)
+		ui.open()
+
+/obj/machinery/alarm/tgui_data(mob/user)
+	var/list/data = list()
 
 	data["locked"] = locked && !issilicon(user)
-	data["remote_connection"] = remote_connection
-	data["remote_access"] = remote_access
+	data["remote_connection"] = 0
+	data["remote_access"] = 0
 	data["rcon"] = rcon_setting
 	data["screen"] = screen
 
 	populate_status(data)
 
-	if(!(locked && !remote_connection) || remote_access || issilicon(user))
+	if(!locked || issilicon(user))
 		populate_controls(data)
-
-	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "air_alarm.tmpl", src.name, 325, 625, master_ui = master_ui, state = state)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
+	return data
 
 /obj/machinery/alarm/proc/populate_status(data)
 	var/turf/location = get_turf(src)
@@ -637,29 +631,21 @@
 
 			data["thresholds"] = thresholds
 
-/obj/machinery/alarm/CanUseTopic(mob/user, datum/topic_state/state, href_list = list())
+/obj/machinery/alarm/tgui_status(mob/user, datum/tgui_state/state)
 	if(buildstage != 2)
 		return STATUS_CLOSE
-
 	if(aidisabled && isAI(user))
 		to_chat(user, SPAN_WARNING("AI control for \the [src] interface has been disabled."))
 		return STATUS_CLOSE
-
 	. = shorted ? STATUS_DISABLED : STATUS_INTERACTIVE
-
-	if(. == STATUS_INTERACTIVE)
-		var/extra_href = state.href_list(user)
-		// Prevent remote users from altering RCON settings unless they already have access
-		if(href_list["rcon"] && extra_href["remote_connection"] && !extra_href["remote_access"])
-			. = STATUS_UPDATE
-
 	return min(..(), .)
 
-/obj/machinery/alarm/OnTopic(user, href_list, datum/topic_state/state)
-	// hrefs that can always be called -walter0o
-	if(href_list["rcon"])
-		var/attempted_rcon_setting = text2num(href_list["rcon"])
+/obj/machinery/alarm/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
 
+	if(action == "rcon")
+		var/attempted_rcon_setting = text2num(params["rcon"])
 		switch(attempted_rcon_setting)
 			if(RCON_NO)
 				rcon_setting = RCON_NO
@@ -667,143 +653,121 @@
 				rcon_setting = RCON_AUTO
 			if(RCON_YES)
 				rcon_setting = RCON_YES
-		return TOPIC_REFRESH
+		return TRUE
 
-	if(href_list["temperature"])
+	if(action == "temperature")
 		var/list/selected = TLV["temperature"]
 		var/max_temperature = min(selected[3] - T0C, MAX_TEMPERATURE)
 		var/min_temperature = max(selected[2] - T0C, MIN_TEMPERATURE)
-		var/input_temperature = input(user, "What temperature would you like the system to maintain? (Capped between [min_temperature] and [max_temperature]C)", "Thermostat Controls", target_temperature - T0C) as num|null
-		if(isnum(input_temperature) && CanUseTopic(user, state))
+		var/input_temperature = input(usr, "What temperature would you like the system to maintain? (Capped between [min_temperature] and [max_temperature]C)", "Thermostat Controls", target_temperature - T0C) as num|null
+		if(isnum(input_temperature) && tgui_status(usr, state))
 			if(input_temperature > max_temperature || input_temperature < min_temperature)
-				to_chat(user, "Temperature must be between [min_temperature]C and [max_temperature]C")
+				to_chat(usr, "Temperature must be between [min_temperature]C and [max_temperature]C")
 			else
 				target_temperature = input_temperature + T0C
-		return TOPIC_REFRESH
+		return TRUE
 
-	// hrefs that need the AA unlocked -walter0o
-	var/extra_href = state.href_list(user)
-	if(!(locked && !extra_href["remote_connection"]) || extra_href["remote_access"] || issilicon(user))
-		if(href_list["command"])
-			var/device_id = href_list["id_tag"]
-			switch(href_list["command"])
+	if(!locked || issilicon(usr))
+		if(action == "command")
+			var/device_id = params["id_tag"]
+			var/command = params["command"]
+			switch(command)
 				if("set_external_pressure")
-					var/input_pressure = input(user, "What pressure you like the system to mantain?", "Pressure Controls") as num|null
-					if(isnum(input_pressure) && CanUseTopic(user, state))
-						send_signal(device_id, list(href_list["command"] = input_pressure))
-					return TOPIC_REFRESH
-
+					var/input_pressure = input(usr, "What pressure you like the system to mantain?", "Pressure Controls") as num|null
+					if(isnum(input_pressure) && tgui_status(usr, state))
+						send_signal(device_id, list(command = input_pressure))
+					return TRUE
 				if("reset_external_pressure")
-					send_signal(device_id, list(href_list["command"] = ONE_ATMOSPHERE))
-					return TOPIC_REFRESH
-
-				if( "set_power",
-					"set_checks",
-					"panic_siphon")
-
-					send_signal(device_id, list(href_list["command"] = text2num(href_list["val"]) ) )
-					return TOPIC_REFRESH
-
+					send_signal(device_id, list(command = ONE_ATMOSPHERE))
+					return TRUE
+				if("set_power", "set_checks", "panic_siphon")
+					send_signal(device_id, list(command = text2num(params["val"])))
+					return TRUE
 				if("set_scrubbing")
-					send_signal(device_id, list(href_list["command"] = href_list["scrub_mode"]) )
-					return TOPIC_REFRESH
-
+					send_signal(device_id, list(command = params["scrub_mode"]))
+					return TRUE
 				if("set_scrub_gas")
 					var/decl/environment_data/env_info = decls_repository.get_decl(environment_type)
-					if(env_info && (href_list["gas_id"] in env_info.filter_gasses))
-						send_signal(device_id, list(href_list["command"] = list(href_list["gas_id"] = text2num(href_list["val"]))) )
-					return TOPIC_REFRESH
-
+					if(env_info && (params["gas_id"] in env_info.filter_gasses))
+						send_signal(device_id, list(command = list(params["gas_id"] = text2num(params["val"]))))
+					return TRUE
 				if("set_breach")
-					var/newval = input(user, "Enter minimum pressure for breach detection, preasures lower then this will cause vents to stop.", breach_pressure) as null|num
-					if (isnull(newval) || !CanUseTopic(user, state))
-						return TOPIC_HANDLED
-					if (newval<0)
+					var/newval = input(usr, "Enter minimum pressure for breach detection, preasures lower then this will cause vents to stop.", breach_pressure) as null|num
+					if(isnull(newval) || !tgui_status(usr, state))
+						return TRUE
+					if(newval < 0)
 						breach_pressure = -1.0
-					else if (newval > 50*ONE_ATMOSPHERE)
+					else if(newval > 50*ONE_ATMOSPHERE)
 						breach_pressure = 50*ONE_ATMOSPHERE
 					else
-						breach_pressure = round(newval,0.01)
-
+						breach_pressure = round(newval, 0.01)
+					return TRUE
 				if("set_threshold")
-					var/env = href_list["env"]
-					var/threshold = text2num(href_list["var"])
-					var/list/selected = TLV[env]
+					var/env = params["env"]
+					var/threshold = text2num(params["var"])
+					var/list/sel = TLV[env]
 					var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
-					var/newval = input(user, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", selected[threshold]) as null|num
-					if (isnull(newval) || !CanUseTopic(user, state))
-						return TOPIC_HANDLED
-					if (newval<0)
-						selected[threshold] = -1.0
-					else if (env=="temperature" && newval>5000)
-						selected[threshold] = 5000
-					else if (env=="pressure" && newval>50*ONE_ATMOSPHERE)
-						selected[threshold] = 50*ONE_ATMOSPHERE
-					else if (env!="temperature" && env!="pressure" && newval>200)
-						selected[threshold] = 200
+					var/newval = input(usr, "Enter [thresholds[threshold]] for [env]", "Alarm triggers", sel[threshold]) as null|num
+					if(isnull(newval) || !tgui_status(usr, state))
+						return TRUE
+					if(newval < 0)
+						sel[threshold] = -1.0
+					else if(env == "temperature" && newval > 5000)
+						sel[threshold] = 5000
+					else if(env == "pressure" && newval > 50*ONE_ATMOSPHERE)
+						sel[threshold] = 50*ONE_ATMOSPHERE
+					else if(env != "temperature" && env != "pressure" && newval > 200)
+						sel[threshold] = 200
 					else
-						newval = round(newval,0.01)
-						selected[threshold] = newval
+						newval = round(newval, 0.01)
+						sel[threshold] = newval
 					if(threshold == 1)
-						if(selected[1] > selected[2])
-							selected[2] = selected[1]
-						if(selected[1] > selected[3])
-							selected[3] = selected[1]
-						if(selected[1] > selected[4])
-							selected[4] = selected[1]
+						if(sel[1] > sel[2]) sel[2] = sel[1]
+						if(sel[1] > sel[3]) sel[3] = sel[1]
+						if(sel[1] > sel[4]) sel[4] = sel[1]
 					if(threshold == 2)
-						if(selected[1] > selected[2])
-							selected[1] = selected[2]
-						if(selected[2] > selected[3])
-							selected[3] = selected[2]
-						if(selected[2] > selected[4])
-							selected[4] = selected[2]
+						if(sel[1] > sel[2]) sel[1] = sel[2]
+						if(sel[2] > sel[3]) sel[3] = sel[2]
+						if(sel[2] > sel[4]) sel[4] = sel[2]
 					if(threshold == 3)
-						if(selected[1] > selected[3])
-							selected[1] = selected[3]
-						if(selected[2] > selected[3])
-							selected[2] = selected[3]
-						if(selected[3] > selected[4])
-							selected[4] = selected[3]
+						if(sel[1] > sel[3]) sel[1] = sel[3]
+						if(sel[2] > sel[3]) sel[2] = sel[3]
+						if(sel[3] > sel[4]) sel[4] = sel[3]
 					if(threshold == 4)
-						if(selected[1] > selected[4])
-							selected[1] = selected[4]
-						if(selected[2] > selected[4])
-							selected[2] = selected[4]
-						if(selected[3] > selected[4])
-							selected[3] = selected[4]
-
+						if(sel[1] > sel[4]) sel[1] = sel[4]
+						if(sel[2] > sel[4]) sel[2] = sel[4]
+						if(sel[3] > sel[4]) sel[3] = sel[4]
 					apply_mode()
-					return TOPIC_REFRESH
+					return TRUE
 
-		if(href_list["screen"])
-			screen = text2num(href_list["screen"])
-			return TOPIC_REFRESH
+		if(action == "screen")
+			screen = text2num(params["screen"])
+			return TRUE
 
-		if(href_list["atmos_unlock"])
-			switch(href_list["atmos_unlock"])
+		if(action == "atmos_unlock")
+			switch(params["atmos_unlock"])
 				if("0")
 					alarm_area.air_doors_close()
 				if("1")
 					alarm_area.air_doors_open()
-			return TOPIC_REFRESH
+			return TRUE
 
-		if(href_list["atmos_alarm"])
-			if (alarm_area.atmosalert(2, src))
+		if(action == "atmos_alarm")
+			if(alarm_area.atmosalert(2, src))
 				apply_danger_level(2)
 			update_icon()
-			return TOPIC_REFRESH
+			return TRUE
 
-		if(href_list["atmos_reset"])
-			if (alarm_area.atmosalert(0, src))
+		if(action == "atmos_reset")
+			if(alarm_area.atmosalert(0, src))
 				apply_danger_level(0)
 			update_icon()
-			return TOPIC_REFRESH
+			return TRUE
 
-		if(href_list["mode"])
-			mode = text2num(href_list["mode"])
+		if(action == "mode")
+			mode = text2num(params["mode"])
 			apply_mode()
-			return TOPIC_REFRESH
+			return TRUE
 
 /obj/machinery/alarm/attackby(obj/item/W as obj, mob/user as mob)
 	switch(buildstage)
@@ -817,7 +781,7 @@
 
 			if (wiresexposed && isWirecutter(W))
 				user.visible_message(SPAN_WARNING("[user] has cut the wires inside \the [src]!"), "You have cut the wires inside \the [src].")
-				playsound(src.loc, 'sound/items/Wirecutter.ogg', 50, 1)
+				playsound(src.loc, 'sounds/items/Wirecutter.ogg', 50, 1)
 				new/obj/item/stack/cable_coil(get_turf(src), 5)
 				buildstage = 1
 				update_icon()
@@ -849,8 +813,8 @@
 
 			else if(isCrowbar(W))
 				to_chat(user, "You start prying out the circuit.")
-				playsound(src.loc, 'sound/items/Crowbar.ogg', 50, 1)
-				if(do_after(user,20) && buildstage == 1)
+				playsound(src.loc, 'sounds/items/Crowbar.ogg', 50, 1)
+				if(do_after(user, 2.5 SECONDS, bonus_percentage = 25) && buildstage == 1)
 					to_chat(user, "You pry out the circuit!")
 					var/obj/item/airalarm_electronics/circuit = new /obj/item/airalarm_electronics()
 					circuit.dropInto(user.loc)
@@ -868,7 +832,7 @@
 			else if(isWrench(W))
 				to_chat(user, "You remove the fire alarm assembly from the wall!")
 				new /obj/item/frame/air_alarm(get_turf(user))
-				playsound(src.loc, 'sound/items/Ratchet.ogg', 50, 1)
+				playsound(src.loc, 'sounds/items/Ratchet.ogg', 50, 1)
 				qdel(src)
 
 	return ..()
@@ -900,18 +864,12 @@ FIRE ALARM
 	icon = 'icons/obj/firealarm.dmi'
 	icon_state = "casing"
 	var/detecting = 1.0
-	var/working = 1.0
-	var/time = 10.0
-	var/timing = 0.0
-	var/lockdownbyai = 0
 	anchored = TRUE
 	idle_power_usage = 2
 	active_power_usage = 6
 	power_channel = ENVIRON
-	var/last_process = 0
 	var/wiresexposed = FALSE
 	var/buildstage = 2 // 2 = complete, 1 = no wires,  0 = circuit gone
-	var/seclevel
 	var/global/list/overlays_cache
 
 /obj/machinery/firealarm/examine(mob/user)
@@ -923,6 +881,9 @@ FIRE ALARM
 /obj/machinery/firealarm/Initialize()
 	. = ..()
 	queue_icon_update()
+
+	var/decl/security_state/security_state = decls_repository.get_decl(GLOB.using_map.security_state)
+	RegisterSignal(security_state, COMSIG_SECURITY_LEVEL_CHANGED, TYPE_PROC_REF(/atom, update_icon))
 
 /obj/machinery/firealarm/proc/get_cached_overlay(state)
 	if(!LAZYACCESS(overlays_cache, state))
@@ -1003,7 +964,7 @@ FIRE ALARM
 				else if(isWirecutter(W))
 					user.visible_message(SPAN_NOTICE("\The [user] has cut the wires inside \the [src]!"), SPAN_NOTICE("You have cut the wires inside \the [src]."))
 					new/obj/item/stack/cable_coil(get_turf(src), 5)
-					playsound(src.loc, 'sound/items/Wirecutter.ogg', 50, 1)
+					playsound(src.loc, 'sounds/items/Wirecutter.ogg', 50, 1)
 					buildstage = 1
 					update_icon()
 			if(1)
@@ -1019,8 +980,8 @@ FIRE ALARM
 						return
 				else if(isCrowbar(W))
 					to_chat(user, "You start prying out the circuit.")
-					playsound(src.loc, 'sound/items/Crowbar.ogg', 50, 1)
-					if (do_after(user,20))
+					playsound(src.loc, 'sounds/items/Crowbar.ogg', 50, 1)
+					if (do_after(user, 2.5 SECONDS, bonus_percentage = 25))
 						to_chat(user, "You pry out the circuit!")
 						var/obj/item/firealarm_electronics/circuit = new /obj/item/firealarm_electronics()
 						circuit.dropInto(user.loc)
@@ -1036,30 +997,12 @@ FIRE ALARM
 				else if(isWrench(W))
 					to_chat(user, "You remove the fire alarm assembly from the wall!")
 					new /obj/item/frame/fire_alarm(get_turf(user))
-					playsound(src.loc, 'sound/items/Ratchet.ogg', 50, 1)
+					playsound(src.loc, 'sounds/items/Ratchet.ogg', 50, 1)
 					qdel(src)
 		return
 
 	src.alarm()
 	return
-
-/obj/machinery/firealarm/Process()//Note: this processing was mostly phased out due to other code, and only runs when needed
-	if(stat & (NOPOWER|BROKEN))
-		return
-
-	if(src.timing)
-		if(src.time > 0)
-			src.time = src.time - ((world.timeofday - last_process)/10)
-		else
-			src.alarm()
-			src.time = 0
-			src.timing = 0
-			STOP_PROCESSING_MACHINE(src, MACHINERY_PROCESS_SELF)
-		src.updateDialog()
-	last_process = world.timeofday
-
-	if(locate(/obj/fire) in loc)
-		alarm()
 
 /obj/machinery/firealarm/interface_interact(mob/user)
 	interact(user)
@@ -1067,46 +1010,28 @@ FIRE ALARM
 
 /obj/machinery/firealarm/interact(mob/user)
 	user.set_machine(src)
-	var/area/A = src.loc
+	var/area/A = src.loc.loc
+	var/dat
 	var/d1
-	var/d2
 
 	var/decl/security_state/security_state = decls_repository.get_decl(GLOB.using_map.security_state)
 	if (istype(user, /mob/living/carbon/human) || istype(user, /mob/living/silicon))
-		A = A.loc
-
 		if (A.fire)
-			d1 = text("<A href='?src=\ref[];reset=1'>Reset - Lockdown</A>", src)
+			d1 = text("<A href='byond://?src=\ref[];reset=1'>Reset - Lockdown</A>", src)
 		else
-			d1 = text("<A href='?src=\ref[];alarm=1'>Alarm - Lockdown</A>", src)
-		if (src.timing)
-			d2 = text("<A href='?src=\ref[];time=0'>Stop Time Lock</A>", src)
-		else
-			d2 = text("<A href='?src=\ref[];time=1'>Initiate Time Lock</A>", src)
-		var/second = round(src.time) % 60
-		var/minute = (round(src.time) - second) / 60
-		var/dat = "<HTML><HEAD></HEAD><BODY><TT><B>Fire alarm</B> [d1]\n<HR>The current alert level is <b>[security_state.current_security_level.name]</b><br><br>\nTimer System: [d2]<BR>\nTime Left: [(minute ? "[minute]:" : null)][second] <A href='?src=\ref[src];tp=-30'>-</A> <A href='?src=\ref[src];tp=-1'>-</A> <A href='?src=\ref[src];tp=1'>+</A> <A href='?src=\ref[src];tp=30'>+</A>\n</TT></BODY></HTML>"
-		var/datum/browser/popup = new(user, "firealarm", "Fire Alarm")
-		popup.set_content(dat)
-		popup.open()
-		onclose(user, "firealarm")
+			d1 = text("<A href='byond://?src=\ref[];alarm=1'>Alarm - Lockdown</A>", src)
+		dat = "<HTML><HEAD></HEAD><BODY><TT><B>Fire alarm</B> [d1]\n<HR>The current alert level is <b>[security_state.current_security_level.name]</b>\n</TT></BODY></HTML>"
 	else
-		A = A.loc
 		if (A.fire)
-			d1 = text("<A href='?src=\ref[];reset=1'>[]</A>", src, stars("Reset - Lockdown"))
+			d1 = text("<A href='byond://?src=\ref[];reset=1'>[]</A>", src, stars("Reset - Lockdown"))
 		else
-			d1 = text("<A href='?src=\ref[];alarm=1'>[]</A>", src, stars("Alarm - Lockdown"))
-		if (src.timing)
-			d2 = text("<A href='?src=\ref[];time=0'>[]</A>", src, stars("Stop Time Lock"))
-		else
-			d2 = text("<A href='?src=\ref[];time=1'>[]</A>", src, stars("Initiate Time Lock"))
-		var/second = round(src.time) % 60
-		var/minute = (round(src.time) - second) / 60
-		var/dat = "<HTML><HEAD></HEAD><BODY><TT><B>[stars("Fire alarm")]</B> [d1]\n<HR>The current security level is <b>[security_state.current_security_level.name]</b><br><br>\nTimer System: [d2]<BR>\nTime Left: [(minute ? text("[]:", minute) : null)][second] <A href='?src=\ref[src];tp=-30'>-</A> <A href='?src=\ref[src];tp=-1'>-</A> <A href='?src=\ref[src];tp=1'>+</A> <A href='?src=\ref[src];tp=30'>+</A>\n</TT></BODY></HTML>"
-		var/datum/browser/popup = new(user, "firealarm", "Fire Alarm")
-		popup.set_content(dat)
-		popup.open()
-		onclose(user, "firealarm")
+			d1 = text("<A href='byond://?src=\ref[];alarm=1'>[]</A>", src, stars("Alarm - Lockdown"))
+		dat = "<HTML><HEAD></HEAD><BODY><TT><B>[stars("Fire alarm")]</B> [d1]\n<HR>The current security level is <b>[security_state.current_security_level.name]</b>\n</TT></BODY></HTML>"
+
+	var/datum/browser/popup = new(user, "firealarm", "Fire Alarm")
+	popup.set_content(dat)
+	popup.open()
+	onclose(user, "firealarm")
 	return
 
 /obj/machinery/firealarm/CanUseTopic(user)
@@ -1121,23 +1046,11 @@ FIRE ALARM
 	else if (href_list["alarm"])
 		src.alarm()
 		. = TOPIC_REFRESH
-	else if (href_list["time"])
-		src.timing = text2num(href_list["time"])
-		last_process = world.timeofday
-		START_PROCESSING_MACHINE(src, MACHINERY_PROCESS_SELF)
-		. = TOPIC_REFRESH
-	else if (href_list["tp"])
-		var/tp = text2num(href_list["tp"])
-		src.time += tp
-		src.time = min(max(round(src.time), 0), 120)
-		. = TOPIC_REFRESH
 
 	if(. == TOPIC_REFRESH)
 		interact(user)
 
 /obj/machinery/firealarm/proc/reset()
-	if (!( src.working ))
-		return
 	var/area/area = get_area(src)
 	for(var/obj/machinery/firealarm/FA in area)
 		GLOB.fire_alarm.clearAlarm(loc, FA)
@@ -1145,28 +1058,24 @@ FIRE ALARM
 	return
 
 /obj/machinery/firealarm/proc/alarm(duration = 0)
-	if (!( src.working))
-		return
 	var/area/area = get_area(src)
 	for(var/obj/machinery/firealarm/FA in area)
 		GLOB.fire_alarm.triggerAlarm(loc, FA, duration)
 	update_icon()
-	playsound(src, 'sound/machines/fire_alarm.ogg', 75, 0)
+	playsound(src, 'sounds/machines/fire_alarm.ogg', 75, 0)
 	return
-
-
 
 /obj/machinery/firealarm/New(loc, dir, atom/frame)
 	..(loc)
 
 	if(dir)
-		src.set_dir((dir & (NORTH|SOUTH)) ? dir : GLOB.reverse_dir[dir])
+		src.setDir((dir & (NORTH|SOUTH)) ? dir : GLOB.reverse_dir[dir])
 
 	if(istype(frame))
 		buildstage = 0
 		wiresexposed = TRUE
 		pixel_x = (dir & 3)? 0 : (dir == 4 ? -21 : 21)
-		pixel_y = (dir & 3)? (dir ==1 ? -21 : 21) : 0
+		pixel_y = (dir & 3)? (dir == 1 ? -21 : 21) : 0
 		update_icon()
 		frame.transfer_fingerprints_to(src)
 
@@ -1186,97 +1095,3 @@ Just a object used in constructing fire alarms
 	desc = "A circuit. It has a label on it, it says \"Can handle heat levels up to 40 degrees celsius!\"."
 	w_class = ITEM_SIZE_SMALL
 	matter = list(MATERIAL_STEEL = 50, MATERIAL_GLASS = 50)
-
-/obj/machinery/partyalarm
-	name = "\improper PARTY BUTTON"
-	desc = "Cuban Pete is in the house!"
-	icon = 'icons/obj/monitors.dmi'
-	icon_state = "fire0"
-	var/detecting = 1.0
-	var/working = 1.0
-	var/time = 10.0
-	var/timing = 0.0
-	var/lockdownbyai = 0
-	anchored = TRUE
-	idle_power_usage = 2
-	active_power_usage = 6
-
-/obj/machinery/partyalarm/interface_interact(mob/user)
-	interact(user)
-	return TRUE
-
-/obj/machinery/partyalarm/interact(mob/user)
-	user.machine = src
-	var/area/A = get_area(src)
-	ASSERT(isarea(A))
-	var/d1
-	var/d2
-	if (istype(user, /mob/living/carbon/human) || istype(user, /mob/living/silicon/ai))
-
-		if (A.party)
-			d1 = text("<A href='?src=\ref[];reset=1'>No Party :(</A>", src)
-		else
-			d1 = text("<A href='?src=\ref[];alarm=1'>PARTY!!!</A>", src)
-		if (timing)
-			d2 = text("<A href='?src=\ref[];time=0'>Stop Time Lock</A>", src)
-		else
-			d2 = text("<A href='?src=\ref[];time=1'>Initiate Time Lock</A>", src)
-		var/second = time % 60
-		var/minute = (time - second) / 60
-		var/dat = text("<HTML><HEAD></HEAD><BODY><TT><B>Party Button</B> []\n<HR>\nTimer System: []<BR>\nTime Left: [][] <A href='?src=\ref[];tp=-30'>-</A> <A href='?src=\ref[];tp=-1'>-</A> <A href='?src=\ref[];tp=1'>+</A> <A href='?src=\ref[];tp=30'>+</A>\n</TT></BODY></HTML>", d1, d2, (minute ? text("[]:", minute) : null), second, src, src, src, src)
-		var/datum/browser/popup = new(user, "partyalarm", "Party Alarm")
-		popup.set_content(dat)
-		popup.open()
-		onclose(user, "partyalarm")
-	else
-		if (A.fire)
-			d1 = text("<A href='?src=\ref[];reset=1'>[]</A>", src, stars("No Party :("))
-		else
-			d1 = text("<A href='?src=\ref[];alarm=1'>[]</A>", src, stars("PARTY!!!"))
-		if (timing)
-			d2 = text("<A href='?src=\ref[];time=0'>[]</A>", src, stars("Stop Time Lock"))
-		else
-			d2 = text("<A href='?src=\ref[];time=1'>[]</A>", src, stars("Initiate Time Lock"))
-		var/second = time % 60
-		var/minute = (time - second) / 60
-		var/dat = text("<HTML><HEAD></HEAD><BODY><TT><B>[]</B> []\n<HR>\nTimer System: []<BR>\nTime Left: [][] <A href='?src=\ref[];tp=-30'>-</A> <A href='?src=\ref[];tp=-1'>-</A> <A href='?src=\ref[];tp=1'>+</A> <A href='?src=\ref[];tp=30'>+</A>\n</TT></BODY></HTML>", stars("Party Button"), d1, d2, (minute ? text("[]:", minute) : null), second, src, src, src, src)
-		var/datum/browser/popup = new(user, "partyalarm", "Party Alarm")
-		popup.set_content(dat)
-		popup.open()
-		onclose(user, "partyalarm")
-	return
-
-/obj/machinery/partyalarm/proc/reset()
-	if (!( working ))
-		return
-	var/area/A = get_area(src)
-	ASSERT(isarea(A))
-	A.partyreset()
-	return
-
-/obj/machinery/partyalarm/proc/alarm()
-	if (!( working ))
-		return
-	var/area/A = get_area(src)
-	ASSERT(isarea(A))
-	A.partyalert()
-	return
-
-/obj/machinery/partyalarm/OnTopic(user, href_list)
-	if (href_list["reset"])
-		reset()
-		. = TOPIC_REFRESH
-	else if (href_list["alarm"])
-		alarm()
-		. = TOPIC_REFRESH
-	else if (href_list["time"])
-		timing = text2num(href_list["time"])
-		. = TOPIC_REFRESH
-	else if (href_list["tp"])
-		var/tp = text2num(href_list["tp"])
-		time += tp
-		time = min(max(round(time), 0), 120)
-		. = TOPIC_REFRESH
-
-	if(. == TOPIC_REFRESH)
-		interact(user)

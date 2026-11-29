@@ -4,7 +4,8 @@
 /datum/computer_file/program/game
 	filename = "dsarcade"				// File name, as shown in the file browser program.
 	filedesc = "MacroSoft Micro Arcade"	// User-Friendly name.
-	program_icon_state = "game"		// Icon state of this program's screen.
+	program_icon_state = "game"			// Icon state of this program's screen.
+	program_menu_icon = "gamepad"		// Name of an icon (as in, tgui icon). Used for the main menu and file downloader.
 	extended_desc = "This is a port of the classic game 'Outbomb Cuban Pete', redesigned to run on tablets; Now with thrilling graphics and chilling storytelling."	// A nice description.
 	size = 6							// Size in GQ. Integers only. Smaller sizes should be used for utility/low use programs (like this one), while large sizes are for important programs.
 	requires_ntnet = FALSE				// This particular program does not require NTNet network conectivity...
@@ -32,7 +33,7 @@
 	sleep(5)
 	if(boss_hp <= 0)
 		heads_up = "You have crushed [boss_name]! Rejoice!"
-		playsound(computer.loc, 'sound/arcade/win.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+		playsound(computer.loc, 'sounds/arcade/win.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 		game_active = FALSE
 		if(istype(computer))
 			computer.update_icon()
@@ -40,7 +41,7 @@
 		sleep(10)
 	else if(player_hp <= 0 || player_mp <= 0)
 		heads_up = "You have been defeated... how will the station survive?"
-		playsound(computer.loc, 'sound/arcade/lose.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+		playsound(computer.loc, 'sounds/arcade/lose.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 		game_active = FALSE
 		if(istype(computer))
 			computer.update_icon()
@@ -60,17 +61,17 @@
 		return
 	if(boss_mp <= 5)
 		heads_up = "[boss_mpamt] magic power has been stolen from you!"
-		playsound(computer.loc, 'sound/arcade/steal.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+		playsound(computer.loc, 'sounds/arcade/steal.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 		player_mp -= boss_mpamt
 		boss_mp += boss_mpamt
 	else if(boss_mp > 5 && boss_hp <12)
 		heads_up = "[boss_name] heals for [bossheal] health!"
-		playsound(computer.loc, 'sound/arcade/heal.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+		playsound(computer.loc, 'sounds/arcade/heal.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 		boss_hp += bossheal
 		boss_mp -= boss_mpamt
 	else
 		heads_up = "[boss_name] attacks you for [boss_attackamt] damage!"
-		playsound(computer.loc, 'sound/arcade/hit.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+		playsound(computer.loc, 'sounds/arcade/hit.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 		player_hp -= boss_attackamt
 
 	pause_state = FALSE
@@ -113,7 +114,7 @@
 				attackamt = rand(2,6) // + rand(0, gamerSkill)
 			pause_state = TRUE
 			heads_up = "You attack for [attackamt] damage."
-			playsound(computer.loc, 'sound/arcade/hit.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+			playsound(computer.loc, 'sounds/arcade/hit.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 			boss_hp -= attackamt
 			sleep(10)
 			game_check()
@@ -130,7 +131,7 @@
 				healcost = rand(1, maxPointCost)
 			pause_state = TRUE
 			heads_up = "You heal for [healamt] damage."
-			playsound(computer.loc, 'sound/arcade/heal.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+			playsound(computer.loc, 'sounds/arcade/heal.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 			player_hp += healamt
 			player_mp -= healcost
 			sleep(10)
@@ -143,7 +144,7 @@
 				rechargeamt = rand(4,7) // + rand(0, gamerSkill)
 			pause_state = TRUE
 			heads_up = "You regain [rechargeamt] magic power."
-			playsound(computer.loc, 'sound/arcade/mana.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
+			playsound(computer.loc, 'sounds/arcade/mana.ogg', 50, TRUE, extrarange = -3, falloff = 0.1)
 			player_mp += rechargeamt
 			sleep(10)
 			game_check()

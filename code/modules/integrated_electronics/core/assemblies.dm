@@ -57,7 +57,7 @@
 		to_chat(user, SPAN_NOTICE("The maintenance panel [opened ? "can be" : "is"] <b>screwed</b> in place."))
 
 	if((isobserver(user) && ckeys_allowed_to_scan[user.ckey]) || check_rights(R_ADMIN, 0, user))
-		to_chat(user, "You can <a href='?src=\ref[src];ghostscan=1'>scan</a> this circuit.");
+		to_chat(user, "You can <a href='byond://?src=\ref[src];ghostscan=1'>scan</a> this circuit.");
 
 
 /obj/item/device/electronic_assembly/handle_death_change(new_death_state)
@@ -137,7 +137,7 @@
 /obj/item/device/electronic_assembly/proc/closed_interact(mob/user)
 	var/HTML = list()
 	HTML += "<html><head><title>[src.name]</title></head><body>"
-	HTML += "<br><a href='?src=\ref[src];refresh=1'>\[Refresh\]</a>"
+	HTML += "<br><a href='byond://?src=\ref[src];refresh=1'>\[Refresh\]</a>"
 	HTML += "<br><br>"
 
 	var/listed_components = FALSE
@@ -151,7 +151,7 @@
 			for(var/entry in topic_data)
 				var/href = topic_data[entry]
 				if(href)
-					HTML += "<a href=?src=\ref[circuit];[href]>[entry]</a>"
+					HTML += "<a href=byond://?src=\ref[circuit];[href]>[entry]</a>"
 				else
 					HTML += entry
 				HTML += "<br>"
@@ -169,11 +169,11 @@
 
 	HTML += "<html><head><title>[name]</title></head><body>"
 
-	HTML += "<a href='?src=\ref[src]'>\[Refresh\]</a>  |  <a href='?src=\ref[src];rename=1'>\[Rename\]</a><br>"
+	HTML += "<a href='byond://?src=\ref[src]'>\[Refresh\]</a>  |  <a href='byond://?src=\ref[src];rename=1'>\[Rename\]</a><br>"
 	HTML += "[total_part_size]/[max_components] space taken up in the assembly.<br>"
 	HTML += "[total_complexity]/[max_complexity] complexity in the assembly.<br>"
 	if(battery)
-		HTML += "[round(battery.charge, 0.1)]/[battery.maxcharge] ([round(battery.percent(), 0.1)]%) cell charge. <a href='?src=\ref[src];remove_cell=1'>\[Remove\]</a>"
+		HTML += "[round(battery.charge, 0.1)]/[battery.maxcharge] ([round(battery.percent(), 0.1)]%) cell charge. <a href='byond://?src=\ref[src];remove_cell=1'>\[Remove\]</a>"
 	else
 		HTML += SPAN_DANGER("No power cell detected!")
 
@@ -184,13 +184,13 @@
 		var/start_index = ((components_per_page * interact_page) + 1)
 		for(var/i = start_index to min(length(assembly_components), start_index + (components_per_page - 1)))
 			var/obj/item/integrated_circuit/circuit = assembly_components[i]
-			HTML += "\[ <a href='?src=\ref[src];component=\ref[circuit];set_slot=1'>[i]</a> \] | "
-			HTML += "<a href='?src=\ref[circuit];component=\ref[circuit];rename=1'>\[R\]</a> | "
+			HTML += "\[ <a href='byond://?src=\ref[src];component=\ref[circuit];set_slot=1'>[i]</a> \] | "
+			HTML += "<a href='byond://?src=\ref[circuit];component=\ref[circuit];rename=1'>\[R\]</a> | "
 			if(circuit.removable)
-				HTML += "<a href='?src=\ref[src];component=\ref[circuit];remove=1'>\[-\]</a> | "
+				HTML += "<a href='byond://?src=\ref[src];component=\ref[circuit];remove=1'>\[-\]</a> | "
 			else
 				HTML += "\[-\] | "
-			HTML += "<a href='?src=\ref[circuit];examine=1'>[circuit.displayed_name]</a>"
+			HTML += "<a href='byond://?src=\ref[circuit];examine=1'>[circuit.displayed_name]</a>"
 			HTML += "<br>"
 
 		if(length(assembly_components) > components_per_page)
@@ -199,7 +199,7 @@
 				if((i-1) == interact_page)
 					HTML += " [i]"
 				else
-					HTML += " <a href='?src=\ref[src];select_page=[i-1]'>[i]</a>"
+					HTML += " <a href='byond://?src=\ref[src];select_page=[i-1]'>[i]</a>"
 			HTML += " \]"
 
 	HTML += "</body></html>"
@@ -232,7 +232,7 @@
 			to_chat(usr, SPAN_WARNING("There's no power cell to remove from \the [src]."))
 		else
 			battery.dropInto(loc)
-			playsound(src, 'sound/items/Crowbar.ogg', 50, 1)
+			playsound(src, 'sounds/items/Crowbar.ogg', 50, 1)
 			to_chat(usr, SPAN_NOTICE("You pull \the [battery] out of \the [src]'s power supplier."))
 			battery = null
 
@@ -352,7 +352,7 @@
 		return FALSE
 
 	to_chat(user, SPAN_NOTICE("You slide [IC] inside [src]."))
-	playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
+	playsound(src, 'sounds/items/Deconstruct.ogg', 50, 1)
 	add_allowed_scanner(user.ckey)
 
 	add_component(IC)
@@ -380,7 +380,7 @@
 	remove_component(IC)
 	if(!silent)
 		to_chat(user, SPAN_NOTICE("You pop \the [IC] out of the case, and slide it out."))
-		playsound(src, 'sound/items/crowbar.ogg', 50, 1)
+		playsound(src, 'sounds/items/crowbar.ogg', 50, 1)
 		user.put_in_hands(IC)
 	add_allowed_scanner(user.ckey)
 
@@ -415,7 +415,7 @@
 	if(istype(I, /obj/item/wrench))
 		if(istype(loc, /turf) && (IC_FLAG_ANCHORABLE & circuit_flags))
 			user.visible_message("\The [user] wrenches \the [src]'s anchoring bolts [anchored ? "back" : "into position"].")
-			playsound(get_turf(user), 'sound/items/Ratchet.ogg',50)
+			playsound(get_turf(user), 'sounds/items/Ratchet.ogg',50)
 			if(user.do_skilled(5 SECONDS, SKILL_CONSTRUCTION, src))
 				anchored = !anchored
 		return
@@ -456,7 +456,7 @@
 			user.drop_from_inventory(I, loc)
 			cell.forceMove(src)
 			battery = cell
-			playsound(get_turf(src), 'sound/items/Deconstruct.ogg', 50, 1)
+			playsound(get_turf(src), 'sounds/items/Deconstruct.ogg', 50, 1)
 			to_chat(user, SPAN_NOTICE("You slot \the [cell] inside \the [src]'s power supplier."))
 			return TRUE
 		return FALSE
@@ -479,7 +479,7 @@
 			to_chat(user, SPAN_NOTICE("The screws are covered by a locking mechanism!"))
 			return FALSE
 
-		playsound(src, 'sound/items/Screwdriver.ogg', 25)
+		playsound(src, 'sounds/items/Screwdriver.ogg', 25)
 		opened = !opened
 		to_chat(user, SPAN_NOTICE("You [opened ? "open" : "close"] the maintenance hatch of [src]."))
 		update_icon()
@@ -487,7 +487,7 @@
 
 	if(isCoil(I))
 		var/obj/item/stack/cable_coil/C = I
-		if(health_damaged() && do_after(user, 10, src) && C.use(1))
+		if(health_damaged() && do_after(user, 1 SECOND, src, bonus_percentage = 100) && C.use(1))
 			user.visible_message("\The [user] patches up \the [src]")
 			restore_health(5)
 		return
@@ -740,7 +740,7 @@
 	if(gotwallitem(T, ndir))
 		to_chat(user, SPAN_WARNING("There's already an item on this wall!"))
 		return
-	playsound(src.loc, 'sound/machines/click.ogg', 75, 1)
+	playsound(src.loc, 'sounds/machines/click.ogg', 75, 1)
 	user.visible_message("[user.name] attaches [src] to the wall.",
 		SPAN_NOTICE("You attach [src] to the wall."),
 		SPAN_CLASS("italics","You hear clicking."))

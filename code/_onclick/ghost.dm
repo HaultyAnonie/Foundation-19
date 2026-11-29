@@ -26,10 +26,13 @@
 
 /mob/observer/ghost/ClickOn(atom/A, params)
 	if(!canClick()) return
-	setClickCooldown(DEFAULT_QUICK_COOLDOWN)
+	setClickCooldown(CLICK_CD_QUICK)
 
 	// Not all of them require checking, see below
 	var/list/modifiers = params2list(params)
+	if(modifiers["ctrl"] && modifiers["alt"])
+		pointed(A)
+		return
 	if(modifiers["alt"])
 		// I'd rather call ..() but who knows what will break if we do that
 		var/datum/extension/on_click/alt = get_extension(A, /datum/extension/on_click/alt)

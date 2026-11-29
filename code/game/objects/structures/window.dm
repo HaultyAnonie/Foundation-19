@@ -4,7 +4,7 @@
 	icon = 'icons/obj/window.dmi'
 	density = TRUE
 	w_class = ITEM_SIZE_NORMAL
-	damage_hitsound = 'sound/effects/Glasshit.ogg'
+	damage_hitsound = 'sounds/effects/Glasshit.ogg'
 	layer = SIDE_WINDOW_LAYER
 	anchored = TRUE
 	atom_flags = ATOM_FLAG_NO_TEMP_CHANGE | ATOM_FLAG_CAN_BE_PAINTED | ATOM_FLAG_CHECKS_BORDER
@@ -29,9 +29,6 @@
 	noblend_objects = list(/obj/machinery/door/window)
 
 	atmos_canpass = CANPASS_PROC
-
-/obj/structure/window/get_mechanics_info()
-	. = "<p>If damaged, it can be repaired by applying some [get_material_display_name()] then welding it. This particular window can require up to [get_glass_cost()] sheets to fully repair depending on damage.</p>"
 
 /obj/structure/window/get_material()
 	return material
@@ -61,7 +58,7 @@
 	desc = "A window pane made from [material.display_name][reinf_material ? " and reinforced with [reinf_material.display_name]" : ""]."
 
 	if (start_dir)
-		set_dir(start_dir)
+		setDir(start_dir)
 
 	var/new_max_health = material.integrity
 	if(reinf_material)
@@ -75,6 +72,11 @@
 	if (reinf_material)
 		health_min_damage += round(reinf_material.hardness * 0.625)
 	health_min_damage = round(health_min_damage / 10)
+
+	// Borosilicate (phoron) glass is rated to ~4000 K: essentially immune to
+	// ordinary fire damage. Containment chamber observation windows rely on it.
+	if(new_material == MATERIAL_PHORON_GLASS)
+		set_damage_resistance(BURN, 0.05)
 
 	if (constructed)
 		set_anchored(FALSE)
@@ -225,20 +227,20 @@
 		tforce = I.throwforce
 	if(reinf_material)
 		tforce *= 0.25
-	playsound(loc, 'sound/effects/Glasshit.ogg', 100, 1)
+	playsound(loc, 'sounds/effects/Glasshit.ogg', 100, 1)
 	show_sound_effect(get_turf(src))
 	damage_health(tforce, BRUTE)
 	deanchor(AM)
 
 /obj/structure/window/attack_hand(mob/user as mob)
-	user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+	user.setClickCooldown(CLICK_CD_ATTACK)
 	if(MUTATION_HULK in user.mutations)
 		user.say(pick(";RAAAAAAAARGH!", ";HNNNNNNNNNGGGGGGH!", ";GWAAAAAAAARRRHHH!", "NNNNNNNNGGGGGGGGHH!", ";AAAAAAARRRGH!"))
 		user.visible_message(SPAN_DANGER("[user] smashes through [src]!"))
 		user.do_attack_animation(src)
 		shatter()
 	else if(MUTATION_FERAL in user.mutations)
-		user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN*2) //Additional cooldown
+		user.setClickCooldown(CLICK_CD_ATTACK*2) //Additional cooldown
 		attack_generic(user, 10, "smashes")
 
 	else if (user.a_intent && user.a_intent == I_HURT)
@@ -249,14 +251,14 @@
 				attack_generic(H,25)
 				return
 
-		playsound(src.loc, 'sound/effects/glassbash.ogg', 125, 1) // So as it turns out, glassbash sound is quieter than glassknock
+		playsound(src.loc, 'sounds/effects/glassbash.ogg', 125, 1) // So as it turns out, glassbash sound is quieter than glassknock
 		show_sound_effect(get_turf(src), soundicon = SFX_ICON_JAGGED)
 		user.do_attack_animation(src)
 		user.visible_message(SPAN_DANGER("\The [user] bangs against \the [src]!"),
 							SPAN_DANGER("You bang against \the [src]!"),
 							"You hear a banging sound.")
 	else
-		playsound(src.loc, 'sound/effects/glassknock.ogg', 50, 1)
+		playsound(src.loc, 'sounds/effects/glassknock.ogg', 50, 1)
 		show_sound_effect(get_turf(src))
 		user.visible_message("[user.name] knocks on the [src.name].",
 							"You knock on the [src.name].",
@@ -268,13 +270,13 @@
 		damage = max(damage, 10)
 
 	if(istype(user))
-		user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+		user.setClickCooldown(CLICK_CD_ATTACK)
 		user.do_attack_animation(src)
 	if(!damage)
 		return
 	if(can_damage_health(damage, BRUTE))
 		visible_message(SPAN_DANGER("[user] [attack_verb] into [src]!"))
-		playsound(loc, 'sound/effects/Glasshit.ogg', 100, 1)
+		playsound(loc, 'sounds/effects/Glasshit.ogg', 100, 1)
 		show_sound_effect(get_turf(src))
 		damage_health(damage, BRUTE)
 	else
@@ -283,7 +285,7 @@
 
 /obj/structure/window/do_simple_ranged_interaction(mob/user)
 	visible_message(SPAN_NOTICE("Something knocks on \the [src]."))
-	playsound(loc, 'sound/effects/Glasshit.ogg', 50, 1)
+	playsound(loc, 'sounds/effects/Glasshit.ogg', 50, 1)
 	show_sound_effect(get_turf(src))
 	return TRUE
 
@@ -308,25 +310,25 @@
 		if(reinf_material && construction_state >= 1)
 			construction_state = 3 - construction_state
 			update_nearby_icons()
-			playsound(loc, 'sound/items/Screwdriver.ogg', 75, 1)
+			playsound(loc, 'sounds/items/Screwdriver.ogg', 75, 1)
 			to_chat(user, (construction_state == 1 ? SPAN_NOTICE("You have unfastened the window from the frame.") : SPAN_NOTICE("You have fastened the window to the frame.")))
 		else if(reinf_material && construction_state == 0)
 			if(!can_install_here(user))
 				return
 			set_anchored(!anchored)
-			playsound(loc, 'sound/items/Screwdriver.ogg', 75, 1)
+			playsound(loc, 'sounds/items/Screwdriver.ogg', 75, 1)
 			to_chat(user, (anchored ? SPAN_NOTICE("You have fastened the frame to the floor.") : SPAN_NOTICE("You have unfastened the frame from the floor.")))
 		else
 			if(!can_install_here(user))
 				return
 			set_anchored(!anchored)
-			playsound(loc, 'sound/items/Screwdriver.ogg', 75, 1)
+			playsound(loc, 'sounds/items/Screwdriver.ogg', 75, 1)
 			to_chat(user, (anchored ? SPAN_NOTICE("You have fastened the window to the floor.") : SPAN_NOTICE("You have unfastened the window.")))
 		return
 
 	if(isCrowbar(W) && reinf_material && construction_state <= 1 && anchored)
 		construction_state = 1 - construction_state
-		playsound(loc, 'sound/items/Crowbar.ogg', 75, 1)
+		playsound(loc, 'sounds/items/Crowbar.ogg', 75, 1)
 		to_chat(user, (construction_state ? SPAN_NOTICE("You have pried the window into the frame.") : SPAN_NOTICE("You have pried the window out of the frame.")))
 		return
 
@@ -334,7 +336,7 @@
 		if(!material.stack_type)
 			to_chat(user, SPAN_NOTICE("You're not sure how to dismantle \the [src] properly."))
 		else
-			playsound(src.loc, 'sound/items/Ratchet.ogg', 75, 1)
+			playsound(src.loc, 'sounds/items/Ratchet.ogg', 75, 1)
 			visible_message(SPAN_NOTICE("[user] dismantles \the [src]."))
 			var/obj/item/stack/material/S = material.place_sheet(loc, is_fulltile() ? 4 : 1)
 			if(S && reinf_material)
@@ -347,7 +349,7 @@
 	if(isCoil(W) && !polarized && is_fulltile())
 		var/obj/item/stack/cable_coil/C = W
 		if(C.use(1))
-			playsound(src.loc, 'sound/effects/sparks1.ogg', 75, 1)
+			playsound(src.loc, 'sounds/effects/sparks1.ogg', 75, 1)
 			polarized = TRUE
 		return
 	if(polarized && isMultitool(W))
@@ -365,11 +367,11 @@
 		var/obj/item/gun/energy/plasmacutter/cutter = W
 		if(!cutter.slice(user))
 			return
-		playsound(src, 'sound/items/Welder.ogg', 80, 1)
+		playsound(src, 'sounds/items/Welder.ogg', 80, 1)
 		visible_message(SPAN_NOTICE("[user] has started slicing through the window's frame!"))
-		if(do_after(user,20,src))
+		if(do_after(user, 2.5 SECONDS, src, bonus_percentage = 25))
 			visible_message(SPAN_WARNING("[user] has sliced through the window's frame!"))
-			playsound(src, 'sound/items/Welder.ogg', 80, 1)
+			playsound(src, 'sounds/items/Welder.ogg', 80, 1)
 			construction_state = 0
 			set_anchored(0)
 		return
@@ -459,12 +461,12 @@
 			SPAN_WARNING("You attack \the [src][weapon_text]!"),
 			SPAN_WARNING("You hear the sound of something hitting a window.")
 		)
-		playsound(loc, 'sound/effects/Glasshit.ogg', 100, 1)
+		playsound(loc, 'sounds/effects/Glasshit.ogg', 100, 1)
 		damage_health(damage, damage_type)
 		deanchor(user)
 	else
 		var/weapon_text = weapon ? " with \the [weapon]" : null
-		playsound(loc, 'sound/effects/Glasshit.ogg', 50, 1)
+		playsound(loc, 'sounds/effects/Glasshit.ogg', 50, 1)
 		user.visible_message(
 			SPAN_WARNING("\The [user] attacks \the [src][weapon_text], but it bounces off!"),
 			SPAN_WARNING("You attack \the [src][weapon_text], but it bounces off! You need something stronger."),
@@ -494,14 +496,14 @@
 				return
 
 	update_nearby_tiles(need_rebuild=1) //Compel updates before
-	set_dir(newdir)
+	setDir(newdir)
 	update_nearby_tiles(need_rebuild=1)
 
 /obj/structure/window/Move()
 	var/ini_dir = dir
 	update_nearby_tiles(need_rebuild=1)
 	..()
-	set_dir(ini_dir)
+	setDir(ini_dir)
 	update_nearby_tiles(need_rebuild=1)
 
 //checks if this window is full-tile one
@@ -781,7 +783,7 @@
 			to_chat(user, SPAN_NOTICE("There is already a window there."))
 			return
 	to_chat(user, SPAN_NOTICE("You start placing the window."))
-	if(do_after(user,20))
+	if(do_after(user, 2.5 SECONDS, bonus_percentage = 25))
 		for(var/obj/structure/window/WINDOW in loc)
 			if(WINDOW.dir == dir_to_set)//checking this for a 2nd time to check if a window was made while we were waiting.
 				to_chat(user, SPAN_NOTICE("There is already a window facing this way there."))

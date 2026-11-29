@@ -1,6 +1,9 @@
-#define SECBOT_WAIT_TIME	5		//number of in-game seconds to wait for someone to surrender
-#define SECBOT_THREAT_ARREST 4		//threat level at which we decide to arrest someone
-#define SECBOT_THREAT_ATTACK 8		//threat level at which was assume immediate danger and attack right away
+/// Number of in-game seconds to wait for someone to surrender
+#define SECBOT_WAIT_TIME	5
+/// Threat level at which we decide to arrest someone
+#define SECBOT_THREAT_ARREST 4
+/// Threat level at which was assume immediate danger and attack right away
+#define SECBOT_THREAT_ATTACK 8
 
 /mob/living/bot/secbot
 	name = "Securitron"
@@ -31,8 +34,8 @@
 	var/obj/item/melee/baton/stun_baton
 	var/obj/item/handcuffs/cyborg/handcuffs
 
-	var/list/threat_found_sounds = list('sound/voice/bcriminal.ogg', 'sound/voice/bjustice.ogg', 'sound/voice/bfreeze.ogg')
-	var/list/preparing_arrest_sounds = list('sound/voice/bfreeze.ogg')
+	var/list/threat_found_sounds = list('sounds/voice/bcriminal.ogg', 'sounds/voice/bjustice.ogg', 'sounds/voice/bfreeze.ogg')
+	var/list/preparing_arrest_sounds = list('sounds/voice/bfreeze.ogg')
 
 /mob/living/bot/secbot/beepsky
 	name = "Officer Beepsky"
@@ -66,46 +69,58 @@
 	icon_state = "secbot[on]"
 
 /mob/living/bot/secbot/GetInteractTitle()
-	. = "<head><title>Securitron controls</title></head>"
-	. += "<b>Automatic Security Unit</b>"
+	return "Automatic Security Unit"
 
-/mob/living/bot/secbot/GetInteractPanel()
-	. = "Check for weapon authorization: <a href='?src=\ref[src];command=idcheck'>[idcheck ? "Yes" : "No"]</a>"
-	. += "<br>Check security records: <a href='?src=\ref[src];command=ignorerec'>[check_records ? "Yes" : "No"]</a>"
-	. += "<br>Check arrest status: <a href='?src=\ref[src];command=ignorearr'>[check_arrest ? "Yes" : "No"]</a>"
-	. += "<br>Report arrests: <a href='?src=\ref[src];command=declarearrests'>[declare_arrests ? "Yes" : "No"]</a>"
-	. += "<br>Auto patrol: <a href='?src=\ref[src];command=patrol'>[will_patrol ? "On" : "Off"]</a>"
+/mob/living/bot/secbot/get_panel_data(mob/user)
+	. = list()
+	.["toggles"] = list(
+		list("action" = "idcheck", "label" = "Check for weapon authorization", "value" = idcheck),
+		list("action" = "ignorerec", "label" = "Check security records", "value" = check_records),
+		list("action" = "ignorearr", "label" = "Check arrest status", "value" = check_arrest),
+		list("action" = "declarearrests", "label" = "Report arrests", "value" = declare_arrests),
+		list("action" = "patrol", "label" = "Auto patrol", "value" = will_patrol),
+	)
+	return
 
-/mob/living/bot/secbot/GetInteractMaintenance()
-	. = "Threat identifier status: "
-	switch(emagged)
-		if(0)
-			. += "<a href='?src=\ref[src];command=emag'>Normal</a>"
-		if(1)
-			. += "<a href='?src=\ref[src];command=emag'>Scrambled (DANGER)</a>"
-		if(2)
-			. += "ERROROROROROR-----"
+/mob/living/bot/secbot/get_maintenance_data(mob/user)
+	. = list()
+	if(emagged < 2)
+		.["toggles"] = list(
+			list("action" = "emag", "label" = "Threat identifier", "value" = emagged, "value_text" = emagged ? "Scrambled (DANGER)" : "Normal"),
+		)
+	else
+		.["info"] = list(
+			list("label" = "Threat identifier status", "value" = "ERROROROROROR-----"),
+		)
+	return
 
-/mob/living/bot/secbot/ProcessCommand(mob/user, command, href_list)
-	..()
-	if(CanAccessPanel(user))
-		switch(command)
+/mob/living/bot/secbot/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	if(CanAccessPanel(usr))
+		switch(action)
 			if("idcheck")
 				idcheck = !idcheck
+				return TRUE
 			if("ignorerec")
 				check_records = !check_records
+				return TRUE
 			if("ignorearr")
 				check_arrest = !check_arrest
-			if("patrol")
-				will_patrol = !will_patrol
+				return TRUE
 			if("declarearrests")
 				declare_arrests = !declare_arrests
-
-	if(CanAccessMaintenance(user))
-		switch(command)
+				return TRUE
+			if("patrol")
+				will_patrol = !will_patrol
+				return TRUE
+	if(CanAccessMaintenance(usr))
+		switch(action)
 			if("emag")
 				if(emagged < 2)
 					emagged = !emagged
+				return TRUE
+	return FALSE
 
 /mob/living/bot/secbot/attackby(obj/item/O, mob/user)
 	var/curhealth = health
@@ -140,12 +155,12 @@
 	say("Down on the floor, [suspect_name]! You have [SECBOT_WAIT_TIME] seconds to comply.")
 	if(preparing_arrest_sounds.len)
 		playsound(src.loc, pick(preparing_arrest_sounds), 50)
-	GLOB.moved_event.register(target, src, /mob/living/bot/secbot/proc/target_moved)
+	RegisterSignal(target, COMSIG_MOVED, TYPE_PROC_REF(/mob/living/bot/secbot, target_moved))
 
 /mob/living/bot/secbot/proc/target_moved(atom/movable/moving_instance, atom/old_loc, atom/new_loc)
 	if(get_dist(get_turf(src), get_turf(target)) >= 1)
 		awaiting_surrender = INFINITY
-		GLOB.moved_event.unregister(moving_instance, src)
+		UnregisterSignal(moving_instance, COMSIG_MOVED)
 
 /mob/living/bot/secbot/proc/react_to_attack(mob/attacker)
 	if(!target)
@@ -156,7 +171,7 @@
 
 /mob/living/bot/secbot/resetTarget()
 	..()
-	GLOB.moved_event.unregister(target, src)
+	UnregisterSignal(target, COMSIG_MOVED)
 	awaiting_surrender = -1
 	walk_to(src, 0)
 

@@ -174,7 +174,7 @@ var/const/HOLOPAD_MODE = RANGE_BASED
 					continue
 				if(holopadType != HOLOPAD_LONG_RANGE && !AreConnectedZLevels(AI.z, src.z))
 					continue
-				to_chat(AI, SPAN_INFO("Your presence is requested at <a href='?src=\ref[AI];jumptoholopad=\ref[src]'>\the [holopad_id]</a>."))
+				to_chat(AI, SPAN_INFO("Your presence is requested at <a href='byond://?src=\ref[AI];jumptoholopad=\ref[src]'>\the [holopad_id]</a>."))
 
 		if("Holocomms")
 			if(user.loc != loc)
@@ -232,7 +232,7 @@ var/const/HOLOPAD_MODE = RANGE_BASED
 		var/new_hid = sanitize(input(user, "Select new holopad ID.",,holopad_id) as text|null, 30)
 		if(new_hid)
 			ChangeID(new_hid)
-			playsound(get_turf(src), 'sound/effects/pop.ogg', 25)
+			playsound(get_turf(src), 'sounds/effects/pop.ogg', 25)
 			to_chat(user, SPAN_NOTICE("\The [src] ID has been changed to [holopad_id]!"))
 		return
 	return ..()
@@ -242,7 +242,7 @@ var/const/HOLOPAD_MODE = RANGE_BASED
 	targetpad.sourcepad = src //This marks the holopad you are making the call from
 	targetpad.caller_id = user //This marks you as the caller
 	targetpad.incoming_connection = TRUE
-	playsound(targetpad.loc, 'sound/machines/chime.ogg', 25, 5)
+	playsound(targetpad.loc, 'sounds/machines/chime.ogg', 25, 5)
 	targetpad.icon_state = "[targetpad.base_icon]1"
 	targetpad.audible_message("<b>\The [src]</b> announces, \"Incoming communications request from [targetpad.sourcepad.loc.loc].\"")
 	to_chat(user, SPAN_NOTICE("Trying to establish a connection to the holopad in [targetpad.loc.loc]... Please await confirmation from recipient."))
@@ -348,7 +348,7 @@ For the other part of the code, check silicon say.dm. Particularly robot talk.*/
 	var/message
 	if(isanimal(M) && !M.universal_speak)
 		var/datum/say_list/SA = M.say_list
-		if (SA)
+		if(LAZYLEN(SA.speak))
 			message = get_hear_message(name_used, pick(SA.speak), verb, speaking)
 	else
 		message = get_hear_message(name_used, text, verb, speaking)
@@ -465,7 +465,7 @@ For the other part of the code, check silicon say.dm. Particularly robot talk.*/
 	return 1
 
 
-/obj/machinery/hologram/holopad/proc/set_dir_hologram(new_dir, mob/living/silicon/ai/user)
+/obj/machinery/hologram/holopad/proc/setDir_hologram(new_dir, mob/living/silicon/ai/user)
 	if(masters[user])
 		var/obj/effect/overlay/hologram = masters[user]
 		hologram.dir = new_dir

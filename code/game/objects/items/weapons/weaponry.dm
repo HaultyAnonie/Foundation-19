@@ -20,7 +20,7 @@
 
 	admin_attack_log(user, M, "Attacked using \a [src]", "Was attacked with \a [src]", "used \a [src] to attack")
 
-	user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+	user.setClickCooldown(CLICK_CD_ATTACK)
 	user.do_attack_animation(M)
 	//if(user != M)
 	if(M.mind && LAZYLEN(M.mind.learned_spells))
@@ -28,11 +28,11 @@
 		to_chat(M, SPAN_DANGER("You've been silenced!"))
 		return
 
-	if (!user.IsAdvancedToolUser())
+	if (!ISADVANCEDTOOLUSER(user))
 		to_chat(user, SPAN_DANGER("You don't have the dexterity to do this!"))
 		return
 
-	if ((MUTATION_CLUMSY in user.mutations) && prob(50))
+	if (((MUTATION_CLUMSY in user.mutations) || (HAS_TRAIT(user, TRAIT_CLUMSY))) && prob(50))
 		to_chat(user, SPAN_DANGER("The rod slips out of your hand and hits your head."))
 		user.take_organ_damage(10, 0)
 		user.Paralyse(20)
@@ -101,8 +101,8 @@
 	var/countdown = 15
 	var/temporary = 1
 	var/mob/living/carbon/captured = null
-	var/min_free_time = 50
-	var/max_free_time = 85
+	var/min_free_time = 6 SECONDS
+	var/max_free_time = 9 SECONDS
 
 /obj/effect/energy_net/safari
 	name = "animal net"
@@ -193,7 +193,7 @@
 	var/mob/living/carbon/human/H = user
 	if(istype(H))
 		if(H.species.can_shred(H))
-			playsound(src.loc, 'sound/weapons/slash.ogg', 80, 1)
+			playsound(src.loc, 'sounds/weapons/slash.ogg', 80, 1)
 			health -= rand(10, 20)
 		else
 			health -= rand(1,3)
@@ -222,7 +222,7 @@
 		SPAN_WARNING("\The [user] attempts to free themselves from \the [src]!"),
 		SPAN_WARNING("You attempt to free yourself from \the [src]!")
 		)
-	if(do_after(user, rand(min_free_time, max_free_time), src, incapacitation_flags = INCAPACITATION_DISABLED))
+	if(do_after(user, rand(min_free_time, max_free_time), src, incapacitation_flags = INCAPACITATION_DISABLED, bonus_percentage = 25))
 		health = 0
 		healthcheck()
 		return 1

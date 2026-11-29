@@ -80,7 +80,7 @@
 		G.action_used()
 		O.jointlock(assailant)
 		assailant.visible_message(SPAN_DANGER("[affecting]'s [O.name] is twisted!"))
-		playsound(assailant.loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+		playsound(assailant.loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 		return TRUE
 
 	else
@@ -117,7 +117,7 @@
 			G.action_used()
 			O.dislocate(1)
 			assailant.visible_message(SPAN_DANGER("[affecting]'s [O.joint] [pick("gives way","caves in","crumbles","collapses")]!"))
-			playsound(assailant.loc, 'sound/weapons/thudswoosh.ogg', 50, 1, -1)
+			playsound(assailant.loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 			return TRUE
 
 		else
@@ -206,11 +206,9 @@
 	if(G.special_target_functional)
 		switch(G.target_zone)
 			if(BP_MOUTH)
-				if(G.affecting.silent < 2)
-					G.affecting.silent = 2
+				G.affecting.set_silence_if_lower(2 SECONDS)
 			if(BP_EYES)
-				if(G.affecting.eye_blind < 2)
-					G.affecting.eye_blind = 2
+				G.affecting.set_temp_blindness_if_lower(2 SECONDS)
 
 // Handles when they change targeted areas and something is supposed to happen.
 /datum/grab/normal/special_target_change(obj/item/grab/G, old_zone, new_zone)
@@ -252,8 +250,9 @@
 		return 0 //unsuitable weapon
 	user.visible_message(SPAN_DANGER("\The [user] begins to slit [affecting]'s throat with \the [W]!"))
 
-	user.next_move = world.time + 20 //also should prevent user from triggering this repeatedly
-	if(!do_after(user, 20 * user.skill_delay_mult(SKILL_COMBAT), do_flags = DO_DEFAULT & ~DO_SHOW_PROGRESS))
+	user.setClickCooldown(2 SECONDS)
+
+	if(!do_after(user, 2 SECONDS * user.skill_delay_mult(SKILL_COMBAT), do_flags = DO_DEFAULT | DO_SHOW_TARGET))
 		return 0
 	if(!(G?.affecting == affecting)) //check that we still have a grab
 		return 0
@@ -304,7 +303,7 @@
 	user.visible_message(SPAN_DANGER("\The [user] begins to cut \the [affecting]'s [O.tendon_name] with \the [W]!"))
 	user.next_move = world.time + 20
 
-	if(!do_after(user, 20, do_flags = DO_DEFAULT & ~DO_SHOW_PROGRESS))
+	if(!do_after(user, 2 SECONDS, do_flags = DO_DEFAULT | DO_SHOW_TARGET, bonus_percentage = 25))
 		return 0
 	if(!(G?.affecting == affecting)) //check that we still have a grab
 		return 0

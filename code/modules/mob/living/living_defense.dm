@@ -62,6 +62,9 @@
 	var/list/newargs = args - args[1]
 	for(var/a in auras)
 		var/obj/aura/aura = a
+		if(!istype(aura))
+			continue
+
 		var/result = 0
 		switch(type)
 			if(AURA_TYPE_WEAPON)
@@ -85,13 +88,13 @@
 	if (stun_amount)
 		Stun(stun_amount)
 		Weaken(stun_amount)
-		apply_effect(stun_amount, STUTTER)
-		apply_effect(stun_amount, EYE_BLUR)
+		adjust_stutter(stun_amount SECONDS)
+		adjust_eye_blur(stun_amount SECONDS)
 
 	if (agony_amount)
 		apply_damage(agony_amount, PAIN, def_zone, used_weapon)
-		apply_effect(agony_amount/10, STUTTER)
-		apply_effect(agony_amount/10, EYE_BLUR)
+		adjust_stutter((agony_amount/5) SECONDS)
+		adjust_eye_blur((agony_amount/10) SECONDS)
 
 /mob/living/proc/electrocute_act(shock_damage, obj/source, siemens_coeff = 1.0, def_zone = null)
 	  return FALSE //only carbon liveforms have this proc
@@ -139,7 +142,7 @@
 
 	if(isliving(AM))
 		var/mob/living/M = AM
-		playsound(loc, 'sound/weapons/pierce.ogg', 25, 1, -1)
+		playsound(loc, 'sounds/weapons/pierce.ogg', 25, 1, -1)
 		if(skill_fail_prob(SKILL_COMBAT, 75))
 			Weaken(rand(3,5))
 		if(M.skill_fail_prob(SKILL_HAULING, 100))
@@ -206,7 +209,7 @@
 //This is called when the mob is thrown into a dense turf
 /mob/living/proc/turf_collision(turf/T, speed)
 	visible_message(SPAN_DANGER("[src] slams into \the [T]"))
-	playsound(T, 'sound/effects/bangtaper.ogg', 50, 1, 1)//so it plays sounds on the turf instead, makes for awesome carps to hull collision and such
+	playsound(T, 'sounds/effects/bangtaper.ogg', 50, 1, 1)//so it plays sounds on the turf instead, makes for awesome carps to hull collision and such
 	apply_damage(speed*2, BRUTE)
 
 /mob/living/proc/near_wall(direction,distance=1)
@@ -351,11 +354,11 @@
 	for(var/datum/action/A in actions)
 		button_number++
 		if(A.button == null)
-			var/obj/screen/movable/action_button/N = new(hud_used)
+			var/atom/movable/screen/movable/action_button/N = new(hud_used)
 			N.owner = A
 			A.button = N
 
-		var/obj/screen/movable/action_button/B = A.button
+		var/atom/movable/screen/movable/action_button/B = A.button
 
 		B.UpdateIcon()
 

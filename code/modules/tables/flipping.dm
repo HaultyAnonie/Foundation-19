@@ -72,7 +72,7 @@
 	if( !straight_table_check(turn(direction,90)) || !straight_table_check(turn(direction,-90)) )
 		return FALSE
 
-	if(!do_after(usr, 1 SECOND, src))
+	if(!do_after(usr, 1 SECOND, src, bonus_percentage = 100))
 		return FALSE
 	verbs -=/obj/structure/table/verb/do_flip
 	verbs +=/obj/structure/table/proc/do_put
@@ -83,7 +83,7 @@
 			spawn(0)
 				A.throw_at(pick(targets),1,1)
 
-	set_dir(direction)
+	setDir(direction)
 	if(dir != NORTH)
 		layer = ABOVE_HUMAN_LAYER
 	atom_flags &= ~ATOM_FLAG_CLIMBABLE //flipping tables allows them to be used as makeshift barriers
@@ -100,7 +100,7 @@
 	return TRUE
 
 /obj/structure/table/proc/unflip()
-	if(!do_after(usr, 1 SECOND, src))
+	if(!do_after(usr, 1 SECOND, src, bonus_percentage = 100))
 		return FALSE
 	verbs -=/obj/structure/table/proc/do_put
 	verbs +=/obj/structure/table/verb/do_flip

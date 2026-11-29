@@ -138,20 +138,20 @@
 
 		if(/obj/item/gun/energy/taser)
 			eprojectile = /obj/item/projectile/beam
-			eshot_sound = 'sound/weapons/Laser.ogg'
+			eshot_sound = 'sounds/weapons/Laser.ogg'
 
 		if(/obj/item/gun/energy/stunrevolver)
 			eprojectile = /obj/item/projectile/beam
-			eshot_sound = 'sound/weapons/Laser.ogg'
+			eshot_sound = 'sounds/weapons/Laser.ogg'
 
 		if(/obj/item/gun/energy/gun)
 			eprojectile = /obj/item/projectile/beam	//If it has, going to kill mode
-			eshot_sound = 'sound/weapons/Laser.ogg'
+			eshot_sound = 'sounds/weapons/Laser.ogg'
 			egun = 1
 
 		if(/obj/item/gun/energy/gun/nuclear)
 			eprojectile = /obj/item/projectile/beam	//If it has, going to kill mode
-			eshot_sound = 'sound/weapons/Laser.ogg'
+			eshot_sound = 'sounds/weapons/Laser.ogg'
 			egun = 1
 
 var/list/turret_icons
@@ -190,12 +190,22 @@ var/list/turret_icons
 
 	return 0
 
+/obj/machinery/porta_turret/proc/HasController()
+	var/area/A = get_area(src)
+	return A?.turret_controls.len > 0
+
 /obj/machinery/porta_turret/interface_interact(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 	return TRUE
 
-/obj/machinery/porta_turret/ui_interact(mob/user, ui_key = "main", datum/nanoui/ui = null, force_open = 1)
-	var/data[0]
+/obj/machinery/porta_turret/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "TurretControl", "Turret Controls")
+		ui.open()
+
+/obj/machinery/porta_turret/tgui_data(mob/user)
+	var/list/data = list()
 	data["access"] = !isLocked(user)
 	data["locked"] = locked
 	data["enabled"] = enabled
@@ -203,65 +213,50 @@ var/list/turret_icons
 	data["lethal"] = lethal
 
 	if(data["access"])
-		var/settings[0]
-		settings[++settings.len] = list("category" = "Neutralize All Non-Synthetics", "setting" = "check_synth", "value" = check_synth)
-		settings[++settings.len] = list("category" = "Check Weapon Authorization", "setting" = "check_weapons", "value" = check_weapons)
-		settings[++settings.len] = list("category" = "Check Security Records", "setting" = "check_records", "value" = check_records)
-		settings[++settings.len] = list("category" = "Check Arrest Status", "setting" = "check_arrest", "value" = check_arrest)
-		settings[++settings.len] = list("category" = "Check Access Authorization", "setting" = "check_access", "value" = check_access)
-		settings[++settings.len] = list("category" = "Check misc. Lifeforms", "setting" = "check_anomalies", "value" = check_anomalies)
+		var/list/settings = list()
+		settings += list(list("category" = "Neutralize All Non-Synthetics", "setting" = "check_synth", "value" = check_synth))
+		settings += list(list("category" = "Check Weapon Authorization", "setting" = "check_weapons", "value" = check_weapons))
+		settings += list(list("category" = "Check Security Records", "setting" = "check_records", "value" = check_records))
+		settings += list(list("category" = "Check Arrest Status", "setting" = "check_arrest", "value" = check_arrest))
+		settings += list(list("category" = "Check Access Authorization", "setting" = "check_access", "value" = check_access))
+		settings += list(list("category" = "Check misc. Lifeforms", "setting" = "check_anomalies", "value" = check_anomalies))
 		data["settings"] = settings
+	return data
 
-	ui = SSnano.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "turret_control.tmpl", "Turret Controls", 500, 300)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
-
-/obj/machinery/porta_turret/proc/HasController()
-	var/area/A = get_area(src)
-	return A?.turret_controls.len > 0
-
-/obj/machinery/porta_turret/CanUseTopic(mob/user)
+/obj/machinery/porta_turret/tgui_status(mob/user, datum/tgui_state/state)
 	if(HasController())
 		to_chat(user, SPAN_NOTICE("Turrets can only be controlled using the assigned turret controller."))
 		return STATUS_CLOSE
-
 	if(isLocked(user))
 		return STATUS_CLOSE
-
 	if(!anchored)
-		to_chat(usr, SPAN_NOTICE("\The [src] has to be secured first!"))
+		to_chat(user, SPAN_NOTICE("\The [src] has to be secured first!"))
 		return STATUS_CLOSE
-
 	return ..()
 
-
-/obj/machinery/porta_turret/Topic(href, href_list)
+/obj/machinery/porta_turret/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
 	if(..())
-		return 1
+		return TRUE
 
-	if(href_list["command"] && href_list["value"])
-		var/value = text2num(href_list["value"])
-		if(href_list["command"] == "enable")
+	var/value = text2num(params["value"])
+	switch(action)
+		if("enable")
 			enabled = value
-		else if(href_list["command"] == "lethal")
+		if("lethal")
 			lethal = value
-		else if(href_list["command"] == "check_synth")
+		if("check_synth")
 			check_synth = value
-		else if(href_list["command"] == "check_weapons")
+		if("check_weapons")
 			check_weapons = value
-		else if(href_list["command"] == "check_records")
+		if("check_records")
 			check_records = value
-		else if(href_list["command"] == "check_arrest")
+		if("check_arrest")
 			check_arrest = value
-		else if(href_list["command"] == "check_access")
+		if("check_access")
 			check_access = value
-		else if(href_list["command"] == "check_anomalies")
+		if("check_anomalies")
 			check_anomalies = value
-
-		return 1
+	return TRUE
 
 /obj/machinery/porta_turret/power_change()
 	if(powered())
@@ -279,7 +274,7 @@ var/list/turret_icons
 			//If the turret is destroyed, you can remove it with a crowbar to
 			//try and salvage its components
 			to_chat(user, SPAN_NOTICE("You begin prying the metal coverings off."))
-			if(do_after(user, 20, src))
+			if(do_after(user, 2.5 SECONDS, src, bonus_percentage = 25))
 				if(prob(70))
 					to_chat(user, SPAN_NOTICE("You remove the turret and salvage some components."))
 					if(installation)
@@ -311,15 +306,15 @@ var/list/turret_icons
 			)
 
 		wrenching = 1
-		if(do_after(user, 50, src))
+		if(do_after(user, 7 SECONDS, src, bonus_percentage = 25))
 			//This code handles moving the turret around. After all, it's a portable turret!
 			if(!anchored)
-				playsound(loc, 'sound/items/Ratchet.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Ratchet.ogg', 100, 1)
 				anchored = TRUE
 				update_icon()
 				to_chat(user, SPAN_NOTICE("You secure the exterior bolts on the turret."))
 			else if(anchored)
-				playsound(loc, 'sound/items/Ratchet.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Ratchet.ogg', 100, 1)
 				anchored = FALSE
 				to_chat(user, SPAN_NOTICE("You unsecure the exterior bolts on the turret."))
 				update_icon()
@@ -336,7 +331,7 @@ var/list/turret_icons
 
 	else
 		//if the turret was attacked with the intention of harming it:
-		user.setClickCooldown(DEFAULT_ATTACK_COOLDOWN)
+		user.setClickCooldown(CLICK_CD_ATTACK)
 		take_damage(I.force * 0.5)
 		if(I.force * 0.5 > 1) //if the force of impact dealt at least 1 damage, the turret gets pissed off
 			if(!attacked && !emagged)
@@ -581,7 +576,7 @@ var/list/turret_icons
 		last_target = target
 		spawn()
 			popUp()				//pop the turret up if it's not already up.
-		set_dir(get_dir(src, target))	//even if you can't shoot, follow the target
+		setDir(get_dir(src, target))	//even if you can't shoot, follow the target
 		spawn()
 			shootAt(target)
 		return 1
@@ -674,14 +669,14 @@ var/list/turret_icons
 	switch(build_step)
 		if(0)	//first step
 			if(isWrench(I) && !anchored)
-				playsound(loc, 'sound/items/Ratchet.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Ratchet.ogg', 100, 1)
 				to_chat(user, SPAN_NOTICE("You secure the external bolts."))
 				anchored = TRUE
 				build_step = 1
 				return
 
 			else if(isCrowbar(I) && !anchored)
-				playsound(loc, 'sound/items/Crowbar.ogg', 75, 1)
+				playsound(loc, 'sounds/items/Crowbar.ogg', 75, 1)
 				to_chat(user, SPAN_NOTICE("You dismantle the turret construction."))
 				new /obj/item/stack/material/steel( loc, 5)
 				qdel(src)
@@ -699,7 +694,7 @@ var/list/turret_icons
 				return
 
 			else if(istype(I, /obj/item/wrench))
-				playsound(loc, 'sound/items/Ratchet.ogg', 75, 1)
+				playsound(loc, 'sounds/items/Ratchet.ogg', 75, 1)
 				to_chat(user, SPAN_NOTICE("You unfasten the external bolts."))
 				anchored = FALSE
 				build_step = 0
@@ -708,7 +703,7 @@ var/list/turret_icons
 
 		if(2)
 			if(istype(I, /obj/item/wrench))
-				playsound(loc, 'sound/items/Ratchet.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Ratchet.ogg', 100, 1)
 				to_chat(user, SPAN_NOTICE("You bolt the metal armor into place."))
 				build_step = 3
 				return
@@ -721,8 +716,8 @@ var/list/turret_icons
 					to_chat(user, SPAN_NOTICE("You need more fuel to complete this task."))
 					return
 
-				playsound(loc, pick('sound/items/Welder.ogg', 'sound/items/Welder2.ogg'), 50, 1)
-				if(do_after(user, 20, src))
+				playsound(loc, pick('sounds/items/Welder.ogg', 'sounds/items/Welder2.ogg'), 50, 1)
+				if(do_after(user, 2.5 SECONDS, src, bonus_percentage = 25))
 					if(!src || !WT.remove_fuel(5, user)) return
 					build_step = 1
 					to_chat(user, "You remove the turret's interior metal armor.")
@@ -749,7 +744,7 @@ var/list/turret_icons
 				return
 
 			else if(istype(I, /obj/item/wrench))
-				playsound(loc, 'sound/items/Ratchet.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Ratchet.ogg', 100, 1)
 				to_chat(user, SPAN_NOTICE("You remove the turret's metal armor bolts."))
 				build_step = 2
 				return
@@ -768,7 +763,7 @@ var/list/turret_icons
 
 		if(5)
 			if(isScrewdriver(I))
-				playsound(loc, 'sound/items/Screwdriver.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Screwdriver.ogg', 100, 1)
 				build_step = 6
 				to_chat(user, SPAN_NOTICE("You close the internal access hatch."))
 				return
@@ -786,7 +781,7 @@ var/list/turret_icons
 				return
 
 			else if(isScrewdriver(I))
-				playsound(loc, 'sound/items/Screwdriver.ogg', 100, 1)
+				playsound(loc, 'sounds/items/Screwdriver.ogg', 100, 1)
 				build_step = 5
 				to_chat(user, SPAN_NOTICE("You open the internal access hatch."))
 				return
@@ -798,8 +793,8 @@ var/list/turret_icons
 				if(WT.get_fuel() < 5)
 					to_chat(user, SPAN_NOTICE("You need more fuel to complete this task."))
 
-				playsound(loc, pick('sound/items/Welder.ogg', 'sound/items/Welder2.ogg'), 50, 1)
-				if(do_after(user, 30, src))
+				playsound(loc, pick('sounds/items/Welder.ogg', 'sounds/items/Welder2.ogg'), 50, 1)
+				if(do_after(user, 4 SECONDS, src, bonus_percentage = 25))
 					if(!src || !WT.remove_fuel(5, user))
 						return
 					build_step = 8
@@ -816,7 +811,7 @@ var/list/turret_icons
 					qdel(src) // qdel
 
 			else if(isCrowbar(I))
-				playsound(loc, 'sound/items/Crowbar.ogg', 75, 1)
+				playsound(loc, 'sounds/items/Crowbar.ogg', 75, 1)
 				to_chat(user, SPAN_NOTICE("You pry off the turret's exterior armor."))
 				new /obj/item/stack/material/steel(loc, 2)
 				build_step = 6

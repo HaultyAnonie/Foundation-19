@@ -42,6 +42,7 @@
 
 // Material definition and procs follow.
 /material
+	abstract_type = /material
 	var/name	                          // Unique name for use in indexing the list.
 	var/display_name                      // Prettier name for display.
 	var/adjective_name
@@ -53,9 +54,7 @@
 	var/is_fusion_fuel
 	var/list/chem_products				  //Used with the grinder to produce chemicals.
 	var/hidden_from_codex
-	var/lore_text
-	var/mechanics_text
-	var/antag_text
+	var/codex_desc
 
 	// Shards/tables/structures
 	var/shard_type = SHARD_SHRAPNEL       // Path of debris object.
@@ -97,11 +96,11 @@
 	var/weight = 20              // Determines blunt damage/throwforce for weapons.
 
 	// Noise when someone is faceplanted onto a table made of this material.
-	var/tableslam_noise = 'sound/weapons/tablehit1.ogg'
+	var/tableslam_noise = 'sounds/weapons/tablehit1.ogg'
 	// Noise made when a simple door made of this material opens or closes.
-	var/dooropen_noise = 'sound/effects/stonedoor_openclose.ogg'
+	var/dooropen_noise = 'sounds/effects/stonedoor_openclose.ogg'
 	// Noise made when you hit structure made of this material.
-	var/hitsound = 'sound/weapons/genhit.ogg'
+	var/hitsound = 'sounds/weapons/genhit.ogg'
 	// Path to resulting stacktype. Todo remove need for this.
 	var/stack_type = /obj/item/stack/material/generic
 	// Wallrot crumble message.
@@ -211,6 +210,7 @@
 
 // Used by walls when qdel()ing to avoid neighbor merging.
 /material/placeholder
+	hidden_from_codex = TRUE
 	name = "placeholder"
 
 // Places a girder object when a wall is dismantled, also applies reinforced material.

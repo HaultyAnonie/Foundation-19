@@ -130,7 +130,7 @@
 		update_icon()
 
 /obj/item/melee/baton/attack(mob/M, mob/user)
-	if(status && (MUTATION_CLUMSY in user.mutations) && prob(50))
+	if(status && ((MUTATION_CLUMSY in user.mutations) || (HAS_TRAIT(user, TRAIT_CLUMSY))) && prob(50))
 		to_chat(user, SPAN_DANGER("You accidentally hit yourself with the [src]!"))
 		user.Weaken(30)
 		deductcharge(hitcost)
@@ -170,7 +170,7 @@
 			target.visible_message(SPAN_DANGER("[target] has been prodded in the [affecting.name] with [src]!"))
 		else
 			target.visible_message(SPAN_DANGER("[target] has been prodded with [src][abuser]!"))
-		playsound(loc, 'sound/weapons/Egloves.ogg', 50, 1, -1)
+		playsound(loc, 'sounds/weapons/Egloves.ogg', 50, 1, -1)
 
 	//stun effects
 	if(status)

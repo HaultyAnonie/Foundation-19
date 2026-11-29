@@ -15,88 +15,121 @@
 	var/toner = 30 //how much toner is left! woooooo~
 	var/maxcopies = 10	//how many copies can be copied at once- idea shamelessly stolen from bs12's copier!
 
+	// Blank Foundation form templates the copier can print directly.
+	var/list/form_templates = list(
+		"Blank Paper"						= /obj/item/paper,
+		"Incident Report"					= /obj/item/paper/foundation/incident_report,
+		"SCP Testing Request"				= /obj/item/paper/foundation/testing_request,
+		"Test Authorization"				= /obj/item/paper/foundation/test_authorization,
+		"Test Result Report"				= /obj/item/paper/foundation/test_result,
+		"Cross-SCP Interaction Report"		= /obj/item/paper/foundation/cross_scp_interaction_report,
+		"Amnesticization Record"			= /obj/item/paper/foundation/amnestic_record,
+		"Containment Breach Report"			= /obj/item/paper/foundation/breach_report,
+		"D-Class Transfer Order"			= /obj/item/paper/foundation/dclass_transfer,
+		"SCP Document Template"				= /obj/item/paper/foundation/scp_document,
+		"Budget Request"					= /obj/item/paper/foundation/budget_request,
+		"Ethics Violation Report"			= /obj/item/paper/foundation/ethics_violation,
+		"Ethics Test Oversight"				= /obj/item/paper/foundation/ethics_test_oversight,
+		"Psychological Evaluation"			= /obj/item/paper/foundation/psych_evaluation,
+		"Anomalous Investigation Report"	= /obj/item/paper/foundation/investigation_report,
+		"Intelligence Report"				= /obj/item/paper/foundation/intel_report,
+		"GOI Communique"					= /obj/item/paper/foundation/goi_communique,
+		"Research Summary"					= /obj/item/paper/foundation/research_summary,
+	)
+
 /obj/machinery/photocopier/interface_interact(mob/user)
-	interact(user)
+	tgui_interact(user)
 	return TRUE
 
-/obj/machinery/photocopier/interact(mob/user)
-	user.set_machine(src)
+/obj/machinery/photocopier/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Photocopier", "Photocopier", 380, 320)
+		ui.open()
 
-	var/dat = "Photocopier<BR><BR>"
+/obj/machinery/photocopier/tgui_data(mob/user)
+	var/list/data = list()
+	data["has_item"] = copyitem ? TRUE : FALSE
 	if(copyitem)
-		dat += "<a href='byond://?src=\ref[src];remove=1'>Remove Item</a><BR>"
-		if(toner)
-			dat += "<a href='byond://?src=\ref[src];copy=1'>Copy</a><BR>"
-			dat += "Printing: [copies] copies."
-			dat += "<a href='byond://?src=\ref[src];min=1'>-</a> "
-			dat += "<a href='byond://?src=\ref[src];add=1'>+</a><BR><BR>"
-	else if(toner)
-		dat += "Please insert something to copy.<BR><BR>"
-	if(istype(user,/mob/living/silicon))
-		dat += "<a href='byond://?src=\ref[src];aipic=1'>Print photo from database</a><BR><BR>"
-	dat += "Current toner level: [toner]"
-	if(!toner)
-		dat +="<BR>Please insert a new toner cartridge!"
-	show_browser(user, dat, "window=copier")
-	onclose(user, "copier")
-	return
+		data["item_name"] = copyitem.name
+	data["copies"] = copies
+	data["max_copies"] = maxcopies
+	data["toner"] = toner
+	data["can_copy"] = copyitem && toner > 0
+	data["is_silicon"] = istype(user, /mob/living/silicon)
+	var/list/templates = list()
+	for(var/form_name in form_templates)
+		templates += list(list("name" = form_name))
+	data["templates"] = templates
+	return data
 
-/obj/machinery/photocopier/OnTopic(user, href_list, state)
-	if(href_list["copy"])
-		for(var/i = 0, i < copies, i++)
-			if(toner <= 0)
-				break
-			if (istype(copyitem, /obj/item/paper))
-				copy(copyitem, 1)
-				sleep(15)
-			else if (istype(copyitem, /obj/item/photo))
-				photocopy(copyitem)
-				sleep(15)
-			else if (istype(copyitem, /obj/item/paper_bundle))
-				var/obj/item/paper_bundle/B = bundlecopy(copyitem)
-				sleep(15*B.pages.len)
-			else
-				to_chat(user, SPAN_WARNING("\The [copyitem] can't be copied by \the [src]."))
-				break
-
+/obj/machinery/photocopier/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	if(stat & (BROKEN|NOPOWER))
+		return
+	. = TRUE
+	switch(action)
+		if("copy")
+			if(!copyitem || toner <= 0)
+				return
+			for(var/i = 0, i < copies, i++)
+				if(toner <= 0)
+					break
+				if (istype(copyitem, /obj/item/paper))
+					copy(copyitem, 1)
+					sleep(15)
+				else if (istype(copyitem, /obj/item/photo))
+					photocopy(copyitem)
+					sleep(15)
+				else if (istype(copyitem, /obj/item/paper_bundle))
+					var/obj/item/paper_bundle/B = bundlecopy(copyitem)
+					sleep(15*B.pages.len)
+				else
+					to_chat(usr, SPAN_WARNING("\The [copyitem] can't be copied by \the [src]."))
+					break
+				use_power_oneoff(active_power_usage)
+		if("remove")
+			OnRemove(usr)
+		if("min")
+			if(copies > 1)
+				copies--
+		if("add")
+			if(copies < maxcopies)
+				copies++
+		if("print_template")
+			var/form_name = params["template"]
+			var/form_type = form_templates[form_name]
+			if(!form_type || toner <= 0)
+				return
+			var/obj/item/paper/P = new form_type(loc)
+			if(istype(P) && !istype(P, /obj/item/paper/foundation))
+				P.SetName("paper") // blank stock shouldn't be called "photocopier paper"
+			toner--
+			if(toner == 0)
+				visible_message(SPAN_NOTICE("A red light on \the [src] flashes, indicating that it is out of toner."))
 			use_power_oneoff(active_power_usage)
-		return TOPIC_REFRESH
-
-	if(href_list["remove"])
-		OnRemove(user)
-		return TOPIC_REFRESH
-
-	if(href_list["min"])
-		if(copies > 1)
-			copies--
-		return TOPIC_REFRESH
-
-	else if(href_list["add"])
-		if(copies < maxcopies)
-			copies++
-		return TOPIC_REFRESH
-
-	if(href_list["aipic"])
-		if(!istype(user,/mob/living/silicon)) return
-
-		if(toner >= 5)
-			var/mob/living/silicon/tempAI = user
-			var/obj/item/device/camera/siliconcam/camera = tempAI.silicon_camera
-
-			if(!camera)
-				return
-			var/obj/item/photo/selection = camera.selectpicture()
-			if (!selection)
-				return
-
-			var/obj/item/photo/p = photocopy(selection)
-			if (p.desc == "")
-				p.desc += "Copied by [tempAI.name]"
-			else
-				p.desc += " - Copied by [tempAI.name]"
-			toner -= 5
 			sleep(15)
-		return TOPIC_REFRESH
+		if("aipic")
+			if(!istype(usr, /mob/living/silicon))
+				return FALSE
+			if(toner >= 5)
+				var/mob/living/silicon/tempAI = usr
+				var/obj/item/device/camera/siliconcam/camera = tempAI.silicon_camera
+				if(!camera)
+					return
+				var/obj/item/photo/selection = camera.selectpicture()
+				if (!selection)
+					return
+				var/obj/item/photo/p = photocopy(selection)
+				if (p.desc == "")
+					p.desc += "Copied by [tempAI.name]"
+				else
+					p.desc += " - Copied by [tempAI.name]"
+				toner -= 5
+				sleep(15)
+		else
+			return FALSE
 
 /obj/machinery/photocopier/proc/OnRemove(mob/user)
 	if(copyitem)
@@ -112,7 +145,7 @@
 			copyitem = O
 			to_chat(user, SPAN_NOTICE("You insert \the [O] into \the [src]."))
 			flick(insert_anim, src)
-			updateUsrDialog()
+			SStgui.update_uis(src)
 		else
 			to_chat(user, SPAN_NOTICE("There is already something in \the [src]."))
 	else if(istype(O, /obj/item/device/toner))
@@ -123,7 +156,7 @@
 			var/obj/item/device/toner/T = O
 			toner += T.toner_amount
 			qdel(O)
-			updateUsrDialog()
+			SStgui.update_uis(src)
 		else
 			to_chat(user, SPAN_NOTICE("This cartridge is not yet ready for replacement! Use up the rest of the toner."))
 	else ..()
@@ -184,6 +217,7 @@
 		img.pixel_y = copy.offset_y[j]
 		c.add_overlay(img)
 	c.updateinfolinks()
+	c.update_space(c.info)
 	if(need_toner)
 		toner--
 	if(toner == 0)

@@ -9,7 +9,7 @@
 	boot_type = /obj/item/clothing/shoes/magboots/rig/ert
 	glove_type = /obj/item/clothing/gloves/rig/ert
 
-	req_access = list(ACCESS_CENT_SPECOPS)
+	req_access = list(ACCESS_MTF)
 
 	armor = list(
 		melee = ARMOR_MELEE_MAJOR,
@@ -142,3 +142,10 @@
 
 /obj/item/clothing/gloves/rig/ert/assetprotection
 	siemens_coefficient = 0
+
+/obj/item/rig/ert/engineer/e9
+	name = "Epsilon-9 'Fire Breathers' field suit control module"
+	desc = "A heavy technologically advanced suit that protects the user from severe dangers of fire, and other sorts of damage, well insulated."
+	suit_type = "Epsilon-9 'Fire Breathers' field"
+	icon_state = "e9_rig"
+	req_access = list(ACCESS_MTF)
