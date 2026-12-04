@@ -172,7 +172,7 @@
 	else if(fire_stacks < 0)
 		msg += "[p_they(TRUE)] looks wet.\n"
 	if(on_fire)
-		msg += "<span class='warning'>[p_they()] [p_are()] on fire!.</span>\n"
+		msg += "<span class='warning'>[p_they()] [p_are()] on fire!</span>\n"
 
 	var/ssd_msg = species.get_ssd(src)
 	if(ssd_msg && (!should_have_organ(BP_BRAIN) || has_brain()) && stat != DEAD)
