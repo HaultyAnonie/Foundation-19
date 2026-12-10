@@ -39,7 +39,7 @@
 	id_type = /obj/item/card/id/seclvl4eng
 	belt = /obj/item/storage/belt/utility/full
 	l_pocket = /obj/item/device/radio
-	l_ear = /obj/item/device/radio/headset/heads/ce
+	l_ear = /obj/item/device/radio/headset/headset_eng
 
 /decl/hierarchy/outfit/job/engineering/juneng
 	name = OUTFIT_JOB_NAME("Junior Engineer")
