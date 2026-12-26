@@ -642,10 +642,10 @@ About the new airlock wires panel:
 	set_airlock_overlays(state)
 
 /obj/machinery/door/airlock/proc/set_airlock_overlays(state)
-	var/icon/color_overlay
-	var/icon/filling_overlay
-	var/icon/stripe_overlay
-	var/icon/stripe_filling_overlay
+	var/image/color_overlay
+	var/image/filling_overlay
+	var/image/stripe_overlay
+	var/image/stripe_filling_overlay
 	var/icon/lights_overlay
 	var/icon/panel_overlay
 	var/icon/weld_overlay
@@ -655,47 +655,51 @@ About the new airlock wires panel:
 
 	set_light(0)
 
-	if(door_color && !(door_color == "none"))
-		var/ikey = "[airlock_type]-[door_color]-color"
-		color_overlay = airlock_icon_cache["[ikey]"]
+	var/override_color = istext(color) ? color : null
+	var/eff_door_color = override_color ? override_color : door_color
+	var/eff_window_color = override_color ? override_color : window_color
+
+	if(eff_door_color && !(eff_door_color == "none"))
+		var/ikey = "[airlock_type]-[icon_state]-[eff_door_color]-color"
+		color_overlay = airlock_icon_cache[ikey]
 		if(!color_overlay)
-			color_overlay = new(color_file)
-			color_overlay.Blend(door_color, ICON_MULTIPLY)
-			airlock_icon_cache["[ikey]"] = color_overlay
+			color_overlay = image(icon = color_file, icon_state = icon_state)
+			color_overlay.color = eff_door_color
+			airlock_icon_cache[ikey] = color_overlay
 	if(glass)
-		if (window_color && window_color != "none")
-			var/ikey = "[airlock_type]-[window_color]-windowcolor"
-			filling_overlay = airlock_icon_cache["[ikey]"]
+		if (eff_window_color && eff_window_color != "none")
+			var/ikey = "[airlock_type]-[icon_state]-[eff_window_color]-windowcolor"
+			filling_overlay = airlock_icon_cache[ikey]
 			if (!filling_overlay)
-				filling_overlay = new(glass_file)
-				filling_overlay.Blend(window_color, ICON_MULTIPLY)
-				airlock_icon_cache["[ikey]"] = filling_overlay
+				filling_overlay = image(icon = glass_file, icon_state = icon_state)
+				filling_overlay.color = eff_window_color
+				airlock_icon_cache[ikey] = filling_overlay
 		else
-			filling_overlay = glass_file
+			filling_overlay = image(icon = glass_file, icon_state = icon_state)
 	else
-		if(door_color && !(door_color == "none"))
-			var/ikey = "[airlock_type]-[door_color]-fillcolor"
-			filling_overlay = airlock_icon_cache["[ikey]"]
+		if(eff_door_color && !(eff_door_color == "none"))
+			var/ikey = "[airlock_type]-[icon_state]-[eff_door_color]-fillcolor"
+			filling_overlay = airlock_icon_cache[ikey]
 			if(!filling_overlay)
-				filling_overlay = new(color_fill_file)
-				filling_overlay.Blend(door_color, ICON_MULTIPLY)
-				airlock_icon_cache["[ikey]"] = filling_overlay
+				filling_overlay = image(icon = color_fill_file, icon_state = icon_state)
+				filling_overlay.color = eff_door_color
+				airlock_icon_cache[ikey] = filling_overlay
 		else
-			filling_overlay = fill_file
+			filling_overlay = image(icon = fill_file, icon_state = icon_state)
 	if(stripe_color && !(stripe_color == "none"))
-		var/ikey = "[airlock_type]-[stripe_color]-stripe"
-		stripe_overlay = airlock_icon_cache["[ikey]"]
+		var/ikey = "[airlock_type]-[icon_state]-[stripe_color]-stripe"
+		stripe_overlay = airlock_icon_cache[ikey]
 		if(!stripe_overlay)
-			stripe_overlay = new(stripe_file)
-			stripe_overlay.Blend(stripe_color, ICON_MULTIPLY)
-			airlock_icon_cache["[ikey]"] = stripe_overlay
+			stripe_overlay = image(icon = stripe_file, icon_state = icon_state)
+			stripe_overlay.color = stripe_color
+			airlock_icon_cache[ikey] = stripe_overlay
 		if(!glass)
-			var/ikey2 = "[airlock_type]-[stripe_color]-fillstripe"
-			stripe_filling_overlay = airlock_icon_cache["[ikey2]"]
+			var/ikey2 = "[airlock_type]-[icon_state]-[stripe_color]-fillstripe"
+			stripe_filling_overlay = airlock_icon_cache[ikey2]
 			if(!stripe_filling_overlay)
-				stripe_filling_overlay = new(stripe_fill_file)
-				stripe_filling_overlay.Blend(stripe_color, ICON_MULTIPLY)
-				airlock_icon_cache["[ikey2]"] = stripe_filling_overlay
+				stripe_filling_overlay = image(icon = stripe_fill_file, icon_state = icon_state)
+				stripe_filling_overlay.color = stripe_color
+				airlock_icon_cache[ikey2] = stripe_filling_overlay
 
 	if(arePowerSystemsOn())
 		switch(state)
@@ -754,13 +758,11 @@ About the new airlock wires panel:
 
 	switch(animation)
 		if("opening")
-			set_airlock_overlays(AIRLOCK_OPENING)
-			flick("opening", src)//[stat ? "_stat":]
-			update_icon(AIRLOCK_OPEN)
+			on_update_icon(AIRLOCK_OPENING)
+			flick("opening", src)
 		if("closing")
-			set_airlock_overlays(AIRLOCK_CLOSING)
+			on_update_icon(AIRLOCK_CLOSING)
 			flick("closing", src)
-			update_icon(AIRLOCK_CLOSED)
 		if("deny")
 			set_airlock_overlays(AIRLOCK_DENY)
 			if(density && arePowerSystemsOn())
@@ -785,10 +787,10 @@ About the new airlock wires panel:
 /obj/machinery/door/airlock/attack_ghost(mob/user)
 	tgui_interact(user)
 
-/obj/machinery/door/airlock/tgui_interact(mob/user, datum/tgui/ui)
+/obj/machinery/door/airlock/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state = GLOB.default_tgui_state)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "Airlock", "Airlock Controls")
+		ui = new(user, src, "Airlock", "Airlock Controls", state = state)
 		ui.open()
 
 /obj/machinery/door/airlock/tgui_data(mob/user)
@@ -827,32 +829,56 @@ About the new airlock wires panel:
 		if("bolts")
 			if(isWireCut(WIRE_DOOR_BOLTS))
 				to_chat(usr, "The door bolt control wire is cut - Door bolts permanently dropped.")
-			else if(activate && lock())
-				to_chat(usr, "The door bolts have been dropped.")
-			else if(!activate && unlock())
-				to_chat(usr, "The door bolts have been raised.")
+			else
+				// Click = toggle. The UI's "active" flag is the INVERSE of
+				// the server's bolt state (UI: raised = active; server:
+				// locked = engaged), so acting on the sent value could
+				// never do anything but no-op. Flip server-side.
+				var/was_locked = locked
+				if(toggle_lock())
+					to_chat(usr, was_locked ? "The door bolts have been raised." : "The door bolts have been dropped.")
+				else if(!was_locked)
+					to_chat(usr, SPAN_WARNING(arePowerSystemsOn() ? "The bolts cannot be raised right now." : "The bolts cannot be raised without power."))
+				else if(lock_cut_state == BOLTS_CUT)
+					to_chat(usr, SPAN_WARNING("The bolts have been cut - they cannot be dropped."))
+				else
+					to_chat(usr, SPAN_WARNING("The bolts cannot be dropped right now."))
 		if("electrify_temporary")
 			electrify(30 * activate, 1)
 		if("electrify_permanently")
 			electrify(-1 * activate, 1)
 		if("open")
+			// AI/door toggle: semantics is "flip the door", driven purely by
+			// current density. The old activate-based branch deadlocked:
+			// Door State's "active" flag IS density, so the button always
+			// sent the value matching the current state (never changing it),
+			// and neither branch of activate&&density / !activate&&!density
+			// could ever be the opposite of reality. welded/locked still
+			// report over this path since AI/console control flows here.
 			if(welded)
 				to_chat(usr, "The airlock has been welded shut!")
 			else if(locked)
 				to_chat(usr, "The door bolts are down!")
-			else if(activate && density)
+			else if(density)
 				open()
-			else if(!activate && !density)
+			else
 				close()
 		if("safeties")
-			set_safeties(!activate, 1)
+			// Click = toggle (see "bolts" -- the double inversion in
+			// set_safeties(!activate) made every click a no-op).
+			if(isWireCut(WIRE_SAFETY) && !safe)
+				to_chat(usr, "The safety wire is cut - Cannot enable safeties.")
+			else
+				safe = !safe
+				to_chat(usr, safe ? "Airlock safeties restored to nominal." : "Airlock safeties overridden - use caution, the door will not pause for obstructions.")
 		if("timing")
+			// Click = toggle (see "bolts" -- the old activate-based
+			// branches could never fire given the UI's sent values).
 			if(isWireCut(WIRE_SPEED))
 				to_chat(usr, "The timing wire is cut - Cannot alter timing.")
-			else if(activate && normalspeed)
-				normalspeed = 0
-			else if(!activate && !normalspeed)
-				normalspeed = 1
+			else
+				normalspeed = !normalspeed
+				to_chat(usr, normalspeed ? "Door timing restored to nominal." : "Door timing mechanism overridden.")
 		if("lights")
 			if(isWireCut(WIRE_BOLT_LIGHT))
 				to_chat(usr, "The lights wire is cut - The door lights are permanently disabled.")
@@ -1109,7 +1135,7 @@ About the new airlock wires panel:
 				to_chat(user, SPAN_NOTICE("You've removed the airlock electronics!"))
 				deconstruct(user)
 				return
-		else if(arePowerSystemsOn())
+		else if(arePowerSystemsOn() && !(stat & BROKEN)) // broken motors no longer hold it
 			to_chat(user, SPAN_NOTICE("The airlock's motors resist your efforts to force it."))
 		else if(locked)
 			to_chat(user, SPAN_NOTICE("The airlock's bolts prevent it from being forced."))
@@ -1125,6 +1151,8 @@ About the new airlock wires panel:
 	else if (istype(C, /obj/item/material/twohanded/fireaxe) && !(stat & BROKEN) && user.a_intent == I_HURT)
 		var/obj/item/material/twohanded/fireaxe/F = C
 		if (F.wielded)
+			user.setClickCooldown(CLICK_CD_ATTACK) // same swing rate as any other weapon on a door
+			user.do_attack_animation(src)
 			playsound(src, 'sounds/weapons/smash.ogg', 100, 1)
 			show_sound_effect(get_turf(src))
 			health -= F.force_wielded * 2
@@ -1138,7 +1166,7 @@ About the new airlock wires panel:
 			..()
 			return
 
-	else if(istype(C, /obj/item/material/twohanded/fireaxe) && !arePowerSystemsOn())
+	else if(istype(C, /obj/item/material/twohanded/fireaxe) && (!arePowerSystemsOn() || ((stat & BROKEN) && !locked))) // a bolted, broken door can still be hacked apart below
 		if(locked)
 			to_chat(user, SPAN_NOTICE("The airlock's bolts prevent it from being forced."))
 		else if( !welded && !operating )
@@ -1320,11 +1348,11 @@ About the new airlock wires panel:
 
 /obj/machinery/door/airlock/proc/unlock(forced=0)
 	if(!src.locked)
-		return
+		return FALSE
 
 	if (!forced)
 		if(operating || !src.arePowerSystemsOn() || isWireCut(WIRE_DOOR_BOLTS))
-			return
+			return FALSE
 
 	src.locked = 0
 	playsound(src, bolts_rising, 30, 0, -6)
@@ -1407,6 +1435,22 @@ About the new airlock wires panel:
 		if (!window_color)
 			window_color = window_material.icon_colour
 	. = ..()
+	AddElement(/datum/element/contextual_screentip_bare_hands, "Open/Close")
+	if(istext(color))
+		door_color = color
+		if(glass)
+			window_color = color
+		color = null
+	update_icon() // rebuild overlays so map-set door/stripe/window colors show on load
+
+/obj/machinery/door/airlock/LateInitialize()
+	..()
+	if(istext(color))
+		door_color = color
+		if(glass)
+			window_color = color
+		color = null
+	update_icon()
 
 /obj/machinery/door/airlock/Destroy()
 	if(brace)

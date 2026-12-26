@@ -69,6 +69,10 @@
 	LAZYCLEARLIST(blink_causers)
 	for(var/organ in organs)
 		qdel(organ)
+	QDEL_NULL(vessel)
+	QDEL_NULL(sanity)
+	for(var/image/hud_image in hud_list)
+		hud_image.loc = null
 	return ..()
 
 /mob/living/carbon/human/get_ingested_reagents()
@@ -117,24 +121,19 @@
 		. += "Chemical Storage: [mind.changeling.chem_charges]"
 		. += "Genetic Damage Time: [mind.changeling.genetic_damage]"
 
-/mob/living/carbon/human/proc/implant_loyalty(mob/living/carbon/human/M, override = FALSE) // Won't override by default.
-	if(!config.use_loyalty_implants && !override) return // Nuh-uh.
+/mob/living/carbon/human/proc/implant_loyalty(mob/living/carbon/human/victim, override = FALSE) // Won't override by default.
+	if(!config.use_loyalty_implants && !override)
+		return // Nuh-uh.
 
-	var/obj/item/implant/loyalty/L = new/obj/item/implant/loyalty(M)
-	L.imp_in = M
-	L.implanted = 1
-	var/obj/item/organ/external/affected = M.organs_by_name[BP_HEAD]
-	affected.implants += L
-	L.part = affected
-	L.implanted(src)
+	var/obj/item/implant/loyalty/loyalty_implant = new /obj/item/implant/loyalty(victim)
+	loyalty_implant.implant_in_mob(victim, src, BP_HEAD)
 
-/mob/living/carbon/human/proc/is_loyalty_implanted(mob/living/carbon/human/M)
-	for(var/L in M.contents)
-		if(istype(L, /obj/item/implant/loyalty))
-			for(var/obj/item/organ/external/O in M.organs)
-				if(L in O.implants)
-					return 1
-	return 0
+/mob/living/carbon/human/proc/is_loyalty_implanted(mob/living/carbon/human/victim)
+	for(var/obj/item/implant/loyalty/loyalty_implant in victim.contents)
+		// the implant has to sit in a limb the victim still has~
+		if(loyalty_implant.part && victim.get_organ(loyalty_implant.part.organ_tag) == loyalty_implant.part)
+			return TRUE
+	return FALSE
 
 /mob/living/carbon/human/restrained()
 	if (handcuffed)
@@ -700,6 +699,34 @@
 		if(bloody_vomit)
 			vessel.trans_to_obj(splat, blood_count)
 		splat.update_icon()
+
+/mob/living/carbon/human/proc/defecate(power = 1)
+	if(isSynthetic() || stat == DEAD)
+		return FALSE
+	if(world.time < last_defecation + (20 SECONDS))
+		return FALSE
+	last_defecation = world.time
+	Stun(2)
+	adjust_hydration(-(2 * power))
+	adjust_nutrition(-1 * power)
+	if(w_uniform)
+		w_uniform.blood_DNA = list("SOIL" = "O")
+		w_uniform.blood_color = "#5a3d1e"
+		update_inv_w_uniform()
+	var/turf/T = get_turf(src)
+	visible_message(
+		SPAN_DANGER("\The [src] doubles over as diarrhea runs down their legs!"),
+		SPAN_WARNING("You lose control of your bowels!"),
+		SPAN_WARNING("You hear a wet, unpleasant sound.")
+		)
+	playsound(loc, 'sounds/effects/splat.ogg', 30, 1)
+	if(istype(T, /turf/simulated))
+		new /obj/effect/decal/cleanable/feces(T)
+		if(prob(35))
+			var/turf/extra = get_step(T, pick(GLOB.alldirs))
+			if(istype(extra, /turf/simulated))
+				new /obj/effect/decal/cleanable/feces(extra)
+	return TRUE
 
 /mob/living/carbon/human/proc/vomit(timevomit = 1, level = 3, delay = 0, deliberate = FALSE)
 
@@ -1641,27 +1668,33 @@
 			var/feels = 1 + round(org.pain/100, 0.1)
 			var/brutedamage = org.brute_dam * feels
 			var/burndamage = org.burn_dam * feels
+			// the bands are a share of what the limb can take, so a hand close to breaking reads worse than a chest with the same damage
+			var/limb_health = max(org.max_damage, 1)
 
-			switch(brutedamage)
-				if(1 to 20)
-					status += "slightly sore"
-				if(20 to 40)
-					status += "very sore"
-				if(40 to INFINITY)
-					status += "throbbing with agony"
+			if(brutedamage >= 1) // under one point stays OK like before~
+				switch(brutedamage / limb_health)
+					if(0 to 0.35)
+						status += "slightly sore"
+					if(0.35 to 0.65)
+						status += "very sore"
+					if(0.65 to INFINITY)
+						status += "throbbing with agony"
 
-			switch(burndamage)
-				if(1 to 10)
-					status += "tingling"
-				if(10 to 40)
-					status += "stinging"
-				if(40 to INFINITY)
-					status += "burning fiercely"
+			if(burndamage >= 1)
+				switch(burndamage / limb_health)
+					if(0 to 0.35)
+						status += "tingling"
+					if(0.35 to 0.65)
+						status += "stinging"
+					if(0.65 to INFINITY)
+						status += "burning fiercely"
 
 			if(org.is_stump())
 				status += "MISSING"
 			if(org.status & ORGAN_MUTATED)
 				status += "misshapen"
+			if(org.status & ORGAN_BLEEDING)
+				status += "<b>bleeding</b>"
 			if(org.dislocated == 2)
 				status += "dislocated"
 			if(org.status & ORGAN_BROKEN)
@@ -1712,6 +1745,15 @@
 	var/blood_result = get_blood_circulation()
 	return "[Floor((120+rand(-5,5))*(blood_result/100))]/[Floor((80+rand(-5,5))*(blood_result/100))]"
 
+/mob/living/carbon/human/proc/get_blood_pressure_status()
+	if(status_flags & FAKEDEATH)
+		return "NORMAL"
+	if(get_blood_circulation() < 83)
+		return "HYPOTENSIVE"
+	if(get_blood_volume() > 117)
+		return "HYPERTENSIVE"
+	return "NORMAL"
+
 //Point at which you dun breathe no more. Separate from asystole crit, which is heart-related.
 /mob/living/carbon/human/nervous_system_failure()
 	return getBrainLoss() >= maxHealth * 0.75
@@ -1723,6 +1765,8 @@
 	if(shock_stage > 10)
 		. += 15
 	if(shock_stage > 30)
+		. += 15
+	if(weakened) // swinging from the floor; blindness and blur and confusion are already counted by the living proc~
 		. += 15
 
 /mob/living/carbon/human/ranged_accuracy_mods()
@@ -1843,9 +1887,15 @@
 
 /mob/living/carbon/human/get_exp_list(minutes)
 	. = ..()
+	if(!mind)
+		return
 
 	var/list/valid_jobs = SSjobs.job_lists_by_map_name[GLOB.using_map.full_name]
+	if(!valid_jobs)
+		return
 	valid_jobs = valid_jobs["jobs"]
+	if(!islist(valid_jobs))
+		return
 
 	if(mind.role_alt_title && istype(mind.assigned_job, /datum/job/goirep)) //We track alt titles for goi rep as they are different reps/jobs and not just renames
 		.[mind.role_alt_title] = minutes
@@ -1860,6 +1910,16 @@
 		return
 	for (var/count = 1 to rand(1, 2))
 		to_chat(src, SPAN_NOTICE("... [pick(GLOB.dream_tokens)] ..."))
+
+/mob/living/carbon/human/proc/try_dream()
+	set waitfor = FALSE
+	if (!sleeping || stat != UNCONSCIOUS)
+		return
+	if(prob(70))
+		return
+	var/datum/dream/dream = GLOB.dream_controller.get_random_dream()
+	if(dream)
+		dream.BeginDreaming(src)
 
 GLOBAL_LIST_INIT(dream_tokens, list(
 	"an ID card","a strange smiling white mask","the devil","a researcher","a grim fate","a bizzare object","a man set ablaze","a gunfight","the gods","the spirits","a doctor with an red stoned amulet","the foundation", "a happy family", "a P90 closed bolt automatic rifle", "a Dying Friend", "Germany", "Cheese", "a Camera", "many red eyes in the dark", "hell", "a holiday", "a mother", "a bottle", "a forsaken child", "the seven offspring", "a cultist", "a man without a face", "The Middle East", "Texas", "a lonesome road", "Paris", "Dresden", "the catacombs", "Tokyo city",
@@ -1957,6 +2017,7 @@ GLOBAL_LIST_INIT(dream_tokens, list(
 						E.dislocated = -1
 						E.arterial_bleed_severity = 0
 						E.limb_flags = 0
+					pain_cache = null
 					skillset.on_levels_change()
 					playsound(src, 'sounds/effects/screech2.ogg', 150, FALSE, 32)
 					to_chat(src, SPAN_USERDANGER(pick("POWER! UNLIMITED POWER!!!", "I AM UNSTOPPABLE!", "HAHAHAHAHA!!!", "FEAR ME MORTALS!")))

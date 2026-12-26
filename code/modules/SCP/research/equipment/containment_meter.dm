@@ -11,6 +11,12 @@
 	var/show_detailed = FALSE
 
 /obj/item/device/scp_containment_meter/attack_self(mob/user)
+	// The meter's readings are unreliable inside a 173 chamber - it refuses to
+	// display while being used there.
+	var/area/current_area = get_area(user)
+	if(istype(current_area, /area/site53/ulcz/scp173))
+		visible_message(SPAN_WARNING("\The [src]'s display fills with static - the readings are wrong here."))
+		return
 	tgui_interact(user)
 
 /obj/item/device/scp_containment_meter/tgui_interact(mob/user, datum/tgui/ui)
@@ -85,7 +91,7 @@
 				switch(new_status)
 					if(SCP_BREACHED)
 						to_chat(user, SPAN_DANGER("<b>ALERT:</b> SCP-[desg] has breached containment!"))
-						playsound(loc, 'sounds/machines/alarm.ogg', 30, 1)
+						playsound(loc, 'sounds/machines/Alarm.ogg', 30, 1)
 					if(SCP_CONTAINED)
 						to_chat(user, SPAN_NOTICE("<b>UPDATE:</b> SCP-[desg] has been recontained."))
 						playsound(loc, 'sounds/machines/ping.ogg', 30, 1)
@@ -98,3 +104,8 @@
 /obj/item/device/scp_containment_meter/dropped(mob/user)
 	. = ..()
 	STOP_PROCESSING(SSobj, src)
+
+/obj/item/device/scp_containment_meter/advanced
+	name = "advanced containment status meter"
+	desc = "An upgraded containment monitor with detailed research-tier, containment-rating and breach-history overlays."
+	show_detailed = TRUE

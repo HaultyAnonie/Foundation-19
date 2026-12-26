@@ -12,7 +12,11 @@
 
 SUBSYSTEM_DEF(tgui)
 	name = "TGUI"
-	wait = 9
+	// 2.0s background refresh cadence (was 0.9s). Click feedback is
+	// unaffected -- acts push updates immediately; this only slows the
+	// passive auto-rebuild of open UIs, halving background churn with
+	// no perceivable difference (TG-standard cadence).
+	wait = 20
 	flags = SS_NO_INIT|SS_NEEDS_SHUTDOWN
 	priority = SS_PRIORITY_TGUI
 	runlevels = RUNLEVEL_LOBBY | RUNLEVELS_DEFAULT
@@ -81,10 +85,27 @@ SUBSYSTEM_DEF(tgui)
  * required user mob
  * return datum/tgui
  */
-/datum/controller/subsystem/tgui/proc/request_pooled_window(mob/user)
+/datum/controller/subsystem/tgui/proc/request_pooled_window(mob/user, interface = null)
 	if(!user.client)
 		return null
 	var/list/windows = user.client.tgui_windows
+	if(!islist(windows))
+		// Client datum was freshly created mid-login and its window list
+		// hasn't initialized yet ("bad index" runtimes at first lobby UI).
+		windows = list()
+		user.client.tgui_windows = windows
+	if(interface)
+		for(var/id in windows)
+			var/datum/tgui_window/suspended_window = windows[id]
+			if(suspended_window?.interface != interface)
+				continue
+			if(suspended_window.locked)
+				continue
+			if(suspended_window.status == TGUI_WINDOW_READY)
+				return suspended_window
+			if(suspended_window.status == TGUI_WINDOW_CLOSED)
+				suspended_window.status = TGUI_WINDOW_LOADING
+				return suspended_window
 	var/window_id
 	var/datum/tgui_window/window
 	var/window_found = FALSE
@@ -94,14 +115,16 @@ SUBSYSTEM_DEF(tgui)
 		window = windows[window_id]
 		// As we are looping, create missing window datums
 		if(!window)
-			window = new(user.client, window_id, pooled = TRUE)
+			window = new /datum/tgui_window(user.client, window_id, TRUE, interface)
 		// Skip windows with acquired locks
 		if(window.locked)
 			continue
 		if(window.status == TGUI_WINDOW_READY)
+			window.interface = interface
 			return window
 		if(window.status == TGUI_WINDOW_CLOSED)
 			window.status = TGUI_WINDOW_LOADING
+			window.interface = interface
 			window_found = TRUE
 			break
 	if(!window_found)
@@ -124,6 +147,11 @@ SUBSYSTEM_DEF(tgui)
 		for(var/i in 1 to TGUI_WINDOW_HARD_LIMIT)
 			var/window_id = TGUI_WINDOW_ID(i)
 			user << browse(null, "window=[window_id]")
+		// Also tear down the stat panel and chat panel windows -- clients that
+		// reconnected through a round restart still hold the previous round's
+		// live pages in these controls, whose JS races the new round.
+		user << browse(null, "window=statbrowser")
+		user << browse(null, "window=browseroutput")
 
 /**
  * public
@@ -136,7 +164,8 @@ SUBSYSTEM_DEF(tgui)
 /datum/controller/subsystem/tgui/proc/force_close_window(mob/user, window_id)
 	log_tgui(user, context = "SStgui/force_close_window")
 	// Close all tgui datums based on window_id.
-	for(var/datum/tgui/ui in user.tgui_open_uis)
+	// iterate a copy: ui.close() removes itself from the list (SStgui.on_close)
+	for(var/datum/tgui/ui in user.tgui_open_uis.Copy())
 		if(ui.window && ui.window.id == window_id)
 			ui.close(can_be_suspended = FALSE)
 	// Unset machine just to be sure.
@@ -292,7 +321,10 @@ SUBSYSTEM_DEF(tgui)
 	var/count = 0
 	if(length(user?.tgui_open_uis) == 0)
 		return count
-	for(var/datum/tgui/ui in user.tgui_open_uis)
+	// iterate a copy: ui.close() removes itself from the list (SStgui.on_close),
+	// and removing during a DM for-in skips the next entry -- half the UIs
+	// leaked on every logout
+	for(var/datum/tgui/ui in user.tgui_open_uis.Copy())
 		if(isnull(src_object) || ui.src_object == src_object)
 			ui.close()
 			count++
@@ -306,6 +338,8 @@ SUBSYSTEM_DEF(tgui)
  * required ui datum/tgui The UI to be added.
  */
 /datum/controller/subsystem/tgui/proc/on_open(datum/tgui/ui)
+	if(!ui.user)
+		return
 	var/key = ref(ui.src_object)
 	if(isnull(open_uis_by_src[key]) || !istype(open_uis_by_src[key], /list))
 		open_uis_by_src[key] = list()
@@ -325,17 +359,16 @@ SUBSYSTEM_DEF(tgui)
  */
 /datum/controller/subsystem/tgui/proc/on_close(datum/tgui/ui)
 	var/key = ref(ui.src_object)
-	if(isnull(open_uis_by_src[key]) || !istype(open_uis_by_src[key], /list))
-		return FALSE
 	// Remove it from the list of processing UIs.
 	open_uis.Remove(ui)
 	// If the user exists, remove it from them too.
 	if(ui.user)
 		ui.user.tgui_open_uis.Remove(ui)
 	var/list/uis = open_uis_by_src[key]
-	uis.Remove(ui)
-	if(length(uis) == 0)
-		open_uis_by_src.Remove(key)
+	if(islist(uis))
+		uis.Remove(ui)
+		if(length(uis) == 0)
+			open_uis_by_src.Remove(key)
 	return TRUE
 
 /**

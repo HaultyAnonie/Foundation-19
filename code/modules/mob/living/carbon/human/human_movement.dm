@@ -25,8 +25,12 @@
 	var/health_deficiency = (maxHealth - health)
 	if(health_deficiency >= 40) tally += (health_deficiency / 25)
 
-	if(can_feel_pain())
-		if(get_shock() >= 10) tally += (get_shock() / 10) //pain shouldn't slow you down if you can't even feel it
+	if(can_feel_pain()) //pain shouldn't slow you down if you can't even feel it
+		// Pain past a scratch slows you, building to about +11 just before it knocks you out at 150. Between the old
+		// shock / 10 and the gentler (shock - 20) / 20: a taser hit or a slug in the chest is about +2 to +2.5 on a walk of 4
+		var/shock = get_shock()
+		if(shock > 15)
+			tally += (shock - 15) / 12
 
 	if(istype(buckled, /obj/structure/bed/chair/wheelchair))
 		for(var/organ_name in list(BP_L_HAND, BP_R_HAND, BP_L_ARM, BP_R_ARM))
@@ -60,8 +64,13 @@
 			var/obj/item/organ/external/E = get_organ(organ_name)
 			tally += E ? E.movement_delay(4) : 4
 
-	if(shock_stage >= 10 || get_stamina() <= 0)
+	if(get_stamina() <= 0)
 		tally += 3
+	// Pain that has lasted wears you down: shock stage builds one step every 2 seconds, so this starts after about 40 seconds of real pain
+	if(shock_stage >= 20)
+		tally += 2
+	if(shock_stage >= 50)
+		tally += 1.5
 
 	if(is_asystole()) tally += 10  //heart attacks are kinda distracting
 

@@ -17,6 +17,8 @@
 	var/lum_r = 0
 	var/lum_g = 0
 	var/lum_b = 0
+	/// Signature of the last appearance we built; skip re-applying identical state.
+	var/tmp/last_overlay_sig
 
 	var/needs_update = FALSE
 
@@ -66,10 +68,16 @@
 
 	// See LIGHTING_CORNER_DIAGONAL in lighting_corner.dm for why these values are what they are.
 	// No I seriously cannot think of a more efficient method, fuck off Comic.
-	var/datum/lighting_corner/cr = T.corners[3] || dummy_lighting_corner
-	var/datum/lighting_corner/cg = T.corners[2] || dummy_lighting_corner
-	var/datum/lighting_corner/cb = T.corners[4] || dummy_lighting_corner
-	var/datum/lighting_corner/ca = T.corners[1] || dummy_lighting_corner
+	var/datum/lighting_corner/cr = dummy_lighting_corner
+	var/datum/lighting_corner/cg = dummy_lighting_corner
+	var/datum/lighting_corner/cb = dummy_lighting_corner
+	var/datum/lighting_corner/ca = dummy_lighting_corner
+	var/list/turf_corners = T.corners
+	if(islist(turf_corners) && length(turf_corners) >= 4)
+		cr = turf_corners[3] || dummy_lighting_corner
+		cg = turf_corners[2] || dummy_lighting_corner
+		cb = turf_corners[4] || dummy_lighting_corner
+		ca = turf_corners[1] || dummy_lighting_corner
 
 	var/max = max(cr.cache_mx, cg.cache_mx, cb.cache_mx, ca.cache_mx)
 
@@ -96,6 +104,13 @@
 	// This number is mostly arbitrary.
 	var/set_luminosity = max > 1e-6
 	#endif
+
+	// Skip reassigning appearance if the corner-derived values are unchanged
+	// (overlays can be queued by several corners; only rebuild if the result differs).
+	var/sig = "[set_luminosity]|[rr]|[rg]|[rb]|[gr]|[gg]|[gb]|[br]|[bg]|[bb]|[ar]|[ag]|[ab]"
+	if(sig == last_overlay_sig)
+		return
+	last_overlay_sig = sig
 
 	if((rr & gr & br & ar) && (rg + gg + bg + ag + rb + gb + bb + ab == 8))
 	//anything that passes the first case is very likely to pass the second, and addition is a little faster in this case

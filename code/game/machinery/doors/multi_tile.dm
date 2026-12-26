@@ -43,9 +43,7 @@
 		if( istype(T, /turf/simulated/wall))
 			success = 1
 			if(propagate)
-				var/turf/simulated/wall/W = T
-				W.update_connections()
-				W.update_icon()
+				QUEUE_SMOOTH(T)
 
 		else if( istype(T, /turf/simulated/shuttle/wall))
 			success = 1
@@ -81,6 +79,12 @@
 	if(isnull(filled_airlock))
 		crash_with("Someone bumped into an airlock filler with no parent airlock specified!")
 	return filled_airlock.Bumped(A)
+
+/// A shot that hits this half of a multi-tile door hits the door itself, whichever way the door faces.
+/obj/airlock_filler_object/bullet_act(obj/item/projectile/P, def_zone)
+	if(QDELETED(filled_airlock))
+		return ..()
+	return filled_airlock.bullet_act(P, def_zone)
 
 /obj/airlock_filler_object/Destroy()
 	filled_airlock = null

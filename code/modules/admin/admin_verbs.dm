@@ -15,6 +15,23 @@ var/list/admin_verbs_default = list(
 //	/client/proc/deadchat				//toggles deadchat on/off,
 	)
 var/list/admin_verbs_admin = list(
+	/client/proc/set_intensity_tier,
+	/client/proc/set_storyteller_policy,
+	/client/proc/force_storyteller_event,
+	/client/proc/force_foundation_event,
+	/client/proc/event_controller,
+	/client/proc/spawn_artifact,
+	/client/proc/artifact_controller,
+	/client/proc/goi_adjust_relations,
+	/client/proc/goi_force_interference,
+	/client/proc/goi_force_incursion,
+	/client/proc/goi_grant_favour,
+	/client/proc/goi_assign_objective,
+	/client/proc/goi_complete_objective,
+	/client/proc/goi_reset_operations,
+	/client/proc/goi_force_asset,
+	/client/proc/spawn_pocket_dimension,
+	/client/proc/admin_minimap,
 	/client/proc/invisimin,				//allows our mob to go invisible/visible,
 //	/datum/admins/proc/show_traitor_panel,	//interface which shows a mob's mind, -Removed due to rare practical use. Moved to debug verbs ~Errorage,
 	/datum/admins/proc/show_game_mode,  //Configuration window for the current game mode.,
@@ -23,6 +40,10 @@ var/list/admin_verbs_admin = list(
 	/datum/admins/proc/toggleenter,		//toggles whether people can join the current game,
 	/datum/admins/proc/toggleguests,	//toggles whether guests can join the current game,
 	/datum/admins/proc/announce,		//priority announce something to all clients.,
+	/client/proc/cmd_admin_screen_text,	//show a cinematic typewriter screen text to a player,
+	/client/proc/cmd_admin_induce_hallucination,	//force a specific hallucination on a player,
+	/client/proc/cmd_admin_teach_martial_art,	//teach a martial art to a player,
+	/client/proc/station_traits_panel,	//view/revert the round's station traits,
 	/client/proc/colorooc,				//allows us to set a custom colour for everythign we say in ooc,
 	/client/proc/admin_ghost,			//allows us to ghost/reenter body at will,
 	/client/proc/toggle_view_range,		//changes how far we can see,
@@ -56,6 +77,7 @@ var/list/admin_verbs_admin = list(
 	/client/proc/check_antagonists,
 	/client/proc/admin_memo,			//admin memo system. show/delete/write. +SERVER needed to delete admin memos of others,
 	/client/proc/mentor_memo,			//Ditto but for mentors,
+	/client/proc/mentor_panel,			//mentor roster and help panel,
 	/client/proc/dsay,					//talk in deadchat using our ckey
 //	/client/proc/toggle_hear_deadcast,	//toggles whether we hear deadchat,
 	/client/proc/investigate_show,		//various admintools for investigation. Such as a singulo grief-log,
@@ -101,7 +123,15 @@ var/list/admin_verbs_admin = list(
 	/datum/admins/proc/sendFax,
 	/client/proc/open_offsite_panel,
 	/client/proc/check_fax_history,
-	/client/proc/cmd_admin_notarget
+	/client/proc/cmd_admin_notarget,
+	/client/proc/add_db_note,
+	/client/proc/view_db_notes,
+	/client/proc/add_watchlist,
+	/client/proc/view_watchlist,
+	/client/proc/set_weather_verb,
+	/client/proc/weather_status_verb,
+	/client/proc/visual_artifact_scan,
+	/client/proc/toggle_vision_cone
 )
 var/list/admin_verbs_ban = list(
 	/client/proc/unban_panel,
@@ -109,7 +139,11 @@ var/list/admin_verbs_ban = list(
 	/client/proc/ban_panel,
 	/client/proc/BCCM_toggle,
 	/client/proc/BCCM_WhitelistPanel,
-	/client/proc/cmd_admin_cryo
+	/client/proc/scp_blacklist_panel,
+	/client/proc/cmd_admin_cryo,
+	/client/proc/add_stickyban_verb,
+	/client/proc/view_stickybans_verb,
+	/client/proc/remove_stickyban_verb
 	)
 var/list/admin_verbs_sounds = list(
 	/client/proc/play_local_sound,
@@ -161,7 +195,8 @@ var/list/admin_verbs_server = list(
 	/client/proc/panicbunker,
 	/client/proc/panicbunker_ckey_bypass,
 	/datum/admins/proc/shutdown_server,
-	/client/proc/BCCM_ASNPanel
+	/client/proc/BCCM_ASNPanel,
+	/client/proc/cmd_admin_import_legacy_bans
 	)
 var/list/admin_verbs_debug = list(
 	/datum/admins/proc/jump_to_fluid_source,
@@ -200,6 +235,7 @@ var/list/admin_verbs_debug = list(
 	/turf/proc/view_chunk,
 	/turf/proc/update_chunk,
 	/datum/admins/proc/capture_map,
+	/datum/admins/proc/export_holomaps,
 	/datum/admins/proc/view_runtimes,
 	/client/proc/cmd_analyse_health_context,
 	/client/proc/cmd_analyse_health_panel,
@@ -318,9 +354,8 @@ var/list/admin_verbs_mod = list(
 )
 var/list/admin_verbs_mentors = list(
 	/client/proc/cmd_mentor_say,
-	/client/proc/mentorpm_mob,
-	/client/proc/mentorpm_panel,
 	/client/proc/mentor_memo,
+	/client/proc/mentor_panel,
 	/client/proc/deadmin_self
 )
 
@@ -703,7 +738,7 @@ var/list/admin_verbs_mentors = list(
 	if(!S) return
 
 	var/datum/nano_module/law_manager/L = new(S)
-	L.ui_interact(usr, state = GLOB.admin_state)
+	L.tgui_interact(usr, state = GLOB.admin_tgui_state)
 	log_and_message_staff("has opened [S]'s law manager.")
 	SSstatistics.add_field_details("admin_verb","MSL") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
@@ -718,7 +753,7 @@ var/list/admin_verbs_mentors = list(
 	if(!H) return
 
 	log_and_message_staff("is altering the appearance of [H].")
-	H.change_appearance(APPEARANCE_ALL, FALSE, usr, state = GLOB.admin_state)
+	H.change_appearance(APPEARANCE_ALL, FALSE, usr, state = GLOB.admin_tgui_state)
 	SSstatistics.add_field_details("admin_verb","CHAA") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
 /client/proc/change_human_appearance_self()
@@ -975,18 +1010,4 @@ var/list/admin_verbs_mentors = list(
 		to_chat(usr, SPAN_DANGER("This can only be used on instances of type /mob/living/carbon/human or /mob/observer/ghost"))
 		return
 
-	var/decl/hierarchy/outfit/outfit = input("Select outfit.", "Select equipment.") as null|anything in outfits()
-	if(!outfit)
-		return
-
-	if(QDELETED(M) || isnull(M))
-		to_chat(usr, SPAN_DANGER("The target mob has been deleted while you were choosing the outfit!"))
-		return
-
-	if(isghost(M))
-		if(!M.client)
-			M = new /mob/living/carbon/human(get_turf(M))
-		else
-			M = M.client.SpawnPrefsCharacter(get_turf(M))
-
-	dressup_human(M, outfit, TRUE)
+	dressup_menu_open(usr.client, M)

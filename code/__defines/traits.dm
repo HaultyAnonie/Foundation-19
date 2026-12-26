@@ -126,10 +126,15 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 //mob traits
 /// Prevents the user from harming others. If you introduce some way to damage others (even indirectly), think about checking this.
 #define TRAIT_PACIFISM "pacifism"
+#define TRAIT_HEARING_SENSITIVE "hearing_sensitive"
+#define TRAIT_AREA_SENSITIVE "area_sensitive"
+#define TRAIT_GENERIC "generic_trait_source"
 /// The mob is clumsy and liable to mess things up in serious situations.
 #define TRAIT_CLUMSY "clumsy"
 /// The mob can't talk
 #define TRAIT_MUTE "mute"
+#define TRAIT_DESENSITIZED "desensitized"
+#define TRAIT_INSANE "insane"
 /// The mob can use complicated tools
 #define TRAIT_ADVANCED_TOOL_USER "advanced_tool_user"
 /// The mob can't use complicated tools, even if they have TRAIT_ADVANCED_TOOL_USER
@@ -148,6 +153,12 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_UI_BLOCKED "uiblocked"
 /// Prevents the user from using guns
 #define TRAIT_FATFINGERS "fatfingers"
+/// Items equipped onto the mob play no pickup or equip sounds. Held while a character is dressed at spawn.
+#define TRAIT_SILENT_EQUIP "silent_equip"
+/// The mob's bones break easily - incoming brute damage multiplied.
+#define TRAIT_BRITTLE_BONES "brittle_bones"
+/// Surgical telekill mesh installed over the brain; grants full memetic and cognitohazard shielding.
+#define TRAIT_MEMETIC_SHIELDING "memetic_shielding"
 
 /**
  * Trait sources
@@ -178,5 +189,9 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define MISSING_ORGAN_TRAIT "missing_organ"
 /// Gained by having enough damage
 #define DAMAGED_TRAIT "damaged"
+/// Gained while being dressed in an outfit
+#define OUTFIT_TRAIT "outfit"
+/// Gained while being given job equipment and loadout
+#define JOB_EQUIP_TRAIT "job_equip"
 /// Gained by having a certain equipment_tint_total
 #define EQUIPMENT_TINT_TOTAL_TRAIT "equipment_tint_total"

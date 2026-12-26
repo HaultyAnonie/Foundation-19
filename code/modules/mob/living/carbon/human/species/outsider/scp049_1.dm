@@ -15,6 +15,7 @@
 	stun_mod = 0.05
 	weaken_mod = 0.05
 	paralysis_mod = 0.2
+	headshot_brain_mult = 1 // only brain death kills them, so a head hit lands on the brain in full: four or five rifle or pistol rounds
 	show_ssd = null
 	show_coma = null
 	warning_low_pressure = 0
@@ -87,6 +88,7 @@
 	for(var/obj/item/organ/I in H.internal_organs)
 		if (I.damage > 0)
 			I.damage = max(I.damage - heal_rate, 0)
+			H.pain_cache = null
 
 	H.vessel.add_reagent(/datum/reagent/blood, min(heal_rate * 10, blood_volume - H.vessel.total_volume))
 
@@ -97,11 +99,22 @@
 		H.adjustToxLoss(-heal_rate)
 		return TRUE
 
+	// Fractures mend over time once the limb has regenerated past the
+	// re-break threshold -- the cure itself (100 brute on completion) and
+	// combat leave 049-1s with broken bones that previously never healed,
+	// permanently crippling them. mend_fracture() handles the robotic and
+	// still-too-damaged cases internally, so this is just a probe per limb.
+	for(var/obj/item/organ/external/E in H.organs)
+		if((E.status & ORGAN_BROKEN) && E.mend_fracture())
+			to_chat(H, SPAN_NOTICE("You feel the shattered bones in your [E.name] knit together."))
+
 	H.handle_regular_hud_updates()
 	process_pestilence_hud(H)
 
 /datum/species/scp049_1/handle_npc(mob/living/carbon/human/H)
 	H.resting = FALSE
+	if(H.ai_controller)
+		return
 
 	if (prob(5))
 		H.custom_emote("wails!")

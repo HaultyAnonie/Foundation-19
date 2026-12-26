@@ -1,8 +1,17 @@
-#define STATE_096_IDLE		(1<<0)
-#define STATE_096_SCREAMING	(1<<1)
-#define STATE_096_CHASING	(1<<2)
-#define STATE_096_SLAUGHTER	(1<<3)
-#define STATE_096_STAGGERED	(1<<4)
+
+
+#define STATE_096_IDLE			(1<<0)
+#define STATE_096_SCREAMING		(1<<1)
+#define STATE_096_CHASING		(1<<2)
+#define STATE_096_SLAUGHTER		(1<<3)
+#define STATE_096_STAGGERED		(1<<4)
+
+/// How long the scream phase lasts
+#define SCP096_SCREAM_TIME		(15 SECONDS)
+/// Grace period after calming down before anyone can re-trigger
+#define SCP096_DOCILE_GRACE		(10 SECONDS)
+/// Range at which faces can be seen (cameras use it too)
+#define SCP096_FACE_RANGE		7
 
 /mob/living/scp096
 	name = "????"
@@ -17,6 +26,8 @@
 	available_maneuvers = list(/decl/maneuver/leap)
 
 	//Config
+
+	ai_controller_type = /datum/ai_controller/scp096
 
 	///View probability when idle
 	var/idle_view_prob = 20
@@ -55,6 +66,28 @@
 	///How long 096 is staggered for
 	var/stagger_counter
 	var/seedarkness  =  1
+	///When the docile grace period ends (no re-triggers until then)
+	var/docile_grace_until = 0
+	///Lifetime kill counter
+	var/kills_count = 0
+	///Lifetime rage activation counter
+	var/rage_activations = 0
+	///A containment bag is over the face; suppresses triggers until removed.
+	var/bagged = FALSE
+	///Victims hunted down while enraged
+	var/victims_hunted = 0
+	///Times 096 has broken into pursuit
+	var/containment_escapes = 0
+	///Currently covering its face
+	var/cowering = FALSE
+	///Cower cooldown tracker
+	var/cower_cooldown_track = 0
+	///Sob cooldown tracker
+	var/sob_cooldown_track = 0
+	///Temporarily concealed from viewers by SCP-247's illusion
+	var/illusion_concealed_until = 0
+	var/next_ai_path = 0
+	var/next_no_path_log = 0
 
 /mob/living/scp096/verb/toggle_darkness()
 	set name = "Toggle Darkness"
@@ -66,12 +99,80 @@
 /mob/living/scp096/verb/stop_screaming()
 	set name = "Stop scream"
 	set category = "IC"
+	return_to_docile(TRUE)
 
-	target = null
-	LAZYCLEARLIST(targets)
-	current_state = STATE_096_IDLE
-	icon_state = "scp"
-	update_icon()
+/mob/living/scp096/verb/cower()
+	set name = "Cower"
+	set category = "IC"
+	if(current_state != STATE_096_IDLE)
+		to_chat(src, SPAN_WARNING("You cannot cover your face while enraged."))
+		return
+	if(world.time < cower_cooldown_track)
+		to_chat(src, SPAN_WARNING("You need a moment before cowering again."))
+		return
+	cower_cooldown_track = world.time + 30 SECONDS
+	cowering = TRUE
+	visible_message(SPAN_NOTICE("[src] folds in on itself, hiding its face and weeping."))
+	to_chat(src, SPAN_NOTICE("You cover your face and weep."))
+	playsound(src, 'sounds/scp/096/096-idle.ogg', 80, ignore_walls = TRUE)
+	addtimer(CALLBACK(src, PROC_REF(end_cower)), 10 SECONDS)
+
+/mob/living/scp096/proc/end_cower()
+	cowering = FALSE
+
+/mob/living/scp096/verb/sob()
+	set name = "Sob"
+	set category = "IC"
+	if(world.time < sob_cooldown_track)
+		return
+	sob_cooldown_track = world.time + 15 SECONDS
+	audible_message(pick("[src] sobs.", "[src] wails softly.", "[src] lets out a broken whimper."))
+	playsound(src, 'sounds/scp/096/096-idle.ogg', 60, ignore_walls = TRUE)
+
+/mob/living/scp096/verb/sense_viewers()
+	set name = "Sense viewers"
+	set category = "IC"
+	var/count = 0
+	for(var/mob/living/carbon/human/H in viewers(world.view, src))
+		if(H == src)
+			continue
+		if(can_viewer_see_face(H))
+			count++
+	var/hunt_text = length(targets) ? "You are hunting [length(targets)] target(s)." : "You are not hunting."
+	to_chat(src, SPAN_NOTICE("You sense [count] set(s) of eyes upon you. [hunt_text]"))
+
+/mob/living/scp096/verb/status_report()
+	set name = "Recall status"
+	set category = "IC"
+	to_chat(src, SPAN_NOTICE("State: [state_name()] | Targets: [length(targets)] | Kills: [kills_count] | Victim hunts: [victims_hunted] | Rage activations: [rage_activations] | Containment escapes: [containment_escapes]"))
+
+/mob/living/scp096/proc/state_name()
+	switch(current_state)
+		if(STATE_096_IDLE)
+			return "Docile"
+		if(STATE_096_SCREAMING)
+			return "Screaming"
+		if(STATE_096_STAGGERED)
+			return "Staggered"
+		if(STATE_096_SLAUGHTER)
+			return "Slaughter"
+		if(STATE_096_CHASING)
+			return "Enraged"
+	return "Unknown"
+
+/mob/living/scp096/proc/can_viewer_see_face(mob/living/carbon/human/viewer)
+	if(!ishuman(viewer))
+		return FALSE
+	if(bagged || cowering)
+		return FALSE
+	if(world.time < illusion_concealed_until)
+		return FALSE
+	if(viewer in GLOB.scramble_hud_users)
+		return FALSE
+	if(!viewer.can_see(src, TRUE))
+		return FALSE
+	return (get_dir(viewer, src) & viewer.dir)
+
 /mob/living/scp096/Initialize()
 	. = ..()
 	SCP = new /datum/scp(
@@ -106,10 +207,20 @@
 
 ///Triggers 096 on a target
 /mob/living/scp096/proc/trigger(mob/living/carbon/human/Ptarget)
+	if(!istype(Ptarget) || Ptarget.stat == DEAD)
+		return
+	if(!client && !scp_can_run_autonomous_ai(src))
+		return
 	if(Ptarget in targets)
 		return
+	if(bagged || cowering)
+		return
+	if(world.time < illusion_concealed_until)
+		return
+	if(world.time < docile_grace_until)
+		return
 
-	if(istype(Ptarget.client.eye, /obj/machinery/camera))
+	if(istype(Ptarget.client?.eye, /obj/machinery/camera))
 		to_chat(Ptarget, SPAN_DANGER("You catch a glimpse of [SPAN_BOLD("its face")] through the monitor!"))
 
 	switch(current_state)
@@ -120,23 +231,68 @@
 
 			target = Ptarget
 			targets += Ptarget
+			rage_activations++
+			hook_scp_breach("096", src)
 
 			playsound(src, 'sounds/scp/096/096-rage.ogg', 100, ignore_walls = TRUE)
-			addtimer(CALLBACK(src, PROC_REF(finish_screaming)), 30 SECONDS)
+			// Distant hearers get the dread without the context.
+			for(var/mob/living/carbon/human/H in hearers(25, src))
+				if(H == Ptarget || H == src)
+					continue
+				if(prob(60))
+					to_chat(H, SPAN_DANGER("You hear a horrifying scream echoing from somewhere nearby!"))
+			// Scream phase: a real timeout before pursuit begins. Targets added
+			// mid-scream still queue up (the switch above handles it).
+			addtimer(CALLBACK(src, PROC_REF(finish_screaming)), SCP096_SCREAM_TIME)
 		if(STATE_096_SCREAMING, STATE_096_CHASING, STATE_096_SLAUGHTER, STATE_096_STAGGERED)
 			targets += Ptarget
 
 /mob/living/scp096/proc/finish_screaming()
+	containment_escapes++
 	current_state = STATE_096_CHASING
 	icon_state = "scp-chasing"
 	update_icon()
 	chase_noise()
 
 /mob/living/scp096/proc/chase_noise()
-	if(current_state == STATE_096_IDLE)
+	if(current_state != STATE_096_CHASING && current_state != STATE_096_SLAUGHTER)
 		return
 	playsound(src, 'sounds/scp/096/096-chase.ogg', 100, ignore_walls = TRUE)
 	addtimer(CALLBACK(src, PROC_REF(chase_noise)), 10 SECONDS)
+
+/mob/living/scp096/proc/return_to_docile(admin_override = FALSE)
+	current_state = STATE_096_IDLE
+	icon_state = "scp"
+	target = null
+	LAZYCLEARLIST(targets)
+	current_path = null
+	docile_grace_until = world.time + SCP096_DOCILE_GRACE
+	//This resets the screaming noise for everyone.
+	for(var/mob/living/carbon/human/hearer in hearers(world.view, src))
+		sound_to(hearer, sound(null))
+	update_icon()
+
+// Cross-anomaly influences: stagger the rampage for a short time.
+/mob/living/scp096/proc/stagger_for(duration = 5 SECONDS)
+	if(current_state == STATE_096_IDLE)
+		return FALSE
+	current_state = STATE_096_STAGGERED
+	stagger_counter = max(stagger_counter, world.time + duration)
+	return TRUE
+
+// SCP-999's soothing presence: screaming collapses into docility, otherwise
+// the chase is interrupted as the rage loses its edge.
+/mob/living/scp096/proc/soothe_rage()
+	if(current_state == STATE_096_IDLE)
+		return FALSE
+	if(current_state == STATE_096_SCREAMING)
+		return_to_docile(TRUE)
+		return TRUE
+	if(current_state == STATE_096_STAGGERED)
+		return FALSE
+	current_state = STATE_096_STAGGERED
+	stagger_counter = max(stagger_counter, world.time + 8 SECONDS)
+	return TRUE
 
 /mob/living/scp096/proc/OpenDoor(obj/machinery/door/A)
 	if(!istype(A))
@@ -183,142 +339,19 @@
 
 // AI procs
 
-///Handles 096 AI
-/mob/living/scp096/get_status_tab_items()
-	. = ..()
-	for(var/mob/living/carbon/human/Ptarget in targets)
-		if(Ptarget != null)
-			. += "Real Name: [Ptarget.real_name]"
-			. += "Job: [Ptarget.job]"
-			. += "Locate X: [Ptarget.x]"
-			. += "Locate Y: [Ptarget.y]"
-			. += "Locate Z: [Ptarget.z]"
-//
-/mob/living/scp096/proc/handle_AI()
-	switch(current_state)
-		if(STATE_096_IDLE)
-			if(prob(45) && ((world.time - emote_cooldown_track) > emote_cooldown))
-				audible_message(pick("[src] cries.", "[src] sobs.", "[src] wails."))
-				playsound(src, 'sounds/scp/096/096-idle.ogg', 80, ignore_walls = TRUE)
-				emote_cooldown_track = world.time
-		if(STATE_096_CHASING)
-			//Find path to target
-			for(var/mob/living/carbon/human/Ptarget in targets)
-				if(LAZYLEN(current_path))
-					break
-				target = Ptarget
-				lastTargetTurf = get_turf(target)
-				current_path = get_path_to(src, target, maxJPSdistance)
-			//If we have no more targets, we go back to idle
-			if(!LAZYLEN(targets))
-				current_state = STATE_096_IDLE
-				icon_state = "scp"
-				target = null
-				current_path = null
-				//This resets the screaming noise for everyone.
-				for(var/mob/living/carbon/human/hearer in hearers(world.view, src))
-					sound_to(hearer, sound(null))
-				update_icon()
-				return
-			//If we havent found a path for any of our targets, we notify admins and switch ourselves to the first target in our list. Path code will also use byond's inherent pathfinding for this life call.
-			if(!LAZYLEN(current_path))
-				log_and_message_staff("Instance of SCP-[SCP.designation] failed to find paths for targets. Switching to byond pathfinding for current life iteration.", src, loc)
-				target = targets[1]
-				lastTargetTurf = get_turf(target)
-			//If the target moved, we must regenerate the path list
-			if(get_turf(target) != lastTargetTurf)
-				current_path = get_path_to(src, target, maxJPSdistance)
-				//if we cant path to target we reset the target
-				if(!LAZYLEN(current_path))
-					target = null
-					return
-				lastTargetTurf = get_turf(target)
-		if(STATE_096_STAGGERED)
-			if(world.time > stagger_counter)
-				current_state = STATE_096_CHASING
-	switch(current_state)
-		if(STATE_096_IDLE)
-			if(prob(45) && ((world.time - emote_cooldown_track) > emote_cooldown))
-				audible_message(pick("[src] cries.", "[src] sobs.", "[src] wails."))
-				playsound(src, 'sounds/scp/096/096-idle.ogg', 80, ignore_walls = TRUE)
-				emote_cooldown_track = world.time
-		if(STATE_096_CHASING)
-			//Find path to target
-			for(var/mob/living/carbon/human/Ptarget in targets)
-				if(LAZYLEN(current_path))
-					break
-				target = Ptarget
-				lastTargetTurf = get_turf(target)
-				current_path = get_path_to(src, target, maxJPSdistance)
-			//If we have no more targets, we go back to idle
-			if(!LAZYLEN(targets))
-				current_state = STATE_096_IDLE
-				icon_state = "scp"
-				target = null
-				current_path = null
-				//This resets the screaming noise for everyone.
-				for(var/mob/living/carbon/human/hearer in hearers(world.view, src))
-					sound_to(hearer, sound(null))
-				update_icon()
-				return
-			//If we havent found a path for any of our targets, we notify admins and switch ourselves to the first target in our list. Path code will also use byond's inherent pathfinding for this life call.
-			if(!LAZYLEN(current_path))
-				log_and_message_staff("Instance of SCP-[SCP.designation] failed to find paths for targets. Switching to byond pathfinding for current life iteration.", src, loc)
-				target = targets[1]
-				lastTargetTurf = get_turf(target)
-			//If the target moved, we must regenerate the path list
-			if(get_turf(target) != lastTargetTurf)
-				current_path = get_path_to(src, target, maxJPSdistance)
-				//if we cant path to target we reset the target
-				if(!LAZYLEN(current_path))
-					target = null
-					return
-				lastTargetTurf = get_turf(target)
-			//Gets our next step
-			LAZYINITLIST(current_path)
-			var/turf/next_step = LAZYLEN(current_path) ? current_path[1] : get_step_towards(src, target)
-			//Get rid of obstacles
-			if(next_step.contains_dense_objects())
-				for(var/atom/obstacle in next_step)
-					if(!obstacle.density)
-						continue
-					if(isturf(obstacle) && !istype(obstacle, /turf/simulated/wall))
-						continue
-					UnarmedAttack(obstacle)
-				if(!(src in next_step))
-					return
-			//Murder!
-			if(get_dist(src, target) <= 1)
-				UnarmedAttack(target)
-				return
-			else if((get_dist(src, target) <= scp096_leap_range) && leapHandler.can_be_used_by(src, target, TRUE))
-				leapHandler.perform(src, target, 5)
-				return
-			step_towards(src, next_step, scp096_speed)
-			if(get_turf(src) != next_step)
-				target = null
-				current_path = null
-				return
-			current_path -= next_step
-		if(STATE_096_STAGGERED)
-			if(world.time > stagger_counter)
-				current_state = STATE_096_CHASING
-
-//Overrides
-
-/mob/living/scp096/Life()
-	//Sets the probability of someone seeing 096's face based on its current state
+/mob/living/scp096/proc/process_viewers()
+	if(!client && !scp_can_run_autonomous_ai(src))
+		return
 	var/probability_to_view
 	switch(current_state)
 		if(STATE_096_IDLE, STATE_096_SCREAMING)
 			probability_to_view = idle_view_prob
 		if(STATE_096_CHASING, STATE_096_SLAUGHTER, STATE_096_STAGGERED)
 			probability_to_view = chasing_view_prob
-	//Applies probability to each new viewer
 	for(var/mob/living/carbon/human/viewer in viewers(world.view, src))
 		if(viewer in oldViewers)
 			continue
-		if(!viewer.can_see(src, TRUE))
+		if(!can_viewer_see_face(viewer))
 			continue
 		var/message = "[SPAN_NOTICE("You notice [src], and instinctively look away ")]"
 		if(prob(probability_to_view))
@@ -330,13 +363,91 @@
 		to_chat(viewer, message)
 		oldViewers += viewer
 
-	//Now we remove any oldViewers that are no longer looking at 096
 	for(var/mob/living/carbon/human/oldViewer in oldViewers)
-		if(!oldViewer.can_see(src, TRUE))
+		if(!can_viewer_see_face(oldViewer))
 			oldViewers -= oldViewer
 
+///Handles 096 AI
+/mob/living/scp096/proc/handle_AI()
+	if(!ai_controller)
+		return
+	switch(current_state)
+		if(STATE_096_IDLE)
+			if(prob(5) && ((world.time - emote_cooldown_track) > emote_cooldown))
+				audible_message(pick("[src] cries.", "[src] sobs.", "[src] wails."))
+				playsound(src, 'sounds/scp/096/096-idle.ogg', 80, ignore_walls = TRUE)
+				emote_cooldown_track = world.time
+		if(STATE_096_CHASING)
+			if(!LAZYLEN(targets))
+				return_to_docile()
+				return
+			for(var/mob/living/carbon/human/Ptarget in targets)
+				if(!QDELETED(Ptarget) && Ptarget.stat != DEAD)
+					target = Ptarget
+					break
+			if(QDELETED(target) || target.stat == DEAD)
+				return_to_docile()
+				return
+			var/turf/target_turf = get_turf(target)
+			if(!LAZYLEN(current_path))
+				current_path = get_path_to(src, target, maxJPSdistance)
+				lastTargetTurf = target_turf
+				if(!LAZYLEN(current_path) && world.time >= next_no_path_log)
+					next_no_path_log = world.time + 30 SECONDS
+					log_and_message_staff("Instance of SCP-[SCP.designation] failed to find paths for targets. Switching to byond pathfinding for current movement.", src, loc)
+			else if(target_turf != lastTargetTurf && world.time >= next_ai_path)
+				next_ai_path = world.time + 2
+				current_path = get_path_to(src, target, maxJPSdistance)
+				lastTargetTurf = target_turf
+			if(get_dist(src, target) <= 1)
+				INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living/scp096, UnarmedAttack), target)
+				return
+			if((get_dist(src, target) <= scp096_leap_range) && leapHandler.can_be_used_by(src, target, TRUE))
+				leapHandler.perform(src, target, 5)
+				return
+			var/turf/next_step = LAZYLEN(current_path) ? current_path[1] : get_step_towards(src, target)
+			if(!next_step)
+				return
+			if(next_step.contains_dense_objects())
+				for(var/atom/obstacle in next_step)
+					if(!obstacle.density)
+						continue
+					if(isturf(obstacle) && !istype(obstacle, /turf/simulated/wall))
+						continue
+					UnarmedAttack(obstacle)
+					return
+			var/move_result = ai_controller.move_to_turf(next_step)
+			if(move_result == MOVEMENT_SUCCESSFUL)
+				current_path -= next_step
+			else if(move_result == MOVEMENT_FAILED)
+				current_path = null
+		if(STATE_096_STAGGERED)
+			if(world.time > stagger_counter)
+				current_state = STATE_096_CHASING
+
+/datum/ai_controller/scp096
+	process_interval = 1
+	idle_process_interval = 1
+	move_interval = 2
+
+/datum/ai_controller/scp096/setup_behavior()
+	behavior = new /datum/bt_node/action/scp096_think
+
+/datum/bt_node/action/scp096_think/tick(datum/ai_controller/controller)
+	var/mob/living/scp096/sad = controller.get_pawn()
+	if(!istype(sad))
+		return BT_FAILURE
+	sad.process_viewers()
+	sad.handle_AI()
+	return BT_RUNNING
+
+//Overrides
+
+/mob/living/scp096/Life()
+	if(!client && !scp_can_run_autonomous_ai(src))
+		return
+	process_viewers()
 	adjustBruteLoss(-10)
-	handle_AI()
 
 /mob/living/scp096/examine(mob/user, distance, infix, suffix)
 	if(user in GLOB.scramble_hud_users)
@@ -365,7 +476,7 @@
 
 	else if(isobj(A) || istype(A, /turf/simulated/wall))
 		if(istype(A, /obj/machinery/door))
-			OpenDoor(A)
+			INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living/scp096, OpenDoor), A)
 			return
 		else
 			A.attack_generic(src, rand(120,350), "smashes")
@@ -385,6 +496,10 @@
 
 		if(!do_after(src, 2 SECONDS, target))
 			target.anchored = FALSE
+			current_state = STATE_096_CHASING
+			return
+		if(QDELETED(target))
+			current_state = STATE_096_CHASING
 			return
 
 		visible_message(SPAN_DANGER("[src] tears [target] apart!"))
@@ -393,6 +508,8 @@
 
 		log_admin("[target] ([target.ckey]) has been torn apart by an active SCP-[SCP.designation].")
 		message_staff("ALERT: [target.real_name] [ADMIN_JMP(target)] has been torn apart by an active SCP-[SCP.designation].")
+		kills_count++
+		victims_hunted++
 		targets -= target
 		target = null
 		current_path = null
@@ -400,10 +517,12 @@
 
 //Lets us attack after a leap
 /mob/living/scp096/post_maneuver()
-	if((get_dist(src, target) <= 1) && (current_state != STATE_096_SLAUGHTER))
-		UnarmedAttack(target)
+	if(target && !QDELETED(target) && (get_dist(src, target) <= 1) && (current_state != STATE_096_SLAUGHTER))
+		INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living/scp096, UnarmedAttack), target)
 
 /mob/living/scp096/bullet_act(obj/item/projectile/Proj)
+	if(cowering)
+		return
 	if(!Proj || Proj.damage <= 0)
 		return
 	if(Proj.damage < 100)
@@ -417,6 +536,8 @@
 			current_state = STATE_096_STAGGERED
 
 /mob/living/scp096/adjustBruteLoss(damage)
+	if(cowering && damage > 0)
+		return
 	health = clamp((health - damage), 200, maxHealth)
 
 /mob/living/scp096/ex_act(severity)
@@ -434,13 +555,12 @@
 
 /mob/living/scp096/get_status_tab_items()
 	. = ..()
-	for(var/mob/living/carbon/human/Ptarget in targets)
-		if(Ptarget != null)
-			. += "Real Name: [Ptarget.real_name]"
-			. += "Job: [Ptarget.job]"
-			. += "Locate X: [Ptarget.x]"
-			. += "Locate Y: [Ptarget.y]"
-			. += "Locate Z: [Ptarget.z]"
+	. += "State: [state_name()]"
+	. += "Targets Remaining: [length(targets)]"
+	. += "Total Kills: [kills_count]"
+	. += "Victims Hunted: [victims_hunted]"
+	. += "Rage Activations: [rage_activations]"
+	. += "Containment Escapes: [containment_escapes]"
 
 /obj/item/photo/scp096/scp096_photo
 	name =  "???? photo"
@@ -457,8 +577,58 @@
 		else
 			to_chat(user, SPAN_NOTICE("It is too far away."))
 
+/obj/item/scp096_bag
+	name = "SCP-096 containment bag"
+	desc = "A heavy reinforced bag built to be pulled over SCP-096's face. While bagged, its face cannot be viewed and it cannot be triggered."
+	w_class = ITEM_SIZE_LARGE
+	slot_flags = SLOT_BELT
+
+/obj/item/scp096_bag/attack(mob/living/scp096/S, mob/living/user)
+	if(!istype(S))
+		return ..()
+	if(S.bagged)
+		if(ishuman(user))
+			S.bagged = FALSE
+			S.docile_grace_until = world.time
+			user.visible_message(SPAN_NOTICE("[user] pulls the containment bag off [S], exposing its face."), SPAN_NOTICE("You pull the containment bag off [S]."))
+		return TRUE
+	if(!ishuman(user))
+		return ..()
+	if(S.current_state == STATE_096_CHASING || S.current_state == STATE_096_SLAUGHTER)
+		to_chat(user, SPAN_WARNING("SCP-096 is thrashing far too violently to bag right now."))
+		return TRUE
+	S.bagged = TRUE
+	S.return_to_docile(TRUE)
+	S.docile_grace_until = world.time + 30 MINUTES
+	user.visible_message(SPAN_NOTICE("[user] yanks the containment bag down over [S]'s face!"), SPAN_NOTICE("You bag [S]. Its rage quiets."))
+	playsound(S, 'sounds/effects/rustle1.ogg', 40, TRUE)
+	var/obj/item/card/id/id_card = user.GetIdCard()
+	if(id_card && (ACCESS_SECURITY in id_card.access))
+		recontain_096(S, user)
+	else
+		to_chat(user, SPAN_NOTICE("SCP-096 is suppressed. Security can now secure it for containment."))
+	return TRUE
+
+/obj/item/scp096_bag/proc/recontain_096(mob/living/scp096/S, mob/user)
+	if(!S.SCP || !S.SCP.research)
+		return
+	S.SCP.research.set_containment_status(SCP_CONTAINED)
+	var/area/A = get_area(S)
+	var/datum/containment_zone/CZ = A ? A.get_containment_zone() : null
+	if(CZ && CZ.zone_area)
+		var/list/turfs = list()
+		for(var/turf/T in CZ.zone_area)
+			turfs += T
+		if(length(turfs))
+			S.forceMove(pick(turfs))
+	hook_scp_recontained("096", S)
+	visible_message(SPAN_NOTICE("SCP-096 has been secured and returned to containment."))
+
 #undef STATE_096_IDLE
 #undef STATE_096_SCREAMING
 #undef STATE_096_CHASING
 #undef STATE_096_SLAUGHTER
 #undef STATE_096_STAGGERED
+#undef SCP096_SCREAM_TIME
+#undef SCP096_DOCILE_GRACE
+#undef SCP096_FACE_RANGE

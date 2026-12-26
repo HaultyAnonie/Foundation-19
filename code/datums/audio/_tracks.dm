@@ -225,6 +225,20 @@
 	license = /decl/license/cc_by_sa_3_0
 	url = "https://soundcloud.com/mikazu-1/baystation-12-on-the-rocks"
 
+/decl/audio/track/this_is_rain
+	source = 'sounds/music/This is Rain.ogg'
+	title = "This is Rain"
+	author = "Koollan"
+	license = /decl/license/cc_by_sa_3_0
+	url = "https://github.com/Koollan/Persistent-Bay/blob/ed9fe5dcead1b8e63b684c19a10fd4809b20214f/sound/music/jukebox/This%20is%20Rain.ogg"
+
+/decl/audio/track/bluespace_ocean
+	source = 'sounds/music/Bluespace Ocean.ogg'
+	title = "Bluespace Ocean"
+	author = "(Peace and Tranquility) Hat in Time"
+	license = /decl/license/cc_by_sa_3_0
+	url = "https://github.com/Koollan/Persistent-Bay/blob/ed9fe5dcead1b8e63b684c19a10fd4809b20214f/sound/music/jukebox/Bluespace%20Ocean.ogg"
+
 /decl/audio/track/pwmur
 	source = 'sounds/music/pwmur.ogg'
 	title = "phoron will make us rich"
@@ -314,7 +328,7 @@
 
 // no url for this one, TODO: find where the fuck this is from
 /decl/audio/track/perdition
-	source = 'sounds/music/perdition.ogg'
+	source = 'sounds/music/Perdition.ogg'
 	title = "Site 64 Perdition"
 	author = "Comrade"
 	license = /decl/license/grandfathered
@@ -440,7 +454,7 @@
 	url = "https://www.youtube.com/watch?v=u4fsXAeun4w"
 
 /decl/audio/track/the_bookburners_v2
-	source = 'sounds/music/the_bookburners_v2.ogg'
+	source = 'sounds/music/The_Bookburners_V2.ogg'
 	title = "(SCP Original) Astowo - The Bookburners V2 (Theme of the GOC MTT)"
 	author = "Astowo"
 	license = /decl/license/cc_by_sa_3_0

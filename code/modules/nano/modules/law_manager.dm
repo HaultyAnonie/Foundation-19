@@ -13,7 +13,7 @@
 	var/mob/living/silicon/owner = null
 
 /datum/nano_module/law_manager/New(mob/living/silicon/S)
-	..()
+	..(S)
 	owner = S
 
 	if(!admin_laws)
@@ -119,6 +119,8 @@
 		return TRUE
 
 	if(action == "state_law_set")
+		if(!is_admin(usr) && !owner.is_malf_or_traitor())
+			return TRUE
 		var/datum/ai_laws/ALs = locate(params["state_law_set"]) in (is_admin(usr) ? admin_laws : player_laws)
 		if(ALs)
 			owner.statelaws(ALs)
@@ -147,7 +149,7 @@
 
 	return FALSE
 
-/datum/nano_module/law_manager/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state = GLOB.default_state)
+/datum/nano_module/law_manager/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state = GLOB.default_tgui_state)
 	owner.lawsync()
 
 	ui = SStgui.try_update_ui(user, src, ui)

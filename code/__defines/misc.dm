@@ -62,7 +62,7 @@
 
 // Setting this much higher than 1024 could allow spammers to DOS the server easily.
 #define MAX_MESSAGE_LEN       	1024
-#define MAX_PAPER_MESSAGE_LEN 	6144
+#define MAX_PAPER_MESSAGE_LEN 	10000
 #define MAX_BOOK_MESSAGE_LEN  	18432
 #define MAX_LNAME_LEN         	64
 #define MAX_NAME_LEN          	26
@@ -221,7 +221,7 @@
 #define FOURSPACES "&nbsp;&nbsp;&nbsp;&nbsp;"
 #define CLIENT_FROM_VAR(I) (ismob(I) ? I:client : (isclient(I) ? I : (istype(I, /datum/mind) ? I:current?:client : null)))
 
-#define INCREMENT_WORLD_Z_SIZE world.maxz++; if (SSzcopy.zlev_maximums.len) { SSzcopy.calculate_zstack_limits() }
+#define INCREMENT_WORLD_Z_SIZE world.maxz++; if (SSzcopy.zlev_maximums.len) { SSzcopy.calculate_zstack_limits() }; SEND_GLOBAL_SIGNAL(COMSIG_GLOB_NEW_Z, world.maxz)
 
 //Semantic; usage intent of variable
 #define EMPTY_BITFIELD 0

@@ -38,7 +38,8 @@
 		"time_pretty" = gameTimestamp("hh:mm:ss", world.time),
 		"ref" = copy,
 		"dept" = (original.department || "Unknown"),
-		"user" = admin.ckey
+		"user" = admin.ckey,
+		"user_key" = admin.ckey
 	))
 	sent_faxes += to_add
 	history += to_add
@@ -129,6 +130,11 @@
 
 	log_admin("[admin] sent a fax to [department].")
 
+/// Generates an automatic acknowledgment reply for an incoming radio
+/// message. Offsites override this to vary the tone of their dispatches.
+/datum/offsite/proc/generate_auto_reply(message)
+	return "Your transmission has been received by [name]. A response will be dispatched in due course. Do not resend."
+
 /datum/offsite/proc/receive_message(message, mob/sender)
 	current_history_id++
 	var/list/to_add = list(list(
@@ -173,6 +179,7 @@
 		"time_pretty" = gameTimestamp("hh:mm:ss", world.time),
 		"ref" = message,
 		"user" = key_name(recipient),
+		"user_key" = recipient.ckey,
 		"admin" = admin.ckey
 	))
 

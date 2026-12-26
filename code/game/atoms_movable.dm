@@ -30,6 +30,9 @@
 	if(!(atom_flags & ATOM_FLAG_INITIALIZED))
 		crash_with("Was deleted before initalization")
 
+	if(orbiting)
+		stop_orbit()
+
 	if(loc)
 		loc.handle_atom_del(src)
 
@@ -58,6 +61,7 @@
 	if(!QDELETED(throwing))
 		throwing.hit_atom(A)
 
+	SEND_SIGNAL(src, COMSIG_MOVABLE_BUMP, A)
 	if (A && yes)
 		A.last_bumped = world.time
 		INVOKE_ASYNC(A, TYPE_PROC_REF(/atom, Bumped), src) // Avoids bad actors sleeping or unexpected side effects, as the legacy behavior was to spawn here
@@ -133,6 +137,7 @@
 
 //called when src is thrown into hit_atom
 /atom/movable/proc/throw_impact(atom/hit_atom, datum/thrownthing/TT)
+	SEND_SIGNAL(src, COMSIG_MOVABLE_IMPACT, hit_atom, TT)
 	if(istype(hit_atom,/mob/living))
 		var/mob/living/M = hit_atom
 		M.hitby(src,TT)
@@ -166,6 +171,8 @@
 	if (SSthrowing.state == SS_PAUSED && length(SSthrowing.currentrun))
 		SSthrowing.currentrun[src] = TT
 
+	SEND_SIGNAL(src, COMSIG_MOVABLE_POST_THROW, TT, spin)
+
 //Overlays
 /atom/movable/overlay
 	var/atom/master = null
@@ -194,11 +201,12 @@
 	forceMove(master.loc)
 
 /atom/movable/overlay/Destroy()
-	if(istype(master, /atom/movable))
-		UnregisterSignal(master, COMSIG_MOVED)
-	UnregisterSignal(master, COMSIG_PARENT_QDELETING)
-	UnregisterSignal(master, COMSIG_ATOM_DIR_CHANGE)
-	master = null
+	if(master)
+		if(istype(master, /atom/movable))
+			UnregisterSignal(master, COMSIG_MOVED)
+		UnregisterSignal(master, COMSIG_PARENT_QDELETING)
+		UnregisterSignal(master, COMSIG_ATOM_DIR_CHANGE)
+		master = null
 	. = ..()
 
 /atom/movable/overlay/attackby(obj/item/I, mob/user)
@@ -275,6 +283,10 @@
 * Very Fine - Returns something with improved anomalous properties.
 */
 /atom/movable/proc/Conversion914(mode = MODE_ONE_TO_ONE, mob/user = usr)
+	if(isitem(src))
+		var/datum/scp914_recipe/recipe = scp914_find_recipe(src)
+		if(recipe)
+			return recipe.get_output(mode)
 	switch(mode)
 		if(MODE_ROUGH)
 			return null

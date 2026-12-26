@@ -1,6 +1,14 @@
 /mob
 	var/moving           = FALSE
 
+/mob/forceMove(atom/dest)
+	. = ..()
+	// teleports and shoves skip the grab's own adjacency check; drop holds that end up out of reach~
+	// the grabber moves first on ladders and the victim lands on their tile; so this stays on the victim's side~
+	for(var/obj/item/grab/G in grabbed_by)
+		if(get_dist(G.assailant, src) > 1 || G.assailant.z != z)
+			qdel(G)
+
 /mob/proc/SelfMove(direction)
 	if(direction == UP || direction == DOWN)
 		if(buckled)
@@ -36,7 +44,7 @@
 	return TRUE
 
 /client/proc/client_dir(input, direction=-1)
-	return turn(input, direction*dir2angle(dir))
+	return turn(input, -direction*dir2angle(dir))
 
 /client/Northeast()
 	diagonal_action(NORTHEAST)
@@ -256,7 +264,7 @@
 		prob_slip *= 0.5
 	return prob_slip
 
-#define DO_MOVE(this_dir) var/final_dir = turn(this_dir, -dir2angle(dir)); Move(get_step(mob, final_dir), final_dir);
+#define DO_MOVE(this_dir) var/final_dir = turn(this_dir, dir2angle(dir)); Move(get_step(mob, final_dir), final_dir);
 
 /client/verb/moveup()
 	set name = ".moveup"
@@ -284,40 +292,40 @@
 	var/checking_intent = (istype(move_intent) ? move_intent.type : move_intents[1])
 	for(var/i = 1 to length(move_intents)) // One full iteration of the move set.
 		checking_intent = next_in_list(checking_intent, move_intents)
-		if(set_move_intent(decls_repository.get_decl(checking_intent)))
+		if(set_move_intent(GET_DECL(checking_intent)))
 			return
 
 /mob/proc/set_move_intent(decl/move_intent/next_intent)
 	if(next_intent && move_intent != next_intent && next_intent.can_be_used_by(src))
 		move_intent = next_intent
-		if(hud_used)
+		if(hud_used?.move_intent)
 			hud_used.move_intent.icon_state = move_intent.hud_icon_state
 		return TRUE
 	return FALSE
 
 /mob/proc/get_movement_datum_by_flag(move_flag = MOVE_INTENT_DELIBERATE)
 	for(var/m_intent in move_intents)
-		var/decl/move_intent/check_move_intent = decls_repository.get_decl(m_intent)
+		var/decl/move_intent/check_move_intent = GET_DECL(m_intent)
 		if(check_move_intent.flags & move_flag)
 			return check_move_intent
 
 /mob/proc/get_movement_datum_by_missing_flag(move_flag = MOVE_INTENT_DELIBERATE)
 	for(var/m_intent in move_intents)
-		var/decl/move_intent/check_move_intent = decls_repository.get_decl(m_intent)
+		var/decl/move_intent/check_move_intent = GET_DECL(m_intent)
 		if(!(check_move_intent.flags & move_flag))
 			return check_move_intent
 
 /mob/proc/get_movement_datums_by_flag(move_flag = MOVE_INTENT_DELIBERATE)
 	. = list()
 	for(var/m_intent in move_intents)
-		var/decl/move_intent/check_move_intent = decls_repository.get_decl(m_intent)
+		var/decl/move_intent/check_move_intent = GET_DECL(m_intent)
 		if(check_move_intent.flags & move_flag)
 			. += check_move_intent
 
 /mob/proc/get_movement_datums_by_missing_flag(move_flag = MOVE_INTENT_DELIBERATE)
 	. = list()
 	for(var/m_intent in move_intents)
-		var/decl/move_intent/check_move_intent = decls_repository.get_decl(m_intent)
+		var/decl/move_intent/check_move_intent = GET_DECL(m_intent)
 		if(!(check_move_intent.flags & move_flag))
 			. += check_move_intent
 

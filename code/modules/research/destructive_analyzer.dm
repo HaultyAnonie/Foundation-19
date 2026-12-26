@@ -75,14 +75,21 @@ Note: Must be placed within 3 tiles of the R&D Console
 		if(O.origin_tech.len == 0 || O.holographic)
 			to_chat(user, SPAN_NOTICE("You cannot deconstruct this item."))
 			return
+		if(!user.do_skilled(50, SKILL_SCIENCE, src))
+			to_chat(user, SPAN_WARNING("You fumble the loading procedure and drop \the [O]."))
+			return
 		if(!user.unEquip(O, src))
 			return
 		busy = 1
 		loaded_item = O
 		to_chat(user, SPAN_NOTICE("You add \the [O] to \the [src]."))
 		flick("d_analyzer_la", src)
+		if(linked_console)
+			SStgui.update_uis(linked_console)
 		spawn(10)
 			update_icon()
 			busy = 0
+			if(linked_console)
+				SStgui.update_uis(linked_console)
 		return 1
 	return

@@ -191,7 +191,7 @@
 		if(!(A.type in areas_all))
 			areas_all.Add(A.type)
 
-	for(var/obj/machinery/power/apc/APC in world)
+	for(var/obj/machinery/apc/APC in world)
 		var/area/A = get_area(APC)
 		if(!(A.type in areas_with_APC))
 			areas_with_APC.Add(A.type)
@@ -273,16 +273,7 @@
 	if(!H)
 		return
 
-	var/decl/hierarchy/outfit/outfit = input("Select outfit.", "Select equipment.") as null|anything in outfits()
-	if(!outfit)
-		return
-
-	var/reset_equipment = (outfit.flags&OUTFIT_RESET_EQUIPMENT)
-	if(!reset_equipment)
-		reset_equipment = alert("Do you wish to delete all current equipment first?", "Delete Equipment?","Yes", "No") == "Yes"
-
-	SSstatistics.add_field_details("admin_verb","SEQ")
-	dressup_human(H, outfit, reset_equipment)
+	dressup_menu_open(usr.client, H)
 
 /proc/dressup_human(mob/living/carbon/human/H, decl/hierarchy/outfit/outfit, undress = TRUE)
 	if(!H || !outfit)
@@ -399,6 +390,46 @@
 
 	cmd_analyse_health(H)
 
+/datum/health_scan_viewer
+	var/mob/living/carbon/human/scan_target
+
+/datum/health_scan_viewer/New(mob/living/carbon/human/target, mob/user)
+	scan_target = target
+	tgui_interact(user)
+
+/datum/health_scan_viewer/tgui_state(mob/user)
+	return GLOB.admin_tgui_state
+
+/datum/health_scan_viewer/tgui_status(mob/user, datum/tgui_state/state)
+	if(QDELETED(scan_target))
+		return STATUS_CLOSE
+	return ..()
+
+/datum/health_scan_viewer/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "BodyScanner", "Health Scan - [scan_target]", 600, 800)
+		ui.open()
+
+/datum/health_scan_viewer/tgui_data(mob/user)
+	var/list/data = list()
+	data["scanEnabled"] = FALSE
+	data["isCompatible"] = TRUE
+	data["scan"] = TRUE
+	data["printEnabled"] = FALSE
+	data["eraseEnabled"] = FALSE
+	data["pushEnabled"] = FALSE
+	var/list/scan = scan_target.get_raw_medical_data()
+	data["html_scan_header"] = display_medical_data_header(scan, SKILL_MAX)
+	data["html_scan_health"] = display_medical_data_health(scan, SKILL_MAX)
+	data["html_scan_body"] = display_medical_data_body(scan, SKILL_MAX)
+	return data
+
+/datum/health_scan_viewer/tgui_act(action, params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	return TRUE
+
 /client/proc/cmd_analyse_health(mob/living/carbon/human/H)
 
 	if(!check_rights(R_DEBUG))
@@ -406,10 +437,7 @@
 
 	if(!H)	return
 
-	var/dat = display_medical_data(H.get_raw_medical_data(), SKILL_MAX)
-
-	dat += text("<BR><A href='byond://?src=\ref[];mach_close=scanconsole'>Close</A>", usr)
-	show_browser(usr, dat, "window=scanconsole;size=430x600")
+	new /datum/health_scan_viewer(H, src.mob)
 
 /client/proc/cmd_analyse_health_context(mob/living/carbon/human/H as mob in GLOB.human_mob_list)
 	set category = null

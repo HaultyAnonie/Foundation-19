@@ -18,6 +18,10 @@
 	var/b_eyes = 0
 
 	var/s_tone = 0  //Skin tone
+
+	var/hunger_activity = 0
+	var/turf/last_hunger_turf
+	var/last_defecation = 0
 	var/s_base = "" //Skin base
 
 	//Skin colour
@@ -103,8 +107,10 @@
 	var/stance_damage = 0 //Whether this mob's ability to stand has been affected
 
 	var/datum/unarmed_attack/default_attack	//default unarmed attack
+	var/datum/martial_art/primary_martial_art	//the martial art whose combat hooks are currently active
+	var/list/known_martial_arts = list()	//all martial arts this mob has learned
 
-	var/obj/machinery/machine_visual //machine that is currently applying visual effects to this mob. Only used for camera monitors currently.
+	var/atom/movable/machine_visual //machine that is currently applying visual effects to this mob.
 	var/shock_stage
 
 	var/obj/item/grab/current_grab_type 	// What type of grab they use when they grab someone.
@@ -119,3 +125,10 @@
 
 	///Stage Handler (so we dont have a billion vars for scps)
 	var/datum/stageHandler/humanStageHandler = new /datum/stageHandler()
+
+	/// SCP psychological sanity datum (sanity_system.dm). Declared here
+	/// so chemistry/life code that reads .sanity compiles regardless of
+	/// dme include order -- the datum itself is created in human/New()
+	/// from sanity_system.dm.
+	var/datum/sanity/sanity
+	var/scp1048_harvests = 0

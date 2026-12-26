@@ -372,7 +372,7 @@
 	H.apply_damage(burn_damage_amt, BURN, BP_CHEST)
 
 	var/obj/item/organ/internal/heart/heart = H.internal_organs_by_name[BP_HEART]
-	if(heart.SCP?.designation == "3349-1")	// part of SCP-3349. electric shocks temporarily stop effect
+	if(heart?.SCP?.designation == "3349-1")	// part of SCP-3349. electric shocks temporarily stop effect
 		qdel(SCP)
 		to_chat(H, SPAN_INFO("The euphoric sensation ends."))
 
@@ -500,10 +500,10 @@
 		safety = new_safety
 		if(safety)
 			MakeAnnouncement("beeps, \"Safety protocols enabled!\"", "notice")
-			playsound(get_turf(src), 'sounds/machines/defib_safetyon.ogg', 50, 0)
+			playsound(get_turf(src), 'sounds/machines/defib_SafetyOn.ogg', 50, 0)
 		else
 			MakeAnnouncement("beeps, \"Safety protocols disabled!\"", "warning")
-			playsound(get_turf(src), 'sounds/machines/defib_safetyoff.ogg', 50, 0)
+			playsound(get_turf(src), 'sounds/machines/defib_safetyOff.ogg', 50, 0)
 		update_icon()
 	..()
 

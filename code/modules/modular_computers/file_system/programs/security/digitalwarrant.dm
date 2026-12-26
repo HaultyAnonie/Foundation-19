@@ -27,6 +27,7 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 
 /datum/nano_module/program/digitalwarrant/tgui_data(mob/user)
 	var/list/data = host.initial_data()
+	data["editing"] = !!activewarrant
 
 	if(activewarrant)
 		data["warrantname"] = activewarrant.fields["namewarrant"]
@@ -56,9 +57,9 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 				arrestwarrants.Add(list(warrant))
 			else
 				searchwarrants.Add(list(warrant))
-		data["arrestwarrants"] = arrestwarrants.len ? arrestwarrants : null
-		data["searchwarrants"] = searchwarrants.len ? searchwarrants : null
-		data["archivedwarrants"] = archivedwarrants.len? archivedwarrants :null
+		data["arrestwarrants"] = arrestwarrants
+		data["searchwarrants"] = searchwarrants
+		data["archivedwarrants"] = archivedwarrants
 
 	return data
 
@@ -67,6 +68,7 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 		return TRUE
 
 	if(action == "sw_menu")
+		. = TRUE
 		activewarrant = null
 
 	if(action == "editwarrant")
@@ -79,8 +81,12 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 	if(!istype(usr))
 		return
 	var/obj/item/card/id/I = usr.GetIdCard()
+	if(!istype(I) && program?.computer?.card_slot)
+		var/obj/item/stock_parts/computer/card_slot/RFID = program.computer.card_slot
+		if(istype(RFID) && istype(RFID.stored_card))
+			I = RFID.stored_card
 	if(!istype(I) || !I.registered_name || !(ACCESS_SECURITY_LVL2 in I.access))
-		to_chat(usr, "Authentication error: Unable to locate ID with apropriate access to allow this operation.")
+		to_chat(usr, SPAN_WARNING("Authentication error: Unable to locate ID with appropriate access to allow this operation."))
 		return
 
 	if(action == "sendtoarchive")
@@ -99,6 +105,9 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 
 	if(action == "addwarrant")
 		. = TRUE
+		var/addwarrant_type = params["addwarrant"] || params["type"]
+		if(addwarrant_type != "arrest" && addwarrant_type != "search")
+			return
 		var/datum/computer_file/data/warrant/W = new()
 		if(CanInteract(usr, GLOB.default_state))
 			W.fields["namewarrant"] = "Unknown"
@@ -106,10 +115,10 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 			W.fields["auth"] = "Unauthorized"
 			W.fields["idauth"] = "Unauthorized"
 			W.fields["access"] = list()
-			if(params["addwarrant"] == "arrest")
+			if(addwarrant_type == "arrest")
 				W.fields["charges"] = "No charges present"
 				W.fields["arrestsearch"] = "arrest"
-			if(params["addwarrant"] == "search")
+			if(addwarrant_type == "search")
 				W.fields["charges"] = "No reason given"
 				W.fields["arrestsearch"] = "search"
 			activewarrant = W
@@ -118,9 +127,11 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 		. = TRUE
 		if(!activewarrant)
 			return
-		broadcast_security_hud_message("\A [activewarrant.fields["arrestsearch"]] warrant for <b>[activewarrant.fields["namewarrant"]]</b> has been [(activewarrant in GLOB.all_warrants) ? "edited" : "uploaded"].", nano_host())
-		GLOB.all_warrants |= activewarrant
+		var/datum/computer_file/data/warrant/saved = activewarrant
+		GLOB.all_warrants |= saved
 		activewarrant = null
+		to_chat(usr, SPAN_NOTICE("Warrant for [saved.fields["namewarrant"]] saved."))
+		broadcast_security_hud_message("\A [saved.fields["arrestsearch"]] warrant for <b>[saved.fields["namewarrant"]]</b> has been saved.", nano_host())
 
 	if(action == "deletewarrant")
 		. = TRUE
@@ -135,7 +146,7 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 	if(action == "printwarrant")
 		. = TRUE
 		if(!program.computer.nano_printer)
-			to_chat(src, SPAN_WARNING("Hardware Error: Printer not found."))
+			to_chat(usr, SPAN_WARNING("Hardware Error: Printer not found."))
 			return
 		if(!activewarrant)
 			var/puid = text2num(params["printwarrant"])
@@ -146,7 +157,7 @@ LEGACY_RECORD_STRUCTURE(all_warrants, warrant)
 		if(activewarrant)
 			program.computer.nano_printer.print_text(warranttotext(activewarrant), capitalize(activewarrant.fields["arrestsearch"]) + " Warrant - " + activewarrant.fields["namewarrant"])
 		else
-			to_chat(src, SPAN_WARNING("Internal error: Warrant not found."))
+			to_chat(usr, SPAN_WARNING("Internal error: Warrant not found."))
 
 
 	if(action == "editwarrantname")

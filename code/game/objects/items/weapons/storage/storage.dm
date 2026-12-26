@@ -169,7 +169,8 @@
 			return 0
 
 	//Bypassing storage procedures when not using help intent for labeler/forensic tools.
-	if((istype(W, /obj/item/hand_labeler) || istype(W, /obj/item/forensics)) && user.a_intent != I_HELP)
+	//user can be null (loadout equip_to_storage passes null) -- null has no intent, allow insertion.
+	if((istype(W, /obj/item/hand_labeler) || istype(W, /obj/item/forensics)) && user && user.a_intent != I_HELP)
 		return FALSE
 
 	// Don't allow insertion of unsafed compressed matter implants
@@ -319,6 +320,7 @@
 
 /obj/item/storage/attack_ghost(mob/user)
 	if(user.client)
+		prepare_ui()
 		show_to(user)
 
 /obj/item/storage/proc/gather_all(turf/T, mob/user)

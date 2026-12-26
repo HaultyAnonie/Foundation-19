@@ -124,8 +124,7 @@
 
 	if(istype(pages[page], /obj/item/paper))
 		var/obj/item/paper/P = W
-		dat+= "<HTML><HEAD><TITLE>[P.name]</TITLE></HEAD><BODY>[P.show_info(user)][P.stamps]</BODY></HTML>"
-		show_browser(user, dat, "window=[name]")
+		P.show_content(user)
 	else if(istype(pages[page], /obj/item/photo))
 		var/obj/item/photo/P = W
 		dat += "<html><head><title>[P.name]</title></head><body style='overflow:hidden'>"
@@ -165,7 +164,7 @@
 			to_chat(usr, SPAN_NOTICE("You remove the [W.name] from the bundle."))
 
 			if(pages.len <= 1)
-				var/obj/item/paper/P = src[1]
+				var/obj/item/paper/P = src.contents[1]
 				usr.drop_from_inventory(src)
 				usr.put_in_hands(P)
 				qdel(src)

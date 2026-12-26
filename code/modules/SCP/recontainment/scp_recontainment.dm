@@ -1,9 +1,3 @@
-// Recontainment machinery suite for Foundation-19.
-// Ported from daedalusdock scp_recontainment.dm, adapted:
-//  - keyed to F19's designation-based SCP registry (GLOB.SCP_list + datum/scp)
-//  - hooks call our hook_scp_recontained() so persistence/announcements fire
-//  - machines: femur breaker (106), 049 cure station, 457 suppression,
-//    939 dampener, 008 incinerator, 1507 speaker
 
 /proc/find_scp_atom_by_designation(designation)
 	for(var/atom/A in GLOB.SCP_list)
@@ -11,8 +5,6 @@
 			return A
 	return null
 
-// Base for all recontainment devices: powered machinery with an activation
-// cycle that ends in a recontainment hook.
 /obj/machinery/scp_recontainment
 	name = "recontainment device"
 	icon = 'icons/obj/machines/research.dmi'
@@ -29,6 +21,10 @@
 /obj/machinery/scp_recontainment/Initialize()
 	. = ..()
 	register_recontainment_device(src)
+
+/obj/machinery/scp_recontainment/interface_interact(mob/user)
+	tgui_interact(user)
+	return TRUE
 
 GLOBAL_LIST_EMPTY(recontainment_devices)
 
@@ -54,7 +50,12 @@ GLOBAL_LIST_EMPTY(recontainment_devices)
 		to_chat(user, SPAN_WARNING("\The [src] is unpowered or broken."))
 		return
 	active = TRUE
-	active_until = world.time + activate_duration
+	var/cycle_duration = activate_duration
+	if(GLOB.scp_research_director)
+		var/speed_bonus = clamp(GLOB.scp_research_director.get_tech_effect("recontainment_speed"), 0, 0.75)
+		if(speed_bonus > 0)
+			cycle_duration *= (1 - speed_bonus)
+	active_until = world.time + cycle_duration
 	on_activation(user)
 	update_icon()
 
@@ -404,11 +405,11 @@ GLOBAL_LIST_EMPTY(recontainment_devices)
 	visible_message(SPAN_NOTICE("\The [src] cycle completes. Interior decontaminated."))
 
 // ============================================================================
-// SCP-1507 PACIFICATION SPEAKER
+// SCP-1507 HANDLER LURE
 
 /obj/machinery/scp_recontainment/speaker
-	name = "SCP-1507 Pacification Speaker"
-	desc = "Broadcasts a predator call that scatters and herds pink flamingos back toward their enclosure."
+	name = "SCP-1507 Handler Lure"
+	desc = "Plays a recorded handler voice from PoI-1507 that draws the flock back toward its enclosure."
 	icon_state = "megaphone"
 	target_designation = "1507"
 	activate_duration = 30 SECONDS
@@ -416,7 +417,7 @@ GLOBAL_LIST_EMPTY(recontainment_devices)
 /obj/machinery/scp_recontainment/speaker/tgui_interact(mob/user, datum/tgui/ui)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "ScpSpeaker", "SCP-1507 PACIFICATION SPEAKER")
+		ui = new(user, src, "ScpSpeaker", "SCP-1507 HANDLER LURE")
 		ui.open()
 
 /obj/machinery/scp_recontainment/speaker/tgui_data(mob/user)
@@ -436,10 +437,307 @@ GLOBAL_LIST_EMPTY(recontainment_devices)
 	var/atom/movable/scp1507 = find_scp_atom_by_designation("1507")
 	if(scp1507)
 		lure_scp(scp1507)
-		visible_message(SPAN_NOTICE("\The [src] blares a territorial squawk!"))
+		visible_message(SPAN_NOTICE("\The [src] plays a calm, familiar voice, and the flock's plastic heads turn toward it."))
 
 /obj/machinery/scp_recontainment/speaker/on_completion()
 	var/atom/movable/scp1507 = find_scp_atom_by_designation("1507")
 	if(scp1507 && get_dist(scp1507, src) <= 3 && scp1507.SCP.research)
 		scp1507.SCP.research.set_containment_status(SCP_CONTAINED)
 		hook_scp_recontained("1507", scp1507)
+
+// ============================================================================
+// SCP-1048 CONTAINMENT CRATE
+
+/obj/machinery/scp_recontainment/bear_crate
+	name = "SCP-1048 Containment Crate"
+	desc = "A reinforced toy crate lined with an attractant. Lures SCP-1048 out of hiding and seals it for containment."
+	icon_state = "crate"
+	target_designation = "1048"
+	activate_duration = 40 SECONDS
+	var/lure_pending = FALSE
+
+/obj/machinery/scp_recontainment/bear_crate/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ScpBearCrate", "SCP-1048 CONTAINMENT CRATE")
+		ui.open()
+
+/obj/machinery/scp_recontainment/bear_crate/tgui_data(mob/user)
+	var/list/data = list()
+	data["active"] = active
+	data["time_left"] = active ? max(0, round((active_until - world.time) / 10)) : 0
+	var/mob/living/scp/scp1048/bear = find_bear()
+	var/status = "unknown"
+	if(bear && bear.SCP && bear.SCP.research)
+		status = bear.SCP.research.containment_status
+	data["scp1048_status"] = status
+	return data
+
+/obj/machinery/scp_recontainment/bear_crate/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	if(action == "activate")
+		start_activation(usr)
+		return TRUE
+
+/obj/machinery/scp_recontainment/bear_crate/proc/find_bear()
+	for(var/atom/A in GLOB.SCP_list)
+		if(istype(A, /mob/living/scp/scp1048))
+			return A
+	return null
+
+/obj/machinery/scp_recontainment/bear_crate/on_activation(mob/user)
+	var/mob/living/scp/scp1048/bear = find_bear()
+	if(!bear)
+		visible_message(SPAN_WARNING("The crate cycles, but nothing answers the attractant."))
+		return
+	priority_announcement.Announce("SCP-1048 containment crate engaged. Luring the Builder Bear.", "Containment Protocol")
+	lure_pending = TRUE
+
+/obj/machinery/scp_recontainment/bear_crate/Process()
+	if(active && lure_pending)
+		var/mob/living/scp/scp1048/bear = find_bear()
+		if(bear)
+			if(get_dist(bear, src) > 1)
+				lure_scp(bear)
+			else
+				complete_recontainment(bear)
+	..()
+
+/obj/machinery/scp_recontainment/bear_crate/proc/complete_recontainment(mob/living/scp/scp1048/bear)
+	lure_pending = FALSE
+	active = FALSE
+	if(!bear)
+		return
+	if(bear.SCP && bear.SCP.research)
+		bear.SCP.research.set_containment_status(SCP_CONTAINED)
+	hook_scp_recontained("1048", bear)
+	visible_message(SPAN_NOTICE("SCP-1048 is sealed inside the containment crate and returned to containment."))
+
+
+// ============================================================================
+// SCP-017 LIGHT CONTAINMENT CHAMBER
+
+/obj/machinery/scp_recontainment/light_chamber
+	name = "SCP-017 Light Containment Chamber"
+	desc = "A reinforced containment unit with adjustable light levels. SCP-017 is kept contained in absolute darkness."
+	icon_state = "server"
+	target_designation = "017"
+	activate_duration = 0
+	var/target_light_level = 0
+	var/chamber_light_level = 0
+	var/emergency_lights = FALSE
+	var/containment_integrity = 100
+	var/breach_risk = 0
+	var/last_light_application = -1
+
+/obj/machinery/scp_recontainment/light_chamber/proc/find_scp017()
+	for(var/mob/living/simple_animal/hostile/scp017/S in range(10, src))
+		return S
+	return null
+
+/obj/machinery/scp_recontainment/light_chamber/proc/apply_chamber_lighting()
+	var/lights_on = target_light_level > 2 || emergency_lights
+	for(var/obj/machinery/light/L in range(7, src))
+		L.seton(lights_on)
+
+/obj/machinery/scp_recontainment/light_chamber/Process()
+	if(stat & (BROKEN|NOPOWER))
+		return
+	if(chamber_light_level < target_light_level)
+		chamber_light_level++
+	else if(chamber_light_level > target_light_level)
+		chamber_light_level--
+	if(emergency_lights)
+		chamber_light_level = max(chamber_light_level, 1)
+	breach_risk = chamber_light_level * 10 + (emergency_lights ? 15 : 0)
+	if(breach_risk > 50)
+		containment_integrity = max(0, containment_integrity - 0.5)
+	else if(chamber_light_level == 0)
+		containment_integrity = min(100, containment_integrity + 0.2)
+	if(chamber_light_level != last_light_application)
+		apply_chamber_lighting()
+		last_light_application = chamber_light_level
+	var/mob/living/simple_animal/hostile/scp017/target = find_scp017()
+	if(containment_integrity <= 0)
+		trigger_017_breach(target)
+	if(target)
+		check_target_containment(target)
+	..()
+
+/obj/machinery/scp_recontainment/light_chamber/proc/check_target_containment(mob/living/simple_animal/hostile/scp017/S)
+	var/turf/T = get_turf(S)
+	if(!T)
+		return
+	if(chamber_light_level == 0 && is_dark(T, S.shadow_threshold))
+		if(S.SCP && S.SCP.research && S.SCP.research.containment_status == SCP_BREACHED)
+			S.SCP.research.set_containment_status(SCP_CONTAINED)
+			hook_scp_recontained("017", S)
+			visible_message(SPAN_NOTICE("SCP-017 settles back into the darkness and is recontained."))
+
+/obj/machinery/scp_recontainment/light_chamber/proc/trigger_017_breach(mob/living/simple_animal/hostile/scp017/target)
+	if(target)
+		if(target.SCP && target.SCP.research)
+			target.SCP.research.set_containment_status(SCP_BREACHED)
+		hook_scp_breach("017", target)
+	priority_announcement.Announce("CRITICAL: SCP-017 containment failure! Light containment chamber compromised!", "SCP-017 Containment Breach", 'sounds/effects/siren.ogg')
+	containment_integrity = 100
+	chamber_light_level = 0
+	target_light_level = 0
+	emergency_lights = FALSE
+	last_light_application = -1
+
+/obj/machinery/scp_recontainment/light_chamber/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Scp017Chamber", "SCP-017 LIGHT CHAMBER")
+		ui.open()
+
+/obj/machinery/scp_recontainment/light_chamber/tgui_data(mob/user)
+	var/list/data = list()
+	data["light_level"] = chamber_light_level
+	data["target_light"] = target_light_level
+	data["emergency_lights"] = emergency_lights ? TRUE : FALSE
+	data["containment_integrity"] = round(containment_integrity, 1)
+	data["breach_risk"] = breach_risk
+	var/mob/living/simple_animal/hostile/scp017/target = find_scp017()
+	var/status = "not detected"
+	if(target && target.SCP && target.SCP.research)
+		status = target.SCP.research.containment_status
+	data["scp017_status"] = status
+	return data
+
+/obj/machinery/scp_recontainment/light_chamber/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	var/mob/living/carbon/human/H = usr
+	var/obj/item/card/id/id_card = istype(H) ? H.GetIdCard() : null
+	if(!id_card || !(ACCESS_SCIENCE_LVL2 in id_card.access))
+		to_chat(usr, SPAN_WARNING("Requires Science access to operate."))
+		return TRUE
+	switch(action)
+		if("set_light")
+			target_light_level = clamp(text2num(params["level"]) || 0, 0, 10)
+			return TRUE
+		if("toggle_emergency")
+			emergency_lights = !emergency_lights
+			return TRUE
+	return FALSE
+
+// ============================================================================
+// SCP-263 REMOTE SHUTOFF
+
+/obj/machinery/scp_recontainment/remote_shutoff
+	name = "SCP-263 Remote Shutoff"
+	desc = "A transmitter that can remotely terminate SCP-263's anomalous broadcast."
+	icon_state = "server"
+	target_designation = "263"
+	activate_duration = 0
+	var/cooldown = 0
+	var/cooldown_time = 300 SECONDS
+	var/last_result = "Standby."
+
+/obj/machinery/scp_recontainment/remote_shutoff/proc/find_scp263()
+	for(var/atom/A in GLOB.SCP_list)
+		if(istype(A, /obj/scp263))
+			return A
+	return null
+
+/obj/machinery/scp_recontainment/remote_shutoff/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "ScpRemoteShutoff", "SCP-263 REMOTE SHUTOFF")
+		ui.open()
+
+/obj/machinery/scp_recontainment/remote_shutoff/tgui_data(mob/user)
+	var/list/data = list()
+	data["cooldown"] = max(0, round((cooldown - world.time) / 10))
+	data["last_result"] = last_result
+	var/obj/scp263/tv = find_scp263()
+	data["tv_found"] = tv ? TRUE : FALSE
+	data["tv_active"] = tv ? tv.is_broadcasting() : FALSE
+	return data
+
+/obj/machinery/scp_recontainment/remote_shutoff/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	if(action != "activate")
+		return FALSE
+	if(world.time < cooldown)
+		to_chat(usr, SPAN_WARNING("Remote shutoff recharging. Ready in [max(0, round((cooldown - world.time) / 10))] seconds."))
+		return TRUE
+	var/obj/scp263/tv = find_scp263()
+	if(!tv)
+		last_result = "No SCP-263 instance detected."
+		to_chat(usr, SPAN_WARNING(last_result))
+		return TRUE
+	if(!tv.shutdown_contest())
+		last_result = "SCP-263 is already offline."
+		to_chat(usr, SPAN_NOTICE(last_result))
+		return TRUE
+	cooldown = world.time + cooldown_time
+	last_result = "SCP-263 broadcast terminated."
+	visible_message(SPAN_NOTICE("[src] transmits a shutoff signal. SCP-263's broadcast cuts to static."))
+	hook_scp_recontained("263", tv)
+	priority_announcement.Announce("SCP-263 has been remotely deactivated.", "Containment Protocol")
+	return TRUE
+
+// ============================================================================
+// SCP-076 SEALING TERMINAL
+
+/obj/machinery/scp_recontainment/sealing_terminal
+	name = "SCP-076 Sealing Program"
+	desc = "A terminal for remotely sealing SCP-076-1's sarcophagus and monitoring SCP-076-2."
+	icon_state = "server"
+	target_designation = "076"
+	activate_duration = 0
+	var/last_result = "Standby."
+
+/obj/machinery/scp_recontainment/sealing_terminal/proc/find_sarcophagus()
+	for(var/obj/structure/scp076_sarcophagus/S in range(20, src))
+		return S
+	return null
+
+/obj/machinery/scp_recontainment/sealing_terminal/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Scp076Sealing", "SCP-076 SEALING CONTROL")
+		ui.open()
+
+/obj/machinery/scp_recontainment/sealing_terminal/tgui_data(mob/user)
+	var/list/data = list()
+	var/obj/structure/scp076_sarcophagus/sarc = find_sarcophagus()
+	data["sarcophagus_found"] = sarc ? TRUE : FALSE
+	data["scp_state"] = "unknown"
+	data["respawn_count"] = 0
+	if(sarc && sarc.contained_scp)
+		var/mob/living/scp076/abel = sarc.contained_scp
+		data["scp_state"] = abel.current_state
+		data["respawn_count"] = abel.respawn_count
+	data["last_result"] = last_result
+	return data
+
+/obj/machinery/scp_recontainment/sealing_terminal/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
+	if(action != "activate")
+		return FALSE
+	var/obj/structure/scp076_sarcophagus/sarc = find_sarcophagus()
+	if(!sarc || !sarc.contained_scp)
+		last_result = "No SCP-076-1 sarcophagus detected in range."
+		to_chat(usr, SPAN_WARNING(last_result))
+		return TRUE
+	var/mob/living/scp076/abel = sarc.contained_scp
+	if(abel.current_state != "dormant" && abel.current_state != "deceased")
+		last_result = "Cannot seal while SCP-076-2 is [abel.current_state]."
+		to_chat(usr, SPAN_WARNING(last_result))
+		return TRUE
+	abel.enter_dormant()
+	last_result = "Sarcophagus sealed remotely."
+	hook_scp_recontained("076", abel)
+	priority_announcement.Announce("SCP-076-1 sarcophagus has been sealed remotely. SCP-076-2 forced into dormant state.", "Containment Protocol")
+	return TRUE
+
+/obj/item/stock_parts/circuitboard/scp076_sealing_terminal
+	name = "SCP-076 Sealing Program (Computer Board)"
+	build_path = /obj/machinery/scp_recontainment/sealing_terminal

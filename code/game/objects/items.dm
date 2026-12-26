@@ -10,6 +10,14 @@
 	var/burn_point = null
 	var/burning = null
 	var/hitsound = SFX_SWING_HIT
+	/// Sound played when the item is taken into a hand.
+	var/pickup_sound
+	/// Sound played when the item is worn in a slot it is made for, like a belt around the waist.
+	var/equip_sound
+	/// Sound played when the item lands, or strikes anything but a living mob, after being thrown.
+	var/throw_impact_sound
+	/// Sound played when the item hits a living mob after being thrown. Falls back to hitsound.
+	var/mob_throw_hit_sound
 	var/slot_flags = 0		//This is used to determine on which slots an item can fit.
 	var/no_attack_log = FALSE			//If it's an item we don't want to log attack_logs with, set this to 1
 	pass_flags = PASS_FLAG_TABLE
@@ -49,12 +57,19 @@
 	var/slowdown_general = 0 // How much clothing is slowing you down. Negative values speeds you up. This is a genera##l slowdown, no matter equipment slot.
 	var/slowdown_per_slot[slot_last] // How much clothing is slowing you down. This is an associative list: item slot - slowdown
 	var/slowdown_accessory // How much an accessory will slow you down when attached to a worn article of clothing.
+	var/time_to_equip = 0 // deciseconds spent putting this into a worn slot by hand; hands and holsters stay instant~
+	var/time_to_unequip = 0 // deciseconds spent taking this out of a worn slot by hand~
 	var/canremove = 1 //Mostly for Ninja code at this point but basically will not allow the item to be removed if set to 0. /N
 	var/armor_type = /datum/extension/armor
 	var/list/armor
 	var/armor_degradation_speed //How fast armor will degrade, multiplier to blocked damage to get armor damage value.
+	var/armor_integrity = 0 // wear this takes before it breaks, 0 for armor that never wears out
+	var/armor_material = ARMOR_MATERIAL_METAL // which impact sounds it makes, only read when armor_integrity is set
 	var/list/allowed = null //suit storage stuff.
 	var/obj/item/device/uplink/hidden_uplink = null // All items can have an uplink hidden inside, just remember to add the triggers.
+	var/datum/identification/identity = null
+	var/identity_type = /datum/identification
+	var/init_hide_identity = FALSE
 	var/zoomdevicename = null //name used for message when binoculars/scope is used
 	var/zoom = 0 //1 if item is actively being used to zoom. For scoped guns and binoculars.
 
@@ -100,23 +115,41 @@
 
 /obj/item/Initialize()
 	. = ..()
+	if(init_hide_identity)
+		identity = new identity_type(src)
 	if(islist(armor))
 		for(var/type in armor)
 			if(armor[type]) // Don't set it if it gives no armor anyway, which is many items.
-				set_extension(src, armor_type, armor, armor_degradation_speed)
+				if(armor_integrity)
+					set_extension(src, /datum/extension/armor/ablative/integrity, armor)
+					AddElement(/datum/element/armor_impact, armor_material)
+				else
+					set_extension(src, armor_type, armor, armor_degradation_speed)
 				break
 
 /obj/item/Destroy()
+	QDEL_NULL(identity)
 	QDEL_NULL(hidden_uplink)
+	var/obj/item/storage/current_storage = istype(loc, /obj/item/storage) ? loc : null
 	if(ismob(loc))
 		var/mob/m = loc
-		m.drop_from_inventory(src)
-	var/obj/item/storage/storage = loc
-	if(istype(storage))
+		// Clear the slot WITHOUT dropping: drop_from_inventory() forceMoves
+		// us to the turf, and the turf then holds a ref to this deleted
+		// item ("unable to be GC'd" on every deleted worn item).
+		if(m.client)
+			m.client.screen -= src
+		m.u_equip(src)
+	if(current_storage)
 		// some ui cleanup needs to be done
-		storage.on_item_pre_deletion(src) // must be done before deletion
+		current_storage.on_item_pre_deletion(src) // must be done before deletion
+	// Detach from any holder before finalizing: a deleted item left in a
+	// mob's contents, a turf, or a container keeps that holder referencing
+	// the deleted datum and fails GC. Historic code dropped equipped items
+	// to the turf here, which produced the worn-gear GC floods.
+	loc = null
+	if(current_storage)
 		. = ..()
-		storage.on_item_post_deletion(src) // must be done after deletion
+		current_storage.on_item_post_deletion(src) // must be done after deletion
 	else
 		return ..()
 
@@ -227,6 +260,15 @@
 			to_chat(user, SPAN_NOTICE("You try to use your hand, but realize it is no longer attached!"))
 			return
 
+	// a worn item costs its time_to_unequip to take off; it can be stripped meanwhile so check it's still on us~
+	if(time_to_unequip && loc == user && (!user.do_equip_delay(src, time_to_unequip, TRUE) || loc != user))
+		return
+	// pulling it out of any storage costs the same; the storage can be carried off meanwhile so it must still be in reach~
+	if(time_to_unequip && istype(loc, /obj/item/storage))
+		var/obj/item/storage/S = loc
+		if(!user.do_equip_delay(src, time_to_unequip, TRUE, " from \the [S]") || loc != S || !(user.contains(S) || S.Adjacent(user)))
+			return
+
 	var/old_loc = loc
 
 	pickup(user)
@@ -304,12 +346,30 @@
 		if(user.r_hand)
 			user.r_hand.update_twohanding()
 
+	SEND_SIGNAL(src, COMSIG_ITEM_UNEQUIPPED, user)
 	SEND_SIGNAL(src, COMSIG_DROPPED_ITEM, user)
 	SEND_SIGNAL(user, COMSIG_MOB_DROPPED_ITEM, src)
 
 // called just as an item is picked up (loc is not yet changed)
 /obj/item/proc/pickup(mob/user)
 	return
+
+/obj/item/throw_impact(atom/hit_atom, datum/thrownthing/TT)
+	var/turf/impact_turf = get_turf(src)
+	. = ..()
+	// Living mobs play the hit sound from hitby(), once the hit has actually landed.
+	if(throw_impact_sound && impact_turf && !isliving(hit_atom))
+		playsound(impact_turf, throw_impact_sound, GetThrownSoundVolume(), TRUE, -1)
+
+/// Plays the sound of this thrown item striking a living mob. Called from hitby() once the hit has landed.
+/obj/item/proc/PlayThrownHitSound(mob/living/target)
+	var/hit_sound = throwforce > 0 ? (mob_throw_hit_sound || hitsound) : throw_impact_sound
+	if(hit_sound)
+		playsound(target, hit_sound, GetThrownSoundVolume(), TRUE, -1)
+
+/// Volume of this item's thrown impact sounds. Heavier items land louder.
+/obj/item/proc/GetThrownSoundVolume()
+	return min(INITIAL_THROW_IMPACT_SOUND_VOLUME * w_class, 100)
 
 // called when this item is removed from a storage item, which is passed on as S. The loc variable is already set to the new destination before this is called.
 /obj/item/proc/on_exit_storage(obj/item/storage/S as obj)
@@ -327,7 +387,7 @@
 // user is mob that equipped it
 // slot uses the slot_X defines found in setup.dm
 // for items that can be placed in multiple slots
-// note this isn't called during the initial dressing of a player
+// during the initial dressing of a player the mob holds TRAIT_SILENT_EQUIP, so no pickup or equip sounds play
 /obj/item/proc/equipped(mob/user, slot)
 	hud_layerise()
 	if(user.client)	user.client.screen |= src
@@ -342,8 +402,29 @@
 	if(M.r_hand)
 		M.r_hand.update_twohanding()
 
+	PlayEquipSound(user, slot)
+
 	SEND_SIGNAL(src, COMSIG_ITEM_EQUIPPED, user, slot)
 	SEND_SIGNAL(user, COMSIG_MOB_EQUIPPED_ITEM, src, slot)
+
+/// Plays the pickup sound for a hand, or the equip sound when worn in a slot the item is made for.
+/obj/item/proc/PlayEquipSound(mob/user, slot)
+	if(HAS_TRAIT(user, TRAIT_SILENT_EQUIP) || !get_turf(src))
+		return
+	if(slot == slot_l_hand || slot == slot_r_hand)
+		if(pickup_sound)
+			playsound(src, pickup_sound, PICKUP_SOUND_VOLUME, TRUE, ignore_walls = FALSE)
+		return
+	if(equip_sound && (slot_flags & slot_flags_enumeration["[slot]"]))
+		playsound(src, equip_sound, EQUIP_SOUND_VOLUME, TRUE, ignore_walls = FALSE)
+
+/// TRUE if user wears src in a slot it's made for; held in a hand or tucked in a pocket doesn't count~
+/// i.e; for toggle messages that talk about "your face" or "your eyes"~
+/obj/item/proc/is_worn_by(mob/user)
+	if(!user || loc != user)
+		return FALSE
+	var/slot = user.get_inventory_slot(src)
+	return slot && (slot_flags & slot_flags_enumeration["[slot]"])
 
 //Defines which slots correspond to which slot flags
 var/list/global/slot_flags_enumeration = list(
@@ -367,6 +448,12 @@ var/list/global/slot_flags_enumeration = list(
 //Set disable_warning to 1 if you wish it to not give you outputs.
 //Should probably move the bulk of this into mob code some time, as most of it is related to the definition of slots and not item-specific
 //set force to ignore blocking overwear and occupied slots
+// the words do_equip_delay() uses for this item; i.e; "You start putting on the vest."~
+/obj/item/proc/equip_delay_action(taking_off)
+	if(taking_off && istype(loc, /obj/item/storage))
+		return "taking out"
+	return taking_off ? "taking off" : "putting on"
+
 /obj/item/proc/mob_can_equip(M as mob, slot, disable_warning = 0, force = 0)
 	if(!slot) return 0
 	if(!M) return 0
@@ -559,9 +646,14 @@ var/list/global/slot_flags_enumeration = list(
 
 /obj/item/proc/get_parry_chance(mob/user)
 	. = base_parry_chance
-	if(user)
-		if(base_parry_chance || user.skill_check(SKILL_COMBAT, SKILL_TRAINED))
-			. += 10 * (user.get_skill_value(SKILL_COMBAT) - SKILL_BASIC)
+	if(!user)
+		return
+	// nobody parries while not trying to fight; help intent targets already can't make attackers miss~
+	if(user.a_intent == I_HELP)
+		return 0
+	// only real weapons parry; combat skill adds 10 percent per level above basic and never takes any away~
+	if(.)
+		. += clamp(10 * (user.get_skill_value(SKILL_COMBAT) - SKILL_BASIC), 0, 75)
 
 /obj/item/proc/on_disarm_attempt(mob/target, mob/living/attacker)
 	if(force < 1)
@@ -619,6 +711,7 @@ var/list/global/slot_flags_enumeration = list(
 			)
 
 		eyes.damage += rand(3,4)
+		eyes.owner?.pain_cache = null // limb pain counts eye damage too~
 		if(eyes.damage >= eyes.min_bruised_damage)
 			if(M.stat != 2)
 				if(!BP_IS_ROBOTIC(eyes)) //robot eyes bleeding might be a bit silly
@@ -887,7 +980,7 @@ modules/mob/living/carbon/human/life.dm if you die, you will be zoomed out.
 	. = (!throwing) ? ..() : FALSE
 
 /// Called when this item is microwaved. Return an instance of an atom to add it to the microwave's list.
-/obj/item/proc/microwave_act(obj/machinery/microwave/M)
+/obj/item/proc/microwave_act(obj/M)
 	return
 
 /obj/item/proc/has_embedded()
@@ -938,6 +1031,7 @@ GLOBAL_LIST_INIT(items_conversion_blacklist, list(
 	/obj/item/clothing/under/scp/scp912,
 	/obj/item/storage/belt/holster/security/tactical/full912pistol,
 	/obj/item/material/twohanded/baseballbat/scp2398,
+	/obj/item/reagent_containers/food/snacks/scpXXXX,
 	/obj/item/card/id/captains_spare) \
 	+ typesof(/obj/item/spellbook) \
 	+ typesof(/obj/item/card/id/centcom) \

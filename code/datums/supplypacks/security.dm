@@ -43,6 +43,14 @@
 	containername = "tactical armor crate"
 	access = ACCESS_ARMORY
 
+/decl/hierarchy/supply_pack/security/plates
+	name = "Armor - Replacement plates"
+	contains = list(/obj/item/clothing/accessory/armorplate/medium = 4)
+	cost = 20
+	containertype = /obj/structure/closet/crate/secure
+	containername = "armor plate crate"
+	access = ACCESS_ARMORY
+
 /decl/hierarchy/supply_pack/security/blackguards
 	name = "Armor - Arm and leg guards, black"
 	contains = list(/obj/item/clothing/accessory/armguards = 2,
@@ -157,7 +165,7 @@
 
 /decl/hierarchy/supply_pack/security/shotgun
 	name = "Weapons - Shotgun"
-	contains = list(/obj/item/gun/projectile/shotgun/pump/combat = 2)
+	contains = list(/obj/item/gun/projectile/scp/shotgun/spas12 = 2)
 	cost = 60
 	containertype = /obj/structure/closet/crate/secure/weapon
 	containername = "shotgun crate"

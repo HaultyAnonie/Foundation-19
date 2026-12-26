@@ -120,6 +120,10 @@
 	udder = new(50, src)
 	. = ..()
 
+/mob/living/simple_animal/friendly/cow/Destroy()
+	QDEL_NULL(udder)
+	. = ..()
+
 /mob/living/simple_animal/friendly/cow/attackby(obj/item/O as obj, mob/user as mob)
 	var/obj/item/reagent_containers/glass/G = O
 	if(stat == CONSCIOUS && istype(G) && G.is_open_container())
@@ -183,6 +187,10 @@
 
 /mob/living/simple_animal/friendly/sheep/Initialize()
 	udder = new(50, src)
+	. = ..()
+
+/mob/living/simple_animal/friendly/sheep/Destroy()
+	QDEL_NULL(udder)
 	. = ..()
 
 /mob/living/simple_animal/friendly/sheep/attackby(obj/item/O as obj, mob/user as mob)
@@ -273,20 +281,13 @@ var/global/chicken_count = 0
 	skin_material = MATERIAL_SKIN_FEATHERS
 
 	var/eggsleft = 0
-	var/body_color
 
 	ai_holder_type = /datum/ai_holder/simple_animal/passive/chicken
 	say_list_type = /datum/say_list/chicken
 
 /mob/living/simple_animal/friendly/chicken/Initialize()
 	. = ..()
-	if(!body_color)
-		body_color = pick( list("brown","black","white") )
-	icon_state = "chicken_[body_color]"
-	icon_living = "chicken_[body_color]"
-	icon_dead = "chicken_[body_color]_dead"
-	pixel_x = rand(-6, 6)
-	pixel_y = rand(0, 10)
+	AddElement(/datum/element/animal_variety, "chicken", pick("brown", "black", "white"), TRUE)
 	chicken_count += 1
 
 /mob/living/simple_animal/friendly/chicken/death(gibbed, deathmessage, show_dead_message)

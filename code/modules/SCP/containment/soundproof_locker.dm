@@ -21,7 +21,7 @@
 
 /obj/structure/scp_soundproof_locker/on_update_icon()
 	if(open)
-		icon_state = "acloset_open"
+		icon_state = "aclosetopen"
 	else
 		icon_state = "acloset"
 
@@ -40,7 +40,7 @@
 	if(istype(W, /obj/item/card/id))
 		if(locked)
 			var/obj/item/card/id/id = W
-			if(id.check_access(required_access))
+			if(id.check_access_list(list(required_access))) // access ids are strings; check_access() wants an atom
 				locked = !locked
 				to_chat(user, SPAN_NOTICE("You [locked ? "lock" : "unlock"] \the [src]."))
 			else
@@ -69,9 +69,10 @@
 	var/obj/item/card/id/id = user.GetIdCard()
 	if(!id)
 		return FALSE
-	return id.check_access(required_access)
+	return id.check_access_list(list(required_access))
 
 /obj/structure/scp_soundproof_locker/scp066
 	name = "SCP-066 soundproof containment locker"
 	scp_designation = "066"
 	required_access = ACCESS_SCIENCE_LVL2
+	stored_item_type = /mob/living/simple_animal/friendly/retaliate/scp066

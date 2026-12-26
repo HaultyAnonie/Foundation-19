@@ -19,6 +19,8 @@
 
 	//Config
 
+	ai_controller_type = /datum/ai_controller/scp173
+
 	/// Amount of the attack cooldown
 	var/snap_cooldown_time = 4 SECONDS
 	/// Amount of light fixture break cooldown
@@ -60,12 +62,22 @@
 	var/list/next_blinks_join_time = list()
 	/// Current attack cooldown
 	var/snap_cooldown
+	/// Temporarily treated as unwatched due to SCP-247's illusion
+	var/illusion_unwatched_until = 0
+	/// Humans selected by the player for automatic snaps
+	var/list/marked_targets = list()
+	/// True while the default click handler is processing a plain left-click on a human
+	var/marking_target_click = FALSE
+	/// Target selected during the current click, used to trigger an immediate melee snap
+	var/mob/living/carbon/human/target_marked_by_click
 	/// Current light break cooldown
 	var/light_break_cooldown
 	/// Cooldown for defecation...
 	var/defecation_cooldown
 	/// Simple cooldown for warning message for passive breach
 	var/warning_cooldown
+	/// Number of acidic degradation warnings announced during the current buildup
+	var/warning_announcement_count = 0
 	/// Same, but for breaching effect
 	var/breach_cooldown
 	/// This one to avoid sound spam when opening doors
@@ -79,6 +91,10 @@
 	var/turf/target_pos_last
 	//AI's current target
 	var/atom/movable/target
+	var/next_ai_scan = 0
+	var/next_ai_path = 0
+	var/next_cage_call = 0
+	var/list/ai_cached_targets = list()
 
 /mob/living/scp173/Initialize()
 	SCP = new /datum/scp(
@@ -98,6 +114,7 @@
 	add_language(LANGUAGE_GUTTER, FALSE)
 	add_language(LANGUAGE_SIGN, FALSE)
 	add_language(LANGUAGE_ENGLISH, FALSE)
+	AddElement(/datum/element/waddling)
 	return ..()
 
 /mob/living/scp173/Destroy()
@@ -105,9 +122,25 @@
 		H.disable_blink(src)
 	next_blinks = null
 	next_blinks_join_time = null
+	marked_targets = null
 	clear_target()
 
 	return ..()
+
+/mob/living/scp173/ClickOn(atom/A, params)
+	var/list/modifiers = params2list(params)
+	if(!ishuman(A) || modifiers["right"] || modifiers["middle"] || modifiers["shift"] || modifiers["alt"] || modifiers["ctrl"])
+		return ..()
+
+	target_marked_by_click = null
+	marking_target_click = TRUE
+	. = ..()
+	marking_target_click = FALSE
+	var/mob/living/carbon/human/H = target_marked_by_click
+	target_marked_by_click = null
+	if(H && (H in marked_targets))
+		TrySnapMarkedTarget(H)
+	return .
 
 /mob/living/scp173/say(message)
 	return // lol you can't talk
@@ -115,7 +148,10 @@
 /mob/living/scp173/Move(a,b,f)
 	if(IsBeingWatched())
 		return FALSE
-	return ..()
+	. = ..()
+	if(.)
+		TrySnapMarkedTargets()
+	return .
 
 /mob/living/scp173/face_atom(atom/A)
 	if(IsBeingWatched())
@@ -126,6 +162,9 @@
 	return -5
 
 /mob/living/scp173/UnarmedAttack(atom/A)
+	if(marking_target_click && ishuman(A))
+		MarkTarget(A)
+		return
 	if(IsBeingWatched() || incapacitated())// We can't do anything while being watched
 		return
 	if(ishuman(A))
@@ -144,9 +183,11 @@
 		playsound(loc, pick('sounds/scp/spook/NeckSnap1.ogg', 'sounds/scp/spook/NeckSnap3.ogg'), 50, 1)
 		show_sound_effect(loc, src)
 		H.death()
+		marked_targets -= H
 		return
 	if(istype(A, /obj/machinery/door))
-		OpenDoor(A)
+		if(door_cooldown <= world.time)
+			INVOKE_ASYNC(src, TYPE_PROC_REF(/mob/living/scp173, OpenDoor), A)
 		return
 	if(istype(A,/obj/machinery/floor_light))
 		if(get_area(A) == spawn_area)
@@ -189,6 +230,52 @@
 		QDEL_NULL(C)
 	return
 
+/mob/living/scp173/RangedAttack(atom/A, params)
+	if(marking_target_click && ishuman(A))
+		MarkTarget(A)
+		return
+	return ..()
+
+/mob/living/scp173/proc/MarkTarget(mob/living/carbon/human/H)
+	if(!H || QDELETED(H))
+		return FALSE
+	if(H.SCP)
+		to_chat(src, SPAN_WARNING("<I>[H] is a fellow SCP!</I>"))
+		return FALSE
+	if(H.stat == DEAD)
+		to_chat(src, SPAN_WARNING("<I>[H] is already dead!</I>"))
+		return FALSE
+
+	if(H in marked_targets)
+		marked_targets -= H
+		to_chat(src, SPAN_NOTICE("You unmark [H]."))
+		return FALSE
+
+	marked_targets |= H
+	if(marking_target_click)
+		target_marked_by_click = H
+	to_chat(src, SPAN_NOTICE("You mark [H] as your target."))
+	return TRUE
+
+/mob/living/scp173/proc/TrySnapMarkedTarget(mob/living/carbon/human/H)
+	if(!H || !(H in marked_targets))
+		return FALSE
+	if(QDELETED(H) || H.stat == DEAD || H.SCP)
+		marked_targets -= H
+		return FALSE
+	if(!Adjacent(H) || IsBeingWatched() || incapacitated() || snap_cooldown > world.time)
+		return FALSE
+	UnarmedAttack(H)
+	return TRUE
+
+/mob/living/scp173/proc/TrySnapMarkedTargets()
+	if(!LAZYLEN(marked_targets))
+		return FALSE
+	for(var/mob/living/carbon/human/H in marked_targets.Copy())
+		if(TrySnapMarkedTarget(H))
+			return TRUE
+	return FALSE
+
 /mob/living/scp173/Life()
 	. = ..()
 	var/list/our_view = dview(9, istype(loc, /obj/structure/scp173_cage) ? loc : src) //In case we are caged, we must see if our cage is being looked at rather than us
@@ -205,9 +292,7 @@
 		return
 	if(world.time > defecation_cooldown)
 		Defecate()
-	if(IsBeingWatched() || client) // AI controls from here
-		return
-	handle_AI()
+	TrySnapMarkedTargets()
 
 /mob/living/scp173/ClimbCheck(atom/A)
 	if(IsBeingWatched())
@@ -234,6 +319,8 @@
 	. = ..()
 	if(bump_attack && ishuman(A))
 		UnarmedAttack(A)
+	if(A in marked_targets)
+		TrySnapMarkedTarget(A)
 
 // Someone decided to put 173 into it? Good lord, it's over!
 // P.S. Only humans can activate 914, so no powergaming here
@@ -266,17 +353,19 @@
 /mob/living/scp173/proc/IsBeingWatched()
 	if(ignore_vision) // Nobody can stop us now
 		return FALSE
+	if(world.time < illusion_unwatched_until)
+		return FALSE
 	// Same as before, cage needs to be used as reference rather than 173
 	var/atom/A = src
 	if(istype(loc, /obj/structure/scp173_cage))
 		A = loc
 	for(var/mob/living/L in dview(9, A))
-		if((istype(L, /mob/living/simple_animal/friendly/scp131)) && (InCone(L, L.dir)))
+		if((istype(L, /mob/living/simple_animal/friendly/scp131)) && A.InCone(L, L.dir))
 			return TRUE
 		if(!istype(L, /mob/living/carbon/human))
 			continue
 		var/mob/living/carbon/human/H = L
-		if(H.SCP)
+		if(QDELETED(H) || H.stat == DEAD || H.SCP)
 			continue
 		if(H.can_see(A))
 			return TRUE
@@ -333,6 +422,8 @@
 	src.visible_message("\The [src] slices \the [A]'s controls[check ? ", ripping it open!" : ", breaking it!"]")
 
 /mob/living/scp173/proc/Defecate()
+	if(!client && !scp_can_run_autonomous_ai(src))
+		return
 	var/feces_amount = CheckFeces()
 	if(feces_amount >= 30 && (!SCP.has_minimum_players()) && !client) //If we're lowpop we cant breach ourselves
 		return
@@ -349,9 +440,14 @@
 		warning_cooldown = world.time + 5 MINUTES // Just in case 173 doesn't immediately leave the area
 		priority_announcement.Announce("ALERT! SCP-173's containment zone security measures have shut down due to severe acidic degradation. Security personnel are to report to the location and secure the threat as soon as possible.", "Containment Failure", 'sounds/AI/173.ogg')
 		BreachEffect()
-	else if((feces_amount >= 40) && world.time > warning_cooldown) // Warning, after ~20 minutes
-		warning_cooldown = world.time + 2 MINUTES
-		priority_announcement.Announce("ATTENTION! SCP-173's containment zone is suffering from mild acidic degradation. Janitorial services involvement is required.", "Acidic Degredation", 'sounds/AI/acidic_degredation.ogg')
+	else if(feces_amount >= 40)
+		if(warning_announcement_count < 3 && world.time > warning_cooldown) // Warn at 15 minutes from breach, then repeat twice
+			warning_cooldown = world.time + 5 MINUTES
+			warning_announcement_count++
+			priority_announcement.Announce("ATTENTION! SCP-173's containment zone is suffering from mild acidic degradation. Janitorial services involvement is required.", "Acidic Degredation", 'sounds/AI/acidic_degredation.ogg')
+	else
+		warning_announcement_count = 0
+		warning_cooldown = 0
 
 /mob/living/scp173/proc/CheckFeces(containment_zone = TRUE) // Proc that returns amount of 173 feces in the area
 	var/area/A = get_area(src)
@@ -375,21 +471,27 @@
 // 173 AI procs
 
 /mob/living/scp173/proc/handle_AI()
+	if(!ai_controller)
+		return
 	if(istype(loc, /obj/structure/scp173_cage))
-		loc.relaymove(src, NORTH)
+		if(world.time >= next_cage_call)
+			next_cage_call = world.time + 10
+			INVOKE_ASYNC(loc, TYPE_PROC_REF(/atom, relaymove), src, NORTH)
 		return
 
-	var/list/possible_human_targets = list()
+	if(world.time >= next_ai_scan)
+		next_ai_scan = world.time + 4
+		ai_cached_targets.Cut()
+		for(var/mob/living/carbon/human/H in dview(18, src))
+			if(QDELETED(H) || H.SCP || H.stat == DEAD)
+				continue
+			if(get_dist(src, H) > target_track_distance + 2)
+				continue
+			ai_cached_targets += H
 
-	for(var/mob/living/carbon/human/H in dview(18, src)) //Identifies possible human targets. Range is double regular view to allow 173 to pursue tarets outside of world.view to make evading him harder.
-		if(H.SCP || H.stat == DEAD)
-			continue
-		if(!LAZYLEN(get_path_to(src, H, flee_distance * 2, min_target_dist = 1)))
-			continue
-		possible_human_targets += H
-
-	if(target)
-		LAZYADD(possible_human_targets, target)
+	var/list/possible_human_targets = ai_cached_targets.Copy()
+	if(ishuman(target) && !(target in possible_human_targets))
+		possible_human_targets += target
 
 	if(target) //this will handle any invalid targets
 		if(ishuman(target))
@@ -397,8 +499,9 @@
 			var/turf/target_turf_current = get_turf(target)
 			if(H.stat == DEAD || (get_dist(src, target) >= target_track_distance))
 				clear_target()
-			if(target && (target_pos_last != target_turf_current))
-				steps_to_target = get_path_to(src, target_turf_current, flee_distance * 2, min_target_dist = 1)		//if our target changes positions we recalculate our path
+			if(target && (target_pos_last != target_turf_current) && world.time >= next_ai_path)
+				next_ai_path = world.time + 2
+				steps_to_target = get_path_to(src, target_turf_current, flee_distance * 2, min_target_dist = 1)
 				target_pos_last = target_turf_current
 				if(!LAZYLEN(steps_to_target))
 					clear_target()
@@ -407,19 +510,24 @@
 			if(L.get_status() != LIGHT_OK)
 				clear_target()
 		else if(isturf(target))
-			if((LAZYLEN(possible_human_targets)) && LAZYLEN(steps_to_target) < wander_distance) //If we get a possible target or if our wandering target is invalid and we arent currently fleeing we stop wandering and remove our wander target
+			if((LAZYLEN(possible_human_targets)) && LAZYLEN(steps_to_target) < wander_distance)
 				clear_target()
 
 	if(target)
-		move_to_target()
-		if((get_dist(loc, get_turf(target)) > 1) || IsBeingWatched())
+		if(!isturf(target) && get_dist(src, target) <= 1)
+			if(!IsBeingWatched() && world.time > snap_cooldown)
+				face_atom(target)
+				UnarmedAttack(target)
 			return
-		if(!isturf(target) && (world.time > snap_cooldown)) //If 173 has a non wander (non turf) target, and we are in range, we will attack
+		move_to_target()
+		if(!target || (get_dist(src, get_turf(target)) > 1) || IsBeingWatched())
+			return
+		if(!isturf(target) && (world.time > snap_cooldown))
 			if(IsBeingWatched())
 				return
 			face_atom(target)
 			UnarmedAttack(target)
-		else //Otherwise, we just wipe the target turf 173 was wandering to
+		else if(isturf(target))
 			clear_target()
 		return
 
@@ -471,11 +579,19 @@
 	LAZYCLEARLIST(steps_to_target)
 
 /mob/living/scp173/proc/move_to_target() //Moves 173 towards the target using steps list and also deals with any obstacles
-	if(!target || !LAZYLEN(steps_to_target))
-		clear_target()
-		return
+	if(!target)
+		return FALSE
+	if(!LAZYLEN(steps_to_target))
+		if(get_dist(src, target) > 1)
+			clear_target()
+		return FALSE
+	if(IsBeingWatched() || !ai_controller)
+		return FALSE
 
 	var/turf/step_turf = steps_to_target[1]
+	if(!step_turf)
+		clear_target()
+		return FALSE
 
 	for(var/obj/obstacle in step_turf.contents) //we will handle any obstacles, if there are any, instead of moving
 		if(istype(obstacle, /obj/machinery/door))
@@ -485,25 +601,23 @@
 			if((get_area(D) == spawn_area) && (istype(D, /obj/machinery/door/blast)))
 				continue
 			UnarmedAttack(D)
-			return
+			return FALSE
 		else if(obstacle.can_climb(src)) //If we can climb it, we should
 			obstacle.do_climb(src)
-			return
+			return FALSE
 		else if(istype(obstacle, /obj/structure/window) || istype(obstacle, /obj/structure/grille))
 			UnarmedAttack(obstacle)
-			return
+			return FALSE
 
-	for(var/move=0, move < tile_move_range, move++)
-		if(!steps_to_target)
-			break
-		step_turf = steps_to_target[1]
-		step_towards(src, step_turf)
-		if(get_turf(src) != step_turf) //if for whatever reason we are unable to move to the next turf, we stop
-			if(step_turf.contains_dense_objects_whitelist(list(/obj/machinery/door, /obj/structure/window, /obj/structure/grille)) || get_area(step_turf) == spawn_area) //if we are blocked by something we cant break, we clear our target
-				clear_target()
-			break
-		else
-			LAZYREMOVE(steps_to_target, step_turf)
+	var/move_result = ai_controller.move_to_turf(step_turf)
+	if(move_result == MOVEMENT_SUCCESSFUL)
+		LAZYREMOVE(steps_to_target, step_turf)
+		return TRUE
+	if(move_result == MOVEMENT_ON_COOLDOWN)
+		return FALSE
+	if(step_turf.contains_dense_objects_whitelist(list(/obj/machinery/door, /obj/structure/window, /obj/structure/grille)) || get_area(step_turf) == spawn_area)
+		clear_target()
+	return FALSE
 
 /mob/living/scp173/proc/get_viable_light_target() //Gets a viable light bulb target
 	for(var/obj/machinery/light/light_in_view in dview(9, src))
@@ -515,6 +629,23 @@
 			continue
 		return light_in_view
 	return null
+
+/datum/ai_controller/scp173
+	process_interval = 1
+	idle_process_interval = 1
+	move_interval = 2
+
+/datum/ai_controller/scp173/setup_behavior()
+	behavior = new /datum/bt_node/action/scp173_think
+
+/datum/bt_node/action/scp173_think/tick(datum/ai_controller/controller)
+	var/mob/living/scp173/statue = controller.get_pawn()
+	if(!istype(statue))
+		return BT_FAILURE
+	if(statue.IsBeingWatched())
+		return BT_RUNNING
+	statue.handle_AI()
+	return BT_RUNNING
 
 // 173 Cage
 
@@ -532,6 +663,8 @@
 	var/damage_state_max = 5
 
 /obj/structure/scp173_cage/MouseDrop_T(atom/movable/dropping, mob/user) // When someone drags 173 onto the cage
+	if(!isliving(user) || user.stat != CONSCIOUS || user.incapacitated() || !user.Adjacent(src) || !user.Adjacent(dropping))
+		return FALSE
 	if(locate(/mob/living) in contents)
 		to_chat(user, SPAN_WARNING("\The [src] is already full!"))
 		return FALSE

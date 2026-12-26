@@ -8,7 +8,32 @@
 		else
 			E.attack_hand(src)
 	else
+		// a worn slot costs the item's time_to_equip; only wait if it fits so nobody waits just to be told it doesn't~
+		if(W?.time_to_equip && W.mob_can_equip(src, slot, TRUE) && !do_equip_delay(W, W.time_to_equip))
+			return
 		equip_to_slot_if_possible(W, slot)
+
+// waits out time_to_equip or time_to_unequip with a message for us and onlookers; FALSE when cancelled or one is already running~
+// self_where and others_where finish the sentence; i.e; " from your hip holster" and " from his hip holster"~
+/mob/proc/do_equip_delay(obj/item/I, delay, taking_off = FALSE, self_where = "", others_where = null)
+	if(delay <= 0)
+		return TRUE
+	// an item already in our hands comes out instantly~
+	if(taking_off && (I == get_active_hand() || I == get_inactive_hand()))
+		return TRUE
+	// one equip wait at a time; spam clicks are dropped here so messages and waits never stack~
+	if(DOING_INTERACTION(src, "equip_delay"))
+		return FALSE
+	if(isnull(others_where))
+		others_where = self_where
+	var/action = I.equip_delay_action(taking_off)
+	visible_message(SPAN_NOTICE("\The [src] starts [action] \the [I][others_where]."), SPAN_NOTICE("You start [action] \the [I][self_where]."), range = max(1, I.w_class))
+	// walking is fine; swapping hands or the held item or getting stunned cancels it~
+	if(do_after(src, delay, do_flags = DO_DEFAULT | DO_USER_CAN_MOVE, interaction_key = "equip_delay"))
+		return TRUE
+	if(!QDELETED(src) && !QDELETED(I))
+		to_chat(src, SPAN_WARNING("You stop [action] \the [I]."))
+	return FALSE
 
 /mob/proc/put_in_any_hand_if_possible(obj/item/W as obj, del_on_fail = 0, disable_warning = 1, redraw_mob = 1)
 	if(equip_to_slot_if_possible(W, slot_l_hand, del_on_fail, disable_warning, redraw_mob))
@@ -81,17 +106,27 @@ var/list/slot_equipment_priority = list( \
 
 //puts the item "W" into an appropriate slot in a human's inventory
 //returns 0 if it cannot, 1 if successful
-/mob/proc/equip_to_appropriate_slot(obj/item/W, skip_store = 0)
+/mob/proc/equip_to_appropriate_slot(obj/item/W, skip_store = 0, skip_ears = 0, skip_belt = 0)
 	if(!istype(W)) return 0
 
-	for(var/slot in slot_equipment_priority)
-		if(skip_store)
-			if(slot == slot_s_store || slot == slot_l_store || slot == slot_r_store)
-				continue
-		if(equip_to_slot_if_possible(W, slot, del_on_fail=0, disable_warning=1, redraw_mob=1))
-			return 1
+	var/slot = get_appropriate_slot(W, skip_store, skip_ears, skip_belt)
+	if(slot && equip_to_slot_if_possible(W, slot, del_on_fail=0, disable_warning=1, redraw_mob=1))
+		return 1
 
 	return 0
+
+// the first slot in slot_equipment_priority that W fits without equipping it; null when none does~
+// quick-equip uses it to know whether a wait is worth starting before it starts one~
+/mob/proc/get_appropriate_slot(obj/item/W, skip_store = 0, skip_ears = 0, skip_belt = 0)
+	for(var/slot in slot_equipment_priority)
+		if(skip_store && (slot == slot_s_store || slot == slot_l_store || slot == slot_r_store))
+			continue
+		if(skip_ears && (slot == slot_l_ear || slot == slot_r_ear))
+			continue
+		if(skip_belt && slot == slot_belt)
+			continue
+		if(W.mob_can_equip(src, slot, TRUE))
+			return slot
 
 /mob/proc/equip_to_storage(obj/item/newitem)
 	// Try put it in their backpack
@@ -108,27 +143,31 @@ var/list/slot_equipment_priority = list( \
 			return S
 
 // This proc is for inserting items when game is active, as opposed to proc above, which I think is used for outfits.
-/mob/proc/equip_to_storage_active(obj/item/I)
+// Humans try holsters, open storage, the belt and pockets before this; see /mob/living/carbon/human/equip_to_storage_active().
+// silent: skip the storage's own "puts X into Y" message, for callers that say where it went themselves.
+/mob/proc/equip_to_storage_active(obj/item/I, silent = FALSE)
 	// Try put it in their backpack
 	if(istype(src.back,/obj/item/storage))
 		var/obj/item/storage/backpack = src.back
 		if(backpack.can_be_inserted(I, null, 1))
-			backpack.handle_item_insertion(I)
+			backpack.handle_item_insertion(I, silent)
 			if (backpack.use_sound) // Play sound if item is inserted into the backpack.
 				playsound(backpack.loc, backpack.use_sound, 50, 1, -5)
 			return TRUE
 		// If you can't insert object into the backpack - look for other storage spaces inside of it, like boxes.
 		for(var/obj/item/storage/S in backpack.contents)
 			if(S.can_be_inserted(I, null, 1))
-				S.handle_item_insertion(I)
+				S.handle_item_insertion(I, silent)
 				if (S.use_sound)
 					playsound(S.loc, S.use_sound, 50, 1, -5)
 				return TRUE
 
 	// Try to place it in any item that can store stuff, on the mob.
 	for(var/obj/item/storage/S in src.contents)
+		if(S == I) // never into itself
+			continue
 		if(S.can_be_inserted(I, null, 1))
-			S.handle_item_insertion(I)
+			S.handle_item_insertion(I, silent)
 			if (S.use_sound)
 				playsound(S.loc, S.use_sound, 50, 1, -5)
 			return TRUE

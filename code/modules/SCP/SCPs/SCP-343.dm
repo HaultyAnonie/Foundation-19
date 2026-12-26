@@ -11,6 +11,25 @@
 
 	roundstart_traits = list(TRAIT_ADVANCED_TOOL_USER)
 
+	/// Next world.time the benevolent presence may speak.
+	var/next_phrase = 0
+	/// How often the presence murmurs a calming line.
+	var/phrase_interval = 45 SECONDS
+	/// Range at which his calming presence is felt.
+	var/presence_range = 6
+	var/static/list/pleasant_phrases = list(
+		"Peace be with you.",
+		"Do not be afraid. All things pass.",
+		"Every ending is a beginning.",
+		"The universe is kinder than you think.",
+		"You are loved, whether you know it or not.",
+		"Be gentle with yourself.",
+		"Even the longest night ends.",
+		"Kindness costs nothing and means everything.",
+		"You are more than your suffering.",
+		"The walls of this place are... suggestions.",
+	)
+
 	//Config
 
 	///Cooldown for our phasing ability
@@ -74,7 +93,7 @@
 	///Cooldow tracker for our phasing ability
 /mob/living/carbon/human/scp343/Initialize(mapload, new_species = "SCP-343")
 	. = ..()
-	SCP = new /datum/scp(
+	SCP = new /datum/scp/god(
 		src,
 		"strange elderly man",
 		SCP_SAFE,
@@ -91,7 +110,13 @@
 		update_mutations()
 		update_sight()
 
-	add_verb(src, /mob/living/carbon/human/scp343/verb/object_phase)
+	add_verb(src, list(
+		/mob/living/carbon/human/scp343/verb/object_phase,
+		/mob/living/carbon/human/scp343/verb/change_shell,
+		/mob/living/carbon/human/scp343/verb/conjure,
+		/mob/living/carbon/human/scp343/verb/cleanse,
+		/mob/living/carbon/human/scp343/verb/divine_step,
+	))
 
 	SCP.min_time = 15 MINUTES
 	SCP.min_playercount = 20
@@ -99,7 +124,59 @@
 	if(SCP && SCP.research)
 		SCP.research.set_containment_status(SCP_CONTAINED)
 
+// 343 is a benevolent, godlike presence. Looking upon him RESTORES sanity
+// rather than draining it -- he's the only SCP whose exposure heals.
+/datum/scp/god
+
+/datum/scp/god/OnExamine(datum/source, mob/examinee)
+	if(!ishuman(examinee))
+		return
+	var/mob/living/carbon/human/H = examinee
+	// Anomalies are immune to each other; no self-healing loops either.
+	if(H.SCP)
+		return
+	if(H.sanity)
+		// Calming presence: +4 sanity, and eases SCP-exposure trauma --
+		// having met a benevolent god makes the other anomalies less awful.
+		H.sanity.adjust_sanity(4, "scp343_gaze")
+		H.sanity.remove_trauma(TRAUMA_SCP_EXPOSURE, 5)
+		H.sanity.hallucination_level = max(0, H.sanity.hallucination_level - 5)
+		if(prob(10))
+			to_chat(examinee, SPAN_NOTICE("A strange calm washes over you as you look upon [H]."))
+	// Codex + job designation info still apply.
+	codex_on_first_examine(H, designation)
+	var/datum/job/job = SSjobs.get_by_title(H.job)
+	if(job && (job.department_flag & (COM|SCI|SEC)))
+		to_chat(examinee, SPAN_CLASS("scp", "You know this is SCP-[designation]!"))
+
 //Mechanics
+
+/mob/living/carbon/human/scp343/Life()
+	. = ..()
+	if(stat == DEAD)
+		return
+	process_benevolent_presence()
+
+/mob/living/carbon/human/scp343/proc/process_benevolent_presence()
+	if(world.time < next_phrase)
+		return
+	next_phrase = world.time + phrase_interval
+	var/list/hearers = list()
+	for(var/mob/living/carbon/human/H in range(presence_range, src))
+		if(H == src || H.stat == DEAD || H.SCP)
+			continue
+		if(H.client)
+			hearers += H
+		if(H.sanity)
+			H.sanity.adjust_sanity(1, "scp343_presence")
+			H.sanity.hallucination_level = max(0, H.sanity.hallucination_level - 2)
+		if(H.health < H.maxHealth)
+			H.adjustBruteLoss(-2)
+			H.adjustFireLoss(-2)
+			H.adjustToxLoss(-1)
+			H.adjustOxyLoss(-1)
+	if(length(hearers) && length(pleasant_phrases))
+		say(pick(pleasant_phrases))
 
 //Overrides
 
@@ -160,3 +237,68 @@
 
 /mob/living/carbon/human/scp343/movement_delay()
 	return move_delay
+
+/mob/living/carbon/human/scp343/verb/conjure()
+	set name = "Conjure"
+	set category = "SCP"
+	set desc = "Bring food or drink into existence from nothing."
+	var/choice = tgui_input_list(src, "What would you like to bring into existence?", "Conjure", list("Cheese Wheel", "Meat Steak", "Wine Bottle"))
+	if(!choice)
+		return
+	var/path
+	switch(choice)
+		if("Cheese Wheel")
+			path = /obj/item/reagent_containers/food/snacks/sliceable/cheesewheel
+		if("Meat Steak")
+			path = /obj/item/reagent_containers/food/snacks/meatsteak
+		if("Wine Bottle")
+			path = /obj/item/reagent_containers/food/drinks/bottle/wine
+	if(!path)
+		return
+	var/turf/T = get_turf(src)
+	if(!T)
+		return
+	var/obj/item/I = new path(T)
+	visible_message(SPAN_NOTICE("\The [src] gestures, and \a [I] simply appears out of nothing."))
+	hook_scp_interaction("343", src, "conjured [I.name]")
+
+/mob/living/carbon/human/scp343/verb/cleanse()
+	set name = "Cleanse"
+	set category = "SCP"
+	set desc = "Wash away affliction from someone nearby."
+	var/mob/living/carbon/human/target
+	for(var/mob/living/carbon/human/H in oview(src, 2))
+		if(H != src && H.stat != DEAD && !H.SCP)
+			target = H
+			break
+	if(!target)
+		to_chat(src, SPAN_WARNING("There is no one nearby to cleanse."))
+		return
+	if(length(target.diseases))
+		for(var/datum/disease/D in target.diseases.Copy())
+			D.Cure()
+	target.adjustToxLoss(-50)
+	target.adjustBruteLoss(-25)
+	target.adjustFireLoss(-25)
+	if(target.sanity)
+		target.sanity.adjust_sanity(25, "scp343_cleanse")
+		target.sanity.hallucination_level = 0
+	target.visible_message(SPAN_NOTICE("\The [src] lays a hand on [target], and a calm light washes their afflictions away."), SPAN_NOTICE("A warm, weightless calm washes over you. Your afflictions are gone."))
+	hook_scp_interaction("343", src, "cleansed [target.real_name]")
+
+/mob/living/carbon/human/scp343/verb/divine_step()
+	set name = "Divine step"
+	set category = "SCP"
+	set desc = "Step through reality to somewhere nearby."
+	var/list/candidates = list()
+	for(var/turf/T in range(7, src))
+		if(T.density || !istype(T, /turf/simulated/floor))
+			continue
+		candidates += T
+	if(!length(candidates))
+		to_chat(src, SPAN_WARNING("There is nowhere to step to."))
+		return
+	var/turf/dest = pick(candidates)
+	visible_message(SPAN_NOTICE("\The [src] simply... steps out of reality."))
+	forceMove(dest)
+	visible_message(SPAN_NOTICE("\The [src] steps back into reality nearby."))

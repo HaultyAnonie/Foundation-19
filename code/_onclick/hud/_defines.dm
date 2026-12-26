@@ -89,6 +89,7 @@
 #define ui_sanity "EAST-1:28,CENTER+2:15"
 #define ui_internal "EAST-1:28,CENTER+1:17"
 #define ui_blink "EAST-1:28,CENTER-3:30"
+#define ui_mood "EAST-1:28,CENTER-4:30"
 									//borgs
 #define ui_borg_health "EAST-1:28,CENTER-1:13" //borgs have the health display where humans have the pressure damage indicator.
 #define ui_alien_health "EAST-1:28,CENTER-1:13" //aliens have the health display where humans have the pressure damage indicator.
@@ -154,6 +155,8 @@
 #define ui_ai_view_images "CENTER+1:24,BOTTOM:5"
 #define ui_ai_state_laws "CENTER+2:26,BOTTOM:5"
 #define ui_ai_call_shuttle "RIGHT-4:28,BOTTOM:5"
+#define ui_ai_multicam "RIGHT-3:30,BOTTOM:5"
+#define ui_ai_add_multicam "RIGHT-2:30,BOTTOM:5"
 
 #define ui_ai_up "RIGHT-1:30,BOTTOM+1:5"
 #define ui_ai_down "RIGHT-1:30,BOTTOM:5"

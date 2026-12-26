@@ -13,7 +13,10 @@
 	if (say_list_type)
 		say_list = new say_list_type(src)
 
-	if (ai_holder_type)
+	if(ai_controller_type)
+		ai_controller = new ai_controller_type(src)
+		ai_controller.autopilot = ai_controller_autopilot
+	else if (ai_holder_type)
 		ai_holder = new ai_holder_type(src)
 		if (istype(src, /mob/living/carbon/human))
 			var/mob/living/carbon/human/H = src
@@ -235,6 +238,16 @@ default behaviour is:
 		set_stat(CONSCIOUS)
 	else
 		health = maxHealth - getOxyLoss() - getToxLoss() - getFireLoss() - getBruteLoss() - getCloneLoss() - getHalLoss()
+	// Health crosses the crit threshold all the time while unconscious
+	// (stuns, sleep); keep the succumb alert honest as it does.
+	update_succumb_action()
+
+/// True when the mob is in genuine medical critical condition -- i.e.
+/// actually dying, not merely asleep, stunned, or otherwise unconscious.
+/// Gates succumbing: a tasered or sleeping person at full health is not
+/// "in critical condition" no matter what their stat says.
+/mob/living/proc/in_critical_condition()
+	return health <= 0
 
 
 //This proc is used for mobs which are affected by pressure to calculate the amount of pressure that actually
@@ -526,6 +539,7 @@ default behaviour is:
 
 	stat = CONSCIOUS
 	regenerate_icons()
+	SEND_SIGNAL(src, COMSIG_LIVING_REVIVE, TRUE)
 
 	BITSET(hud_updateflag, HEALTH_HUD)
 	BITSET(hud_updateflag, STATUS_HUD)
@@ -692,6 +706,10 @@ default behaviour is:
 			process_resist()
 
 /mob/living/proc/process_resist()
+	if(istype(src.loc, /mob/living/silicon/robot/platform))
+		var/mob/living/silicon/robot/platform/R = src.loc
+		R.drop_stored_atom(src, src)
+		return TRUE
 	//Getting out of someone's inventory.
 	if(istype(src.loc, /obj/item/holder))
 		escape_inventory(src.loc)
@@ -849,6 +867,11 @@ default behaviour is:
 	src.ckey = possessor.ckey
 	qdel(possessor)
 
+	// Playable SCP takeover: fire the generic facility announcement.
+	if(SCP && (SCP.metaFlags & SCP_PLAYABLE))
+		SCP.possessed = TRUE
+		SCP.announce_possession()
+
 	if(round_is_spooky(6)) // Six or more active cultists.
 		to_chat(src, SPAN_NOTICE("You reach out with tendrils of ectoplasm and invade the mind of \the [src]..."))
 		to_chat(src, "<b>You have assumed direct control of \the [src].</b>")
@@ -884,6 +907,27 @@ default behaviour is:
 	return 1
 
 /mob/living/Destroy()
+	if(ai_holder)
+		ai_holder.UnregisterSignal(src, COMSIG_SET_STAT)
+		QDEL_NULL(ai_holder)
+	QDEL_NULL(ai_controller)
+	QDEL_NULL(SCP)
+
+	if(aiming)
+		qdel(aiming)
+		aiming = null
+	if(aimed)
+		aimed.Cut()
+	QDEL_NULL(psi)
+	QDEL_NULL(say_list)
+	QDEL_NULL(mood_datum)
+	QDEL_NULL_LIST(diseases)
+	for(var/datum/status_effect/effect as anything in status_effects)
+		if(effect.on_remove_on_mob_delete)
+			qdel(effect)
+		else
+			effect.be_replaced()
+
 	if(auras)
 		for(var/a in auras)
 			remove_aura(a)
@@ -898,7 +942,7 @@ default behaviour is:
 	. = 0
 	if(incapacitated(INCAPACITATION_UNRESISTING))
 		. += 100
-	if(can_see())
+	if(is_blind()) // was can_see(); that put the blind penalty on everyone who could see~
 		. += 75
 	if(has_status_effect(/datum/status_effect/eye_blur))
 		. += 15
@@ -913,7 +957,7 @@ default behaviour is:
 		. -= 2
 	if(has_status_effect(/datum/status_effect/confusion))
 		. -= 2
-	if(can_see())
+	if(is_blind()) // was can_see(), which took 5 accuracy from every shooter who could see
 		. -= 5
 	if(has_status_effect(/datum/status_effect/eye_blur))
 		. -= 1

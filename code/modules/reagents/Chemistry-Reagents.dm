@@ -30,6 +30,15 @@
 	var/glass_icon = DRINK_ICON_DEFAULT
 	var/glass_name = "something"
 	var/glass_desc = "It's a glass of... what, exactly?"
+	var/glass_icon_state
+	var/glass_center_of_mass // String positioning for glasses, e.g. "x=16;y=8"
+	// Condiment bottling vars (condiment.dm renderer reads these)
+	var/condiment_name
+	var/condiment_desc
+	var/condiment_icon_state
+	var/condiment_center_of_mass
+	// Thermal simulation hints used by cooking machines
+	var/fallback_specific_heat
 	var/list/glass_special = null // null equivalent to list()
 
 	// GAS DATA, generic values copied from base XGM datum type.
@@ -71,6 +80,10 @@
 	var/accelerant_quality = 0
 	var/fire_colour = null //In case this reagent would burn a cool different colour
 
+	var/threshold_volume = null
+	var/threshold = null
+	var/initial_metabolized = FALSE
+
 /datum/reagent/New(datum/reagents/holder)
 	if(!istype(holder))
 		CRASH("Invalid reagents holder: [log_info_line(holder)]")
@@ -83,6 +96,33 @@
 	holder.remove_reagent(type, amount)
 
 /datum/reagent/proc/on_leaving_metabolism(mob/parent, metabolism_class)
+	return
+
+/datum/reagent/proc/on_add()
+	return
+
+/datum/reagent/proc/on_remove()
+	return
+
+/datum/reagent/proc/initial_metabolize(mob/living/carbon/M)
+	return
+
+/datum/reagent/proc/check_threshold()
+	if(threshold == THRESHOLD_UNDER && volume >= (threshold_volume || metabolism))
+		cross_threshold_over()
+	else if(threshold == THRESHOLD_OVER && volume < (threshold_volume || metabolism))
+		cross_threshold_under()
+
+/datum/reagent/proc/cross_threshold_over()
+	threshold = THRESHOLD_OVER
+
+/datum/reagent/proc/cross_threshold_under()
+	threshold = THRESHOLD_UNDER
+
+/datum/reagent/proc/on_copy(datum/reagent/new_reagent)
+	return
+
+/datum/reagent/proc/on_transfer(datum/reagents/source, datum/reagents/target, trans_amt)
 	return
 
 // This doesn't apply to skin contact - this is for, e.g. extinguishers and sprays. The difference is that reagent is not directly on the mob's skin - it might just be on their clothing.
@@ -101,6 +141,11 @@
 	if(!istype(M))
 		return
 	if(!(flags & AFFECTS_DEAD) && M.stat == DEAD && (world.time - M.timeofdeath > 150))
+		return
+	if(!initial_metabolized)
+		initial_metabolized = TRUE
+		initial_metabolize(M)
+	if(QDELETED(src))
 		return
 	if(overdose_percentage() > 1)
 		overdose(M, alien)
@@ -167,6 +212,13 @@
 	else if(data)
 		return data
 	return null
+
+// Purity of this reagent (0..1). Reactions run off their ideal temperature store a
+// "purity" value in data; reagents can scale their potency by it. Defaults to 1.
+/datum/reagent/proc/get_purity()
+	if(islist(data) && !isnull(data["purity"]))
+		return clamp(data["purity"], 0, 1)
+	return 1
 
 /datum/reagent/Destroy() // This should only be called by the holder, so it's already handled clearing its references
 	holder = null

@@ -4,7 +4,7 @@
 	icon_state = "cigroll"
 	item_state = "cigoff"
 	type_butt = /obj/item/trash/cigbutt
-	chem_volume = 50
+	chem_volume = 10
 	brand = "handrolled"
 	filling = list()
 	var/filter = 0
@@ -34,6 +34,12 @@
 	w_class = ITEM_SIZE_TINY
 	layer = ABOVE_OBJ_LAYER
 	attack_verb = list("bapped")
+
+/obj/item/rolling_paper/attackby(obj/item/W, mob/user, click_params)
+	if(istype(W, /obj/item/reagent_containers/food/snacks/scpXXXX))
+		var/obj/item/reagent_containers/food/snacks/scpXXXX/bag = W
+		return bag.roll_into(src, user)
+	return ..()
 
 /obj/item/rolling_paper/fancy
 	name = "\improper Trident rolling paper"

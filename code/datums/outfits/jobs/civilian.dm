@@ -64,9 +64,11 @@
 	l_hand = /obj/item/stamp/gocrep
 	l_pocket = /obj/item/device/radio
 	id_type = /obj/item/card/id/adminlvl3
+	pda_type = /obj/item/modular_computer/pda/heads
 	l_ear = /obj/item/device/radio/headset/heads/goc
+	r_pocket = /obj/item/device/goi_uplink
 	backpack_contents = list(/obj/item/ammo_magazine/scp/usp45 = 1)
-	belt = /obj/item/gun/projectile/pistol/usp45
+	belt = /obj/item/gun/projectile/scp/pistol/usp45tac
 
 /decl/hierarchy/outfit/job/civ/uiu
 	name = OUTFIT_JOB_NAME("Unusual Incidents Unit Relations Agent")
@@ -77,9 +79,11 @@
 	gloves = /obj/item/clothing/gloves/tactical/scp
 	l_pocket = /obj/item/device/radio
 	id_type = /obj/item/card/id/adminlvl3
+	pda_type = /obj/item/modular_computer/pda/heads
 	l_ear = /obj/item/device/radio/headset/heads/uiu
+	r_pocket = /obj/item/device/goi_uplink
 	backpack_contents = list(/obj/item/ammo_magazine/scp/mk9 = 1)
-	belt = /obj/item/gun/projectile/pistol/glock
+	belt = /obj/item/gun/projectile/scp/pistol/glock
 
 /decl/hierarchy/outfit/job/civ/MCDRep
 	name = OUTFIT_JOB_NAME("Marshall, Carter, and Dark Corporate Liaison")
@@ -88,11 +92,13 @@
 	glasses = /obj/item/clothing/glasses/monocle
 	l_pocket = /obj/item/device/radio
 	id_type = /obj/item/card/id/adminlvl3
+	pda_type = /obj/item/modular_computer/pda/heads
 	r_hand = /obj/item/storage/secure/briefcase/money
 	l_hand = /obj/item/cane
 	l_ear = /obj/item/device/radio/headset/heads/mcd
+	r_pocket = /obj/item/device/goi_uplink
 	backpack_contents = list(/obj/item/ammo_magazine/c45m = 1)
-	belt = /obj/item/gun/projectile/silenced
+	belt = /obj/item/gun/projectile/scp/pistol/silenced
 
 /decl/hierarchy/outfit/job/civ/grcl
 	name = OUTFIT_JOB_NAME("Goldbaker-Reinz Corporate Liaison")
@@ -100,10 +106,12 @@
 	shoes = /obj/item/clothing/shoes/laceup
 	l_pocket = /obj/item/device/radio
 	id_type = /obj/item/card/id/adminlvl3
+	pda_type = /obj/item/modular_computer/pda/heads
 	r_hand = /obj/item/storage/secure/briefcase/money
 	l_ear = /obj/item/device/radio/headset/heads/grcl
+	r_pocket = /obj/item/device/goi_uplink
 	backpack_contents = list(/obj/item/ammo_magazine/scp/m1911 = 1)
-	belt = /obj/item/gun/projectile/pistol/m1911
+	belt = /obj/item/gun/projectile/scp/pistol/m1911
 
 /decl/hierarchy/outfit/job/civ/ethics
 	name = OUTFIT_JOB_NAME("Ethics Committee Liasion")
@@ -111,9 +119,10 @@
 	shoes = /obj/item/clothing/shoes/laceup
 	l_pocket = /obj/item/device/radio
 	id_type = /obj/item/card/id/adminlvl5
+	pda_type = /obj/item/modular_computer/pda/heads
 	l_ear = /obj/item/device/radio/headset/heads/hop
 	backpack_contents = list(/obj/item/ammo_magazine/scp/m1911 = 1)
-	belt = /obj/item/gun/projectile/pistol/m1911/gold
+	belt = /obj/item/gun/projectile/scp/pistol/m1911/gold
 
 /decl/hierarchy/outfit/job/civ/tribunal
 	name = OUTFIT_JOB_NAME("Tribunal Officer")
@@ -122,9 +131,10 @@
 	shoes = /obj/item/clothing/shoes/laceup
 	l_pocket = /obj/item/device/radio
 	id_type = /obj/item/card/id/adminlvl5
+	pda_type = /obj/item/modular_computer/pda/heads
 	l_ear = /obj/item/device/radio/headset/heads/hop
 	backpack_contents = list(/obj/item/ammo_magazine/scp/m1911 = 1)
-	belt = /obj/item/gun/projectile/pistol/m1911/gold
+	belt = /obj/item/gun/projectile/scp/pistol/m1911/gold
 
 /decl/hierarchy/outfit/job/chaplain
 	name = OUTFIT_JOB_NAME("Chaplain")

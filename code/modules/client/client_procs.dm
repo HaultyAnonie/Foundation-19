@@ -23,7 +23,8 @@
 /client/Topic(href, href_list, hsrc)
 	if(!usr || usr != mob)	//stops us calling Topic for somebody else's client. Also helps prevent usr=null
 		return
-	if(!user_acted(src))
+	var/is_tgui_internal = href_list["tgui"] && copytext(href_list["type"], 1, 5) != "act/"
+	if(!is_tgui_internal && !user_acted(src))
 		return
 
 	#if defined(TOPIC_DEBUGGING)
@@ -231,6 +232,8 @@
 	if(holder)
 		add_admin_verbs()
 		admin_memo_show()
+	if(SSmentor)
+		SSmentor.on_client_login(src)
 
 	// Forcibly enable hardware-accelerated graphics, as we need them for the lighting overlays.
 	// (but turn them off first, since sometimes BYOND doesn't turn them on properly otherwise)
@@ -244,6 +247,13 @@
 
 	var/datum/asset/simple/asset = get_asset_datum(/datum/asset/simple/on_join)
 	asset.send(src)
+
+	// Ship the tgui bundles during the connection idle window instead of
+	// on the first window open: otherwise the first UI click stalls for
+	// seconds while browse_rsc transfers ~2MB and the verify round-trip
+	// completes. tgui_panel rides along so the chat/status panes are
+	// warm too.
+	INVOKE_ASYNC(src, PROC_REF(preload_tgui_assets))
 
 	connection_time = world.time
 	connection_realtime = world.realtime
@@ -263,13 +273,16 @@
 	if(holder)
 		src.control_freak = 0 //Devs need 0 for profiler access
 
-	// Initialize stat panel
+	// Initialize stat panel. On clients reconnecting through a round restart,
+	// this runs before the connection handshake is live -- the browse() can be
+	// silently dropped and the panel never comes up. A retry loop re-issues
+	// the initialization until the page is alive.
 	stat_panel.initialize(
 		inline_html = file("html/statbrowser.html"),
 		inline_js = file("html/statbrowser.js"),
 		inline_css = file("html/statbrowser.css"),
 	)
-	addtimer(CALLBACK(src, PROC_REF(check_panel_loaded)), 30 SECONDS)
+	retry_panel_init()
 
 	// Initialize tgui panel
 	tgui_panel.initialize()
@@ -284,6 +297,8 @@
 //DISCONNECT//
 //////////////
 /client/Del()
+	if(SSmentor)
+		SSmentor.on_client_logout(src)
 	ticket_panels -= src
 	if(src && watched_variables_window)
 		STOP_PROCESSING(SSprocessing, watched_variables_window)
@@ -292,10 +307,17 @@
 		GLOB.admins -= src
 	GLOB.ckey_directory -= ckey
 	GLOB.clients -= src
+	// Release the per-client skybox explicitly: a lingering screen/var ref
+	// can outlive the client datum and fail GC.
+	if(skybox)
+		screen -= skybox
+		skybox = null
 	return ..()
 
 /client/Destroy()
 	..()
+	// kicks and bans qdel the client; it has to be deleted this tick so never queue it~
+	// leave mob alone here. del() logs the player out of it and keeps its key, so they can reconnect to it.
 	return QDEL_HINT_HARDDEL_NOW
 
 /**
@@ -315,14 +337,33 @@
 			stat_tab = payload["tab"]
 			SSstatpanels.immediate_send_stat_data(src)
 
+/// Sends the tgui asset bundles in the background shortly after connect.
+/// Runs async (client can log out mid-loop; send_assets tolerates that).
+/client/proc/preload_tgui_assets()
+	stoplag(2 SECONDS)
+	if(!src)
+		return
+	var/datum/asset/simple/tgui_v70 = get_asset_datum(/datum/asset/simple/tgui_v70)
+	tgui_v70.send(src)
+	var/datum/asset/simple/tgui_panel = get_asset_datum(/datum/asset/simple/tgui_panel)
+	tgui_panel.send(src)
+
 /// compiles a full list of verbs and sends it to the browser
 /client/proc/init_verbs()
+	if(QDELETED(src))
+		return
 	var/list/verblist = list()
-	var/list/verbstoprocess = verbs.Copy()
+	var/list/verbstoprocess = list()
+	if(islist(verbs))
+		verbstoprocess += verbs
 	if(mob)
-		verbstoprocess += mob.verbs
+		if(islist(mob.verbs))
+			verbstoprocess += mob.verbs
 		for(var/atom/movable/thing as anything in mob.contents)
-			verbstoprocess += thing.verbs
+			if(islist(thing.verbs))
+				verbstoprocess += thing.verbs
+	if(!islist(panel_tabs))
+		panel_tabs = list()
 	panel_tabs.Cut() // panel_tabs get reset in init_verbs on JS side anyway
 	for(var/procpath/verb_to_init as anything in verbstoprocess)
 		if(!verb_to_init)
@@ -333,12 +374,31 @@
 			continue
 		panel_tabs |= verb_to_init.category
 		verblist[++verblist.len] = list(verb_to_init.category, verb_to_init.name)
-	src.stat_panel.send_message("init_verbs", list(panel_tabs = panel_tabs, verblist = verblist))
+	if(src.stat_panel)
+		src.stat_panel.send_message("init_verbs", list(panel_tabs = panel_tabs, verblist = verblist))
 
 /client/proc/check_panel_loaded()
 	if(stat_panel.is_ready())
 		return
 	to_chat(src, SPAN_USERDANGER("Statpanel failed to load, click <a href='byond://?src=[REF(src)];reload_statbrowser=1'>here</a> to reload the panel "))
+
+/// Retries stat-panel initialization until the page is alive. The initial
+/// browse() can be silently dropped when a client reconnects through a round
+/// restart (connection still settling), leaving a dead panel with no tabs.
+/// Every 2 seconds: if the page hasn't contacted us, re-issue the browse.
+/client/proc/retry_panel_init()
+	if(QDELETED(stat_panel) || stat_panel.is_ready())
+		return
+	if(QDELETED(src))
+		return
+	// A page that sent 'ready' flips the window to READY and starts
+	// sending tab messages; until then assume the browse was lost.
+	stat_panel.initialize(
+		inline_html = file("html/statbrowser.html"),
+		inline_js = file("html/statbrowser.js"),
+		inline_css = file("html/statbrowser.css"),
+	)
+	addtimer(CALLBACK(src, PROC_REF(retry_panel_init)), 2 SECONDS)
 
 /**
  * Initializes dropdown menus on client
@@ -664,6 +724,8 @@
 	movement_keys = list()
 	var/list/communication_hotkeys = list()
 	for(var/key in D.key_bindings)
+		if(!D.hotkeys && SSinput.is_printable(key))
+			continue
 		for(var/kb_name in D.key_bindings[key])
 			switch(kb_name)
 				if("North")
@@ -675,16 +737,16 @@
 				if("South")
 					movement_keys[key] = SOUTH
 				if("Say")
-					winset(src, "default-\ref[key]", "parent=default;name=[key];command=.say")
+					winset(src, "default-\ref[key]", list("parent" = "default", "name" = SSinput.get_macro_name(key), "command" = ".say"))
 					communication_hotkeys += key
 				if("OOC")
-					winset(src, "default-\ref[key]", "parent=default;name=[key];command=ooc")
+					winset(src, "default-\ref[key]", list("parent" = "default", "name" = SSinput.get_macro_name(key), "command" = "ooc"))
 					communication_hotkeys += key
 				if("LOOC")
-					winset(src, "default-\ref[key]", "parent=default;name=[key];command=looc")
+					winset(src, "default-\ref[key]", list("parent" = "default", "name" = SSinput.get_macro_name(key), "command" = "looc"))
 					communication_hotkeys += key
 				if("Me")
-					winset(src, "default-\ref[key]", "parent=default;name=[key];command=.me")
+					winset(src, "default-\ref[key]", list("parent" = "default", "name" = SSinput.get_macro_name(key), "command" = ".me"))
 					communication_hotkeys += key
 		calculate_move_dir()
 	// winget() does not work for F1 and F2

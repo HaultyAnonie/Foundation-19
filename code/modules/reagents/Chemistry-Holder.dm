@@ -16,13 +16,15 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 	GLOB.reagents_datums += src
 
 /datum/reagents/Destroy()
-	. = ..()
+	// Unregister BEFORE ..(): the destroy path may re-enter atom code
+	// (atom_del_callbacks etc.) that still expects a valid holder.
 	UNQUEUE_REACTIONS(src) // While marking for reactions should be avoided just before deleting if possible, the async nature means it might be impossible.
+	GLOB.reagents_datums -= src
 	QDEL_NULL_LIST(reagent_list)
 	if(my_atom && my_atom.reagents == src)
 		my_atom.reagents = null
 	my_atom = null
-	GLOB.reagents_datums -= src
+	return ..()
 
 /* Internal procs */
 /datum/reagents/proc/get_free_space() // Returns free space.
@@ -175,6 +177,7 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 			current.volume += amount
 			if(!isnull(data)) // For all we know, it could be zero or empty string and meaningful
 				current.mix_data(data, amount)
+			current.check_threshold()
 			update_total()
 			if(!safety)
 				HANDLE_REACTIONS(src)
@@ -187,6 +190,9 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 		reagent_list += R
 		R.volume = amount
 		R.initialize_data(data)
+		R.on_add()
+		if(!QDELETED(R))
+			R.check_threshold()
 		update_total()
 		if(!safety)
 			HANDLE_REACTIONS(src)
@@ -203,6 +209,7 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 	for(var/datum/reagent/current in reagent_list)
 		if(current.type == reagent_type)
 			current.volume -= amount // It can go negative, but it doesn't matter
+			current.check_threshold()
 			update_total() // Because this proc will delete it then
 			if(!safety)
 				HANDLE_REACTIONS(src)
@@ -215,6 +222,10 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 	for(var/datum/reagent/current in reagent_list)
 		if (current.type == reagent_type)
 			reagent_list -= current
+			current.volume = 0
+			current.check_threshold()
+			if(!QDELETED(current))
+				current.on_remove()
 			qdel(current)
 			update_total()
 			if(my_atom)
@@ -322,9 +333,16 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 
 	for(var/datum/reagent/current in reagent_list)
 		var/amount_to_transfer = current.volume * part
-		target.add_reagent(current.type, amount_to_transfer * multiplier, copy_data(current), safety = 1) // We don't react until everything is in place
-		if(!copy)
-			remove_reagent(current.type, amount_to_transfer, 1)
+		var/trans_amt = amount_to_transfer * multiplier
+		target.add_reagent(current.type, trans_amt, copy_data(current), safety = 1) // We don't react until everything is in place
+		if(copy)
+			var/datum/reagent/added = target.get_reagent(current.type)
+			if(added)
+				current.on_copy(added)
+		else
+			current.on_transfer(src, target, trans_amt)
+			if(!QDELETED(current) && !QDELETED(src))
+				remove_reagent(current.type, amount_to_transfer, 1)
 		if (current.color_transfer)
 			var/datum/reagent/added = target.get_reagent(current.type)
 			if (added)
@@ -357,18 +375,32 @@ GLOBAL_DATUM_INIT(temp_reagents_holder, /obj, new)
 	return 0
 
 //Splashing reagents is messier than trans_to, the target's loc gets some of the reagents as well.
+//Returns the total amount removed from [src], spill included.
 /datum/reagents/proc/splash(atom/target, amount = 1, multiplier = 1, copy = 0, min_spill=0, max_spill=60)
+	. = 0
 	var/spill = 0
 	if(!isturf(target) && target.loc)
 		spill = amount*(rand(min_spill, max_spill)/100)
 		amount -= spill
 	if(spill)
-		splash(target.loc, spill, multiplier, copy, min_spill, max_spill)
+		. += splash(target.loc, spill, multiplier, copy, min_spill, max_spill)
 
-	trans_to(target, amount, multiplier, copy)
+	. += trans_to(target, amount, multiplier, copy)
 
-/datum/reagents/proc/trans_type_to(atom/target, type, amount = 1, multiplier = 1)
-	if (!target || !target.reagents || !target.simulated)
+/datum/reagents/proc/trans_type_to(target, type, amount = 1, multiplier = 1)
+	// datum/reagents targets are legal (cooking recipe buffers pass their
+	// reagents holder here, Bay-style) -- transfer straight into the holder.
+	if(istype(target, /datum/reagents))
+		var/datum/reagents/RT = target
+		amount = min(amount, get_reagent_amount(type))
+		if(!amount)
+			return 0
+		var/tmpdata = get_data(type)
+		remove_reagent(type, amount)
+		RT.add_reagent(type, amount, tmpdata)
+		return amount
+	var/atom/A = target
+	if (!A || !A.reagents || !A.simulated)
 		return
 
 	amount = min(amount, get_reagent_amount(type))

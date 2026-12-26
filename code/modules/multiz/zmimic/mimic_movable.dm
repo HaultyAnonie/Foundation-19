@@ -8,7 +8,7 @@
 		// The overlay will handle cleaning itself up on non-openspace turfs.
 		if (isturf(dest))
 			bound_overlay.forceMove(get_step(src, UP))
-			if (dir != bound_overlay.dir)
+			if (bound_overlay && dir != bound_overlay.dir)
 				bound_overlay.setDir(dir)
 		else	// Not a turf, so we need to destroy immediately instead of waiting for the destruction timer to proc.
 			qdel(bound_overlay)
@@ -17,7 +17,7 @@
 	. = ..()
 	if (. && bound_overlay)
 		bound_overlay.forceMove(get_step(src, UP))
-		if (bound_overlay.dir != dir)
+		if (bound_overlay && bound_overlay.dir != dir)
 			bound_overlay.setDir(dir)
 
 /atom/movable/setDir(ndir)
@@ -172,6 +172,11 @@
 	SHOULD_CALL_PARENT(FALSE)
 	. = associated_atom.examine(arglist(args))	// just pass all the args to the copied atom
 
+/atom/movable/openspace/overlay/extra_ghost_link(atom/ghost, prefix, sufix, short_links)
+	if(associated_atom)
+		return associated_atom.extra_ghost_link(ghost, prefix, sufix, short_links)
+	return list()
+
 /atom/movable/openspace/overlay/forceMove(turf/dest)
 	. = ..()
 	if (TURF_IS_MIMICING(dest))
@@ -203,9 +208,9 @@
 /atom/movable/openspace/turf_delegate/attack_generic(mob/user as mob)
 	loc.attack_generic(user)
 
-/atom/movable/openspace/turf_delegate/examine(mob/examiner)
+/atom/movable/openspace/turf_delegate/examine(mob/examiner, distance, infix, suffix)
 	SHOULD_CALL_PARENT(FALSE)
-	. = loc.examine(examiner)
+	. = loc.examine(examiner, distance, infix, suffix)
 
 
 // -- DELEGATE COPY --
@@ -230,6 +235,6 @@
 /atom/movable/openspace/delegate_copy/attack_generic(mob/user as mob)
 	to_chat(user, SPAN_NOTICE("You cannot reach \the [src] from here."))
 
-/atom/movable/openspace/delegate_copy/examine(mob/examiner)
+/atom/movable/openspace/delegate_copy/examine(mob/examiner, distance, infix, suffix)
 	SHOULD_CALL_PARENT(FALSE)
-	. = delegate.examine(examiner)
+	. = delegate.examine(examiner, distance, infix, suffix)

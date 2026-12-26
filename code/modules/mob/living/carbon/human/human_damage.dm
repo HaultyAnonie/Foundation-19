@@ -1,5 +1,6 @@
 //Updates the mob's health from organs and mob damage variables
 /mob/living/carbon/human/updatehealth()
+	pain_cache = null // limb damage just changed somewhere; getHalLoss() counts it again~
 
 	if(status_flags & GODMODE)
 		health = maxHealth
@@ -11,7 +12,17 @@
 	//TODO: fix husking
 	if(((maxHealth - getFireLoss()) < config.health_threshold_dead) && stat == DEAD)
 		ChangeToHusk()
+	// Health crossings while unconscious (stuns/sleep) must refresh the
+	// succumb alert so it tracks genuine condition, not just stat.
+	update_succumb_action()
 	return
+
+/// Humans: the `health` var only tracks brain damage, so compute the real
+/// aggregate organ damage for the critical-condition check. At or below
+/// zero the subject is actually dying (organ damage, oxyloss, halloss,
+/// pain-crit shock) -- not merely asleep or stunned.
+/mob/living/carbon/human/in_critical_condition()
+	return (maxHealth - getBruteLoss() - getFireLoss() - getToxLoss() - getOxyLoss() - getCloneLoss() - getHalLoss() - getBrainLoss()) <= 0
 
 /mob/living/carbon/human/adjustBrainLoss(amount)
 	if(status_flags & GODMODE)	return 0	//godmode
@@ -84,10 +95,14 @@
 
 //Straight pain values, not affected by painkillers etc
 /mob/living/carbon/human/getHalLoss()
-	var/amount = 0
-	for(var/obj/item/organ/external/E in organs)
-		amount += E.get_pain()
-	return amount
+	// movement delay and grabs ask for this many times between two Life() ticks, so the total is kept
+	// until a limb's pain or damage changes or the next tick starts
+	if(isnull(pain_cache))
+		var/amount = 0
+		for(var/obj/item/organ/external/E in organs)
+			amount += E.get_pain()
+		pain_cache = amount
+	return pain_cache
 
 /mob/living/carbon/human/setHalLoss(amount)
 	adjustHalLoss(getHalLoss()-amount)
@@ -226,6 +241,8 @@
 
 	if((species.species_flags & SPECIES_FLAG_NO_POISON) || isSynthetic())
 		return
+
+	pain_cache = null // limbs feel the damage of the organs inside them; healing below writes that damage directly~
 
 	var/heal = amount < 0
 	amount = abs(amount)

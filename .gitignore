@@ -20,6 +20,8 @@ atupdate
 # ignore config, but not subdirs
 !config/*/
 config/*
+# form blanks for the photocopier ship with the code (see photocopier.dm)
+!config/blanks.json
 sql/test_db
 
 # byond-tracy, we intentionally do not ship this and do not want to maintain it
@@ -68,3 +70,5 @@ __pycache__
 flyway.conf
 
 .cache
+tgui/public/tgui.bundle.js
+tgui/public/tgui.bundle.js

@@ -30,6 +30,9 @@
 	if(!InStasis())
 		handle_diseases()
 
+	// Noise decays over time (SCP-939 blind-hunt system).
+	decay_noise()
+
 	//Check if we're on fire
 	handle_fire()
 
@@ -43,6 +46,12 @@
 	UpdateLyingBuckledAndVerbStatus()
 
 	handle_regular_hud_updates()
+
+	// Mood only needs coarse resolution; running nutrition/hydration/beauty
+	// recalculation every Life tick for every mob is wasteful at high pop.
+	if(world.time >= next_mood_update)
+		next_mood_update = world.time + 10 SECONDS
+		handle_mood()
 
 	return 1
 
@@ -79,7 +88,13 @@
 			set_stat(UNCONSCIOUS)
 		else
 			set_stat(CONSCIOUS)
-		return 1
+
+/mob/living/proc/handle_mood()
+	if(!mood_datum)
+		return
+	mood_datum.update_nutrition_moodlets()
+	mood_datum.update_hydration_moodlets()
+	mood_datum.update_beauty_moodlets()
 
 /mob/living/proc/handle_statuses()
 	handle_stunned()

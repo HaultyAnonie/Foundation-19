@@ -57,7 +57,7 @@ var/list/organ_cache = list()
 		given_dna = null
 
 	if(max_damage)
-		min_broken_damage = Floor(max_damage / 2)
+		min_broken_damage = Floor(max_damage * 0.75)
 	else
 		max_damage = min_broken_damage * 2
 
@@ -92,6 +92,7 @@ var/list/organ_cache = list()
 
 /obj/item/organ/proc/die()
 	damage = max_damage
+	owner?.pain_cache = null
 	status |= ORGAN_DEAD
 	STOP_PROCESSING(SSobj, src)
 	death_time = world.time
@@ -100,6 +101,7 @@ var/list/organ_cache = list()
 
 /obj/item/organ/proc/revive()
 	damage = 0
+	owner?.pain_cache = null
 	status &= ~ORGAN_DEAD
 	START_PROCESSING(SSobj, src)
 
@@ -124,6 +126,12 @@ var/list/organ_cache = list()
 
 	// Don't process if we're in a freezer, an MMI or a stasis bag.or a freezer or something I dunno
 	if(is_preserved())
+		return
+
+	// Robotic prostheses don't rot: no decay, no infection. The printed
+	// posibrain sitting on a printer's floor must not die from exposure.
+	if(BP_IS_ROBOTIC(src) && !owner)
+		germ_level = 0
 		return
 
 	if(!owner && reagents)
@@ -231,6 +239,7 @@ var/list/organ_cache = list()
 			robotize()
 	if(species)
 		species.post_organ_rejuvenate(src, owner)
+	owner?.pain_cache = null
 
 //Germs
 /obj/item/organ/proc/handle_antibiotics()
@@ -257,13 +266,16 @@ var/list/organ_cache = list()
 /obj/item/organ/proc/heal_damage(amount)
 	if (can_recover())
 		damage = between(0, damage - round(amount, 0.1), max_damage)
+		owner?.pain_cache = null
 
 
 /obj/item/organ/proc/robotize() //Being used to make robutt hearts, etc
 	status = ORGAN_ROBOTIC
+	owner?.pain_cache = null // a robotic part can't feel pain, and robotic organs count half their damage~
 
 /obj/item/organ/proc/mechassist() //Used to add things like pacemakers, etc
 	status = ORGAN_ASSISTED
+	owner?.pain_cache = null // this also wipes ORGAN_BROKEN and ORGAN_ROBOTIC~
 
 /**
  *  Remove an organ

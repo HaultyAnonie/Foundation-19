@@ -23,6 +23,7 @@ var/list/gamemode_cache = list()
 	var/log_runtime = 0					// logs world.log to a file
 	var/log_sql = 0						// logs SQL queries
 	var/log_world_output = 0			// log world.log to game log
+	var/profiler_is_enabled = 0
 	var/enable_memos = 1				// enables memos
 	var/allow_admin_ooccolor = 0		// Allows admins with relevant permissions to have their own ooc colour
 	var/allow_vote_restart = 0 			// allow votes to restart
@@ -75,6 +76,8 @@ var/list/gamemode_cache = list()
 	var/max_maint_drones = 5				//This many drones can spawn,
 	var/allow_drone_spawn = 1				//assuming the admin allow them to.
 	var/drone_build_time = 1200				//A drone will become available every X ticks since last drone spawn. Default is 2 minutes.
+	var/allow_ai_shells = 0
+	var/give_free_ai_shell = 0
 
 	var/disable_player_mice = 0
 	var/uneducated_mice = 0 //Set to 1 to prevent newly-spawned mice from understanding human speech
@@ -138,6 +141,8 @@ var/list/gamemode_cache = list()
 	var/minimum_stamina_recovery = 1
 	var/maximum_stamina_recovery = 3
 	var/glide_size_delay = 1
+	var/qdel_hard_delete_threshold = 0.5
+	var/qdel_hard_delete_overrun_limit = 0
 
 	//Mob specific modifiers. NOTE: These will affect different mob types in different ways
 	var/maximum_mushrooms = 15 //After this amount alive, mushrooms will not boom boom
@@ -225,6 +230,7 @@ var/list/gamemode_cache = list()
 	var/act_interval = 0.1 SECONDS //Interval for spam prevention.
 
 	var/max_explosion_range = 14
+	var/multi_z_explosion_scalar = 0.5
 	var/hub_visible = FALSE
 
 	var/motd = ""
@@ -374,6 +380,9 @@ var/list/gamemode_cache = list()
 
 				if ("log_world_output")
 					config.log_world_output = 1
+
+				if ("profiler_is_enabled")
+					config.profiler_is_enabled = 1
 
 				if ("log_hrefs")
 					config.log_hrefs = 1
@@ -675,6 +684,12 @@ var/list/gamemode_cache = list()
 				if("max_maint_drones")
 					config.max_maint_drones = text2num(value)
 
+				if("allow_ai_shells")
+					config.allow_ai_shells = text2num(value)
+
+				if("give_free_ai_shell")
+					config.give_free_ai_shell = text2num(value)
+
 				if("expected_round_length")
 					config.expected_round_length = MinutesToTicks(text2num(value))
 
@@ -812,6 +827,9 @@ var/list/gamemode_cache = list()
 				if ("max_explosion_range")
 					config.max_explosion_range = text2num_or_default(value, config.max_explosion_range)
 
+				if ("multi_z_explosion_scalar")
+					config.multi_z_explosion_scalar = text2num_or_default(value, config.multi_z_explosion_scalar)
+
 				if ("game_version")
 					config.game_version = value
 
@@ -893,6 +911,10 @@ var/list/gamemode_cache = list()
 					config.maximum_stamina_recovery = value
 				if("glide_size_delay")
 					config.glide_size_delay = value
+				if("qdel_hard_delete_threshold")
+					config.qdel_hard_delete_threshold = text2num(value)
+				if("qdel_hard_delete_overrun_limit")
+					config.qdel_hard_delete_overrun_limit = text2num(value)
 
 				if("maximum_mushrooms")
 					config.maximum_mushrooms = value

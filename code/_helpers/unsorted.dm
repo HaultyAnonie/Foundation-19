@@ -755,76 +755,51 @@ Turf and target are seperate in case you want to teleport some distance from a t
 	var/copiedobjs = list()
 
 
-	moving:
-		for (var/turf/T in refined_src)
-			var/datum/coords/C_src = refined_src[T]
-			for (var/turf/B in refined_trg)
-				var/datum/coords/C_trg = refined_trg[B]
-				if(C_src.x_pos == C_trg.x_pos && C_src.y_pos == C_trg.y_pos)
-
-					var/old_dir1 = T.dir
-					var/old_icon_state1 = T.icon_state
-					var/old_icon1 = T.icon
-					var/old_overlays = T.overlays.Copy()
-					var/old_underlays = T.underlays.Copy()
-
-					if(platingRequired)
-						if(istype(B, get_base_turf_by_area(B)))
-							continue moving
-
-					var/turf/X = B
-					X.ChangeTurf(T.type)
-					X.setDir(old_dir1)
-					X.icon_state = old_icon_state1
-					X.icon = old_icon1 //Shuttle floors are in shuttle.dmi while the defaults are floors.dmi
-					X.set_overlays(old_overlays)
-					X.underlays = old_underlays
-
-					var/list/objs = new/list()
-					var/list/newobjs = new/list()
-					var/list/mobs = new/list()
-					var/list/newmobs = new/list()
-
-					for(var/obj/O in T)
-
-						if((!istype(O,/obj) || !O.simulated) && !istype(O,/obj/effect/landmark))
-							continue
-
-						objs += O
-
-
-					for(var/obj/O in objs)
-						newobjs += DuplicateObject(O , 1)
-
-
-					for(var/obj/O in newobjs)
-						O.forceMove(X)
-
-					for(var/mob/M in T)
-
-						if(!istype(M,/mob) || !M.simulated) continue // If we need to check for more mobs, I'll add a variable
-						mobs += M
-
-					for(var/mob/M in mobs)
-						newmobs += DuplicateObject(M , 1)
-
-					for(var/mob/M in newmobs)
-						M.forceMove(X)
-
-					copiedobjs += newobjs
-					copiedobjs += newmobs
-
-//					var/area/AR = X.loc
-
-//					if(AR.dynamic_lighting)
-//						X.opacity = !X.opacity
-//						X.sd_SetOpacity(!X.opacity)			//TODO: rewrite this code so it's not messed by lighting ~Carn
-
-					toupdate += X
-
-					refined_src -= T
-					refined_trg -= B
-					continue moving
+	for (var/turf/T in refined_src)
+		var/datum/coords/C_src = refined_src[T]
+		for (var/turf/B in refined_trg)
+			var/datum/coords/C_trg = refined_trg[B]
+			if(C_src.x_pos != C_trg.x_pos || C_src.y_pos != C_trg.y_pos)
+				continue
+			if(platingRequired && istype(B, get_base_turf_by_area(B)))
+				break
+			var/old_dir1 = T.dir
+			var/old_icon_state1 = T.icon_state
+			var/old_icon1 = T.icon
+			var/old_overlays = T.overlays.Copy()
+			var/old_underlays = T.underlays.Copy()
+			var/turf/X = B
+			X.ChangeTurf(T.type)
+			X.setDir(old_dir1)
+			X.icon_state = old_icon_state1
+			X.icon = old_icon1
+			X.set_overlays(old_overlays)
+			X.underlays = old_underlays
+			var/list/objs = new/list()
+			var/list/newobjs = new/list()
+			var/list/mobs = new/list()
+			var/list/newmobs = new/list()
+			for(var/obj/O in T)
+				if((!istype(O,/obj) || !O.simulated) && !istype(O,/obj/effect/landmark))
+					continue
+				objs += O
+			for(var/obj/O in objs)
+				newobjs += DuplicateObject(O , 1)
+			for(var/obj/O in newobjs)
+				O.forceMove(X)
+			for(var/mob/M in T)
+				if(!istype(M,/mob) || !M.simulated) continue
+				mobs += M
+			for(var/mob/M in mobs)
+				newmobs += DuplicateObject(M , 1)
+			for(var/mob/M in newmobs)
+				M.forceMove(X)
+			copiedobjs += newobjs
+			copiedobjs += newmobs
+			toupdate += X
+			refined_src -= T
+			refined_trg -= B
+			break
 
 
 
@@ -1117,30 +1092,6 @@ var/global/list/common_tools = list(
 /obj/item/clothing/mask/smokable/cigarette/can_puncture()
 	return src.lit
 
-//check if mob is lying down on something we can operate him on.
-/proc/can_operate(mob/living/carbon/M, mob/living/carbon/user)
-	var/turf/T = get_turf(M)
-	if(locate(/obj/machinery/optable, T))
-		. = TRUE
-	if(locate(/obj/structure/bed, T))
-		. = TRUE
-	if(locate(/obj/structure/table, T))
-		. = TRUE
-	if(locate(/obj/effect/rune/, T))
-		. = TRUE
-
-	if(M == user)
-		var/hitzone = check_zone(user.zone_sel.selecting)
-		var/list/badzones = list(BP_HEAD)
-		if(user.hand)
-			badzones += BP_L_ARM
-			badzones += BP_L_HAND
-		else
-			badzones += BP_R_ARM
-			badzones += BP_R_HAND
-		if(hitzone in badzones)
-			return FALSE
-
 /proc/reverse_direction(dir)
 	switch(dir)
 		if(NORTH)
@@ -1164,7 +1115,7 @@ var/global/list/common_tools = list(
 Checks if that loc and dir has a item on the wall
 */
 var/list/WALLITEMS = list(
-	/obj/machinery/power/apc, /obj/machinery/alarm, /obj/item/device/radio/intercom,
+	/obj/machinery/apc, /obj/machinery/alarm, /obj/item/device/radio/intercom,
 	/obj/structure/extinguisher_cabinet, /obj/structure/reagent_dispensers/peppertank,
 	/obj/machinery/status_display, /obj/machinery/requests_console, /obj/machinery/light_switch, /obj/structure/sign,
 	/obj/machinery/newscaster, /obj/machinery/firealarm, /obj/structure/noticeboard,
@@ -1313,8 +1264,10 @@ GLOBAL_DATUM_INIT(dview_mob, /mob/dview, new)
 /proc/fade_blurb(client/C, obj/T, fade_time = 5)
 	animate(T, alpha = 0, time = fade_time)
 	sleep(fade_time)
-	C.screen -= T
-	qdel(T)
+	if(C)
+		C.screen -= T
+	if(T)
+		qdel(T)
 
 /proc/show_global_blurb(duration, blurb_text, fade_time = 5, our_loc = "LEFT+1,BOTTOM+2", our_style = "font-family: 'Fixedsys'; -dm-text-outline: 1 black; font-size: 11px;", typeout = TRUE) // Shows a blurb to every living player
 	for(var/mob/M in GLOB.player_list)

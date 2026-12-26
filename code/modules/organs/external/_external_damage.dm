@@ -4,7 +4,7 @@
 
 /obj/item/organ/external/proc/is_damageable(additional_damage = 0)
 	//Continued damage to vital organs can kill you, and robot organs don't count towards total damage so no need to cap them.
-	return (BP_IS_ROBOTIC(src) || brute_dam + burn_dam + additional_damage < max_damage * 4)
+	return (BP_IS_ROBOTIC(src) || brute_dam + burn_dam + additional_damage < max_damage * ORGAN_DAMAGE_CAP_MULT)
 
 /obj/item/organ/external/take_general_damage(amount, silent = FALSE)
 	take_external_damage(amount)
@@ -47,9 +47,10 @@
 		owner.updatehealth() //droplimb will call updatehealth() again if it does end up being called
 		if(!is_stump() && (limb_flags & ORGAN_FLAG_CAN_AMPUTATE) && config.limbs_can_break)
 			var/total_damage = brute_dam + burn_dam + brute + burn + spillover
-			var/threshold = max_damage * config.organ_health_multiplier
+			var/threshold = max_damage * config.organ_health_multiplier * ORGAN_DISMEMBER_MULT
+
 			if(total_damage > threshold)
-				if(attempt_dismemberment(pure_brute, burn, sharp, edge, used_weapon, spillover, total_damage > threshold*6))
+				if(attempt_dismemberment(pure_brute, burn, sharp, edge, used_weapon, spillover, total_damage > threshold * ORGAN_FORCE_DROPLIMB_MULT))
 					return
 
 	//blunt damage is gud at fracturing
@@ -130,21 +131,20 @@
 	var/laser = (damage_flags & DAM_LASER)
 
 	var/damage_amt = brute
-	var/cur_damage = brute_dam
 	if(laser || BP_IS_ROBOTIC(src))
 		damage_amt += burn
-		cur_damage += burn_dam
 
 	if(!damage_amt)
 		return FALSE
 
-	var/organ_damage_threshold = 10
+	var/organ_damage_threshold = INTERNAL_ORGAN_DAMAGE_THRESHOLD
 	if(damage_flags & DAM_SHARP)
-		organ_damage_threshold *= 0.5
+		organ_damage_threshold *= 0.75
 	if(laser)
-		organ_damage_threshold *= 2
+		organ_damage_threshold *= 1.5
 
-	if(!(cur_damage + damage_amt >= max_damage) && !(damage_amt >= organ_damage_threshold))
+	// Damage to organs is only dealt if damage exceeds threshold.
+	if(damage_amt < organ_damage_threshold)
 		return FALSE
 
 	var/list/victims = list()
@@ -158,15 +158,15 @@
 	if(!length(victims))
 		return FALSE
 
-	organ_hit_chance += 5 * damage_amt/organ_damage_threshold
+	organ_hit_chance += 5 * damage_amt / organ_damage_threshold
 
 	if(encased && !(status & ORGAN_BROKEN)) //ribs protect
-		organ_hit_chance *= 0.6
+		organ_hit_chance *= 0.5
 
 	organ_hit_chance = min(organ_hit_chance, 100)
 	if(prob(organ_hit_chance))
 		var/obj/item/organ/internal/victim = pickweight(victims)
-		damage_amt -= max(damage_amt*victim.damage_reduction, 0)
+		damage_amt = clamp(damage_amt * victim.damage_reduction, 0, victim.min_broken_damage * 0.75)
 		victim.take_internal_damage(damage_amt)
 		return TRUE
 
@@ -212,6 +212,7 @@
 		return
 	var/last_gene_dam = genetic_degradation
 	genetic_degradation = min(100,max(0,genetic_degradation - amount))
+	owner?.pain_cache = null
 	if(genetic_degradation <= 30)
 		if(status & ORGAN_MUTATED)
 			unmutate()
@@ -225,6 +226,7 @@
 		return
 	var/last_gene_dam = genetic_degradation
 	genetic_degradation = min(100,max(0,genetic_degradation + amount))
+	owner?.pain_cache = null
 	if(genetic_degradation > 30)
 		if(!(status & ORGAN_MUTATED) && prob(genetic_degradation))
 			mutate()
@@ -244,17 +246,20 @@
 
 // Pain/halloss
 /obj/item/organ/external/proc/get_pain()
-	if(!can_feel_pain() || BP_IS_ROBOTIC(src))
+	if(!can_feel_pain()) // already false for robotic limbs~
 		return 0
 	var/lasting_pain = 0
 	if(is_broken())
 		lasting_pain += 10
 	else if(is_dislocated())
 		lasting_pain += 5
-	var/tox_dam = 0
+	return pain + lasting_pain + 0.7 * brute_dam + 0.8 * burn_dam + 0.3 * get_internal_tox_damage() + 0.5 * get_genetic_damage()
+
+// Total getToxLoss() of the organs inside this limb. Never negative, since organ damage is clamped at 0.
+/obj/item/organ/external/proc/get_internal_tox_damage()
+	. = 0
 	for(var/obj/item/organ/internal/I in internal_organs)
-		tox_dam += I.getToxLoss()
-	return pain + lasting_pain + 0.7 * brute_dam + 0.8 * burn_dam + 0.3 * tox_dam + 0.5 * get_genetic_damage()
+		. += I.getToxLoss()
 
 /obj/item/organ/external/proc/remove_pain(amount)
 	if(!can_feel_pain())
@@ -262,6 +267,7 @@
 		return
 	var/last_pain = pain
 	pain = max(0,min(max_damage,pain-amount))
+	owner?.pain_cache = null
 	return -(pain-last_pain)
 
 /obj/item/organ/external/proc/add_pain(amount)
@@ -274,14 +280,25 @@
 		if(amount <= 0)
 			return
 	pain = max(0,min(max_damage,pain+amount))
+	if(owner)
+		owner.pain_cache = null // tasers and punches slow the target from the very next step~
+		// direct callers (stun_act, maneuvers, landing hard) skip adjustHalLoss(), which is what used to queue
+		// the limb; without this an undamaged limb kept that pain until something else damaged the body
+		owner.bad_external_organs |= src
 	if(owner && ((amount > 15 && prob(20)) || (amount > 30 && prob(60))))
 		owner.emote("scream")
 	return pain-last_pain
 
-/obj/item/organ/external/proc/stun_act(stun_amount, agony_amount)
+/// kinetic is TRUE for bullets, beanbags and rubber rounds. They make someone reel, drop what they hold or fall only once the hit
+/// limb hurts past 40% of its limit, its new wound included, so a first hit hurts and slows rather than stuns unless that wound
+/// alone is that bad. Batons and tasers are not kinetic and work as before.
+/obj/item/organ/external/proc/stun_act(stun_amount, agony_amount, kinetic = FALSE)
 	if(agony_amount && owner && can_feel_pain())
 		agony_amount -= (owner.chem_effects[CE_PAINKILLER]/2)//painkillers does wonders!
-		agony_amount += get_pain()
+		var/existing_pain = get_pain()
+		if(kinetic && existing_pain - owner.chem_effects[CE_PAINKILLER]/2 <= 0.4 * max_damage)
+			return
+		agony_amount += existing_pain
 		if(agony_amount < 5) return
 
 		if(limb_flags & ORGAN_FLAG_CAN_GRASP)
@@ -297,9 +314,9 @@
 		else if(agony_amount > 0.5 * max_damage)
 			owner.visible_message(SPAN_WARNING("[owner] reels in pain!"))
 			if(agony_amount > max_damage)
-				owner.Weaken(4)
+				owner.Weaken(2)
 			else
-				owner.Stun(4)
+				owner.Stun(3)
 				owner.drop_l_hand()
 				owner.drop_r_hand()
 			return 1
@@ -370,19 +387,30 @@
 			droplimb(0, edge_eligible ? DROPLIMB_EDGE : DROPLIMB_BLUNT)
 		return TRUE
 
-	if(edge_eligible && brute >= max_damage / DROPLIMB_THRESHOLD_EDGE)
+	// Broken bones make it easier to dismember via brute damage
+	if(status & ORGAN_BROKEN)
+		brute *= 1.25
+
+	// Sharp/Edgy weapons with enough BRUTE damage
+	if(edge_eligible && brute + (spillover * DROPLIMB_SPILLOVER_MULT) >= max_damage * DROPLIMB_THRESHOLD_EDGE)
 		if(prob(brute))
 			droplimb(0, DROPLIMB_EDGE)
 			return TRUE
-	else if(burn >= max_damage / DROPLIMB_THRESHOLD_DESTROY)
-		if(prob(burn/3))
+
+	// Overly high BURN damage
+	else if(burn + (spillover * DROPLIMB_SPILLOVER_MULT) >= max_damage * DROPLIMB_THRESHOLD_DESTROY_BURN)
+		if(prob(burn * 0.3))
 			droplimb(0, DROPLIMB_BURN)
 			return TRUE
-	else if(brute >= max_damage / DROPLIMB_THRESHOLD_DESTROY)
+
+	// Overly high BRUTE damage
+	else if(brute + (spillover * DROPLIMB_SPILLOVER_MULT) >= max_damage * DROPLIMB_THRESHOLD_DESTROY_BRUTE)
 		if(prob(brute))
 			droplimb(0, DROPLIMB_BLUNT)
 			return TRUE
-	else if(brute >= max_damage / DROPLIMB_THRESHOLD_TEAROFF)
-		if(prob(brute/3))
+
+	// Not as high brute damage
+	else if(brute + (spillover * DROPLIMB_SPILLOVER_MULT) >= max_damage * DROPLIMB_THRESHOLD_TEAROFF)
+		if(prob(brute * 0.2))
 			droplimb(0, DROPLIMB_EDGE)
 			return TRUE

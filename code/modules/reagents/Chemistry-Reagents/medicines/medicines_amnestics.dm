@@ -27,7 +27,7 @@
 	color_weight = 25
 	addiction_types = list(/datum/addiction/amnestics = 5)
 	var/isamnesticized = FALSE //failsafe to make sure players aren't amnesticized twice from the same dosage
-	var/threshold = 5 //threshold for sleep.
+	var/sleep_threshold = 5 //sleep_threshold for sleep.
 
 /datum/reagent/medicine/amnestics/classa
 	name = "Class-A Amnestics"
@@ -45,6 +45,12 @@
 		M.visible_message(SPAN_WARNING("[M] looks confused for a moment."))
 		to_chat(M, "<font size='5' color='red'>Your recent memories are fading away... You completely forget the last [round(M.chem_doses[type], 1) * 2] minutes.</font>")
 		apply_amnestic_cure(M, "A")
+		// Forgetting the memory erases its psychological scar. Late
+		// runtime resolution -- sanity datum is defined in an include
+		// loaded after chemistry.
+		var/mob/living/carbon/human/MH = M
+		if(MH.sanity)
+			MH.sanity.apply_medication("amnestic_a", 50)
 
 	if(prob(10))
 		M.adjust_drowsiness(5 SECONDS)
@@ -68,6 +74,10 @@
 		M.visible_message(SPAN_WARNING("[M] looks confused."))
 		to_chat(M, "<font size='5' color='red'>Your memories are melting away... You have lost all memory of the last [round(M.chem_doses[type], 1)] days.</font>")
 		apply_amnestic_cure(M, "B")
+		// A deeper wipe: clears more of the accumulated scars.
+		var/mob/living/carbon/human/MH = M
+		if(MH.sanity)
+			MH.sanity.apply_medication("amnestic_b", 150)
 
 	if(prob(15))
 		M.adjust_drowsiness(5 SECONDS)
@@ -82,7 +92,7 @@
 	description = "Class-C amnestics cause retrograde of targetted, specific memories."
 	color = "#ffd900"
 	overdose = 5
-	threshold = 5
+	sleep_threshold = 5
 	value = 25
 	addiction_types = list(/datum/addiction/amnestics = 30)
 
@@ -93,9 +103,13 @@
 		M.visible_message(SPAN_WARNING("[M] looks deeply confused."))
 		to_chat(M, "<font size='5' color='red'>Your memories are disappearing rapidly... You completely forget the existence of the anomalous, the Foundation, and anything else supernatural.</font>")
 		apply_amnestic_cure(M, "C")
+		// Full-spectrum wipe: the strongest therapeutic effect.
+		var/mob/living/carbon/human/MH = M
+		if(MH.sanity)
+			MH.sanity.apply_medication("amnestic_c", 300)
 
 	M.add_chemical_effect(CE_SEDATE, 1) //sedative logic stolen from chloral hydrate.
-	if (M.chem_doses[type] <= metabolism * threshold)
+	if (M.chem_doses[type] <= metabolism * sleep_threshold)
 		M.adjust_confusion(2 SECONDS)
 		M.adjust_drowsiness(2 SECONDS)
 	else
@@ -123,9 +137,13 @@
 		isamnesticized = TRUE
 		M.visible_message(SPAN_WARNING("[M] looks calmer and more relaxed."))
 		to_chat(M, "<font size='5' color='red'>Your memories alter irreparably... All of a sudden, the anomalous just feels like a normal part of your world, something not worth even mentioning.</font>")
+		// Normalization: anomalies stop being stressors, scars settle.
+		var/mob/living/carbon/human/MH = M
+		if(MH.sanity)
+			MH.sanity.apply_medication("amnestic_e", 200)
 
 	M.add_chemical_effect(CE_SEDATE, 1) //sedative logic stolen from chloral hydrate.
-	if (M.chem_doses[type] <= metabolism * threshold)
+	if (M.chem_doses[type] <= metabolism * sleep_threshold)
 		M.adjust_confusion(2 SECONDS)
 		M.adjust_drowsiness(2 SECONDS)
 	else
@@ -144,7 +162,7 @@
 	description = "Class-F amnestics induce a permanent fugue state, causing the subject to completely forget their past identity."
 	color = "#a0a0a0"
 	overdose = 5
-	threshold = 1
+	sleep_threshold = 1
 	value = 75
 	addiction_types = list(/datum/addiction/amnestics = 100)
 
@@ -156,10 +174,10 @@
 		to_chat(M, "<font size='5' color='red'> All your memories are melting away... You have lost every memory you hold dear and every aspect of your identity has been torn away. You will adopt whatever new personality is presented to you, if any.</font>")
 
 	M.add_chemical_effect(CE_SEDATE, 1) //sedative logic stolen from chloral hydrate.
-	if (M.chem_doses[type] <= metabolism * threshold)
+	if (M.chem_doses[type] <= metabolism * sleep_threshold)
 		M.adjust_confusion(2 SECONDS)
 		M.adjust_drowsiness(2 SECONDS)
-	if (M.chem_doses[type] < 2 * threshold)
+	if (M.chem_doses[type] < 2 * sleep_threshold)
 		M.Weaken(30)
 		M.set_eye_blur_if_lower(10 SECONDS)
 	else
@@ -186,7 +204,7 @@
 		to_chat(M, "<font size='5' color='red'> Your memories alter irreparably... You remember strange things happening, but it all must have just been an overactive imagination.</font>") //TODO
 
 	M.add_chemical_effect(CE_SEDATE, 1) //sedative logic stolen from chloral hydrate.
-	if (M.chem_doses[type] <= metabolism * threshold)
+	if (M.chem_doses[type] <= metabolism * sleep_threshold)
 		M.adjust_confusion(2 SECONDS)
 		M.adjust_drowsiness(2 SECONDS)
 	else

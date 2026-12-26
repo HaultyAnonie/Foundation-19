@@ -7,6 +7,8 @@
 	var/global/global_uid = 0
 	var/uid
 	var/area_flags
+	/// Summed beauty of decorative atoms (see /datum/element/beauty); drives a mood modifier.
+	var/total_beauty = 0
 
 /area/New()
 	icon_state = ""
@@ -217,11 +219,17 @@
 
 var/list/mob/living/forced_ambiance_list = new
 
+/area/Exited(atom/movable/A)
+	..()
+	if(istype(A, /mob/living))
+		SEND_SIGNAL(A, COMSIG_EXIT_AREA, src)
+
 /area/Entered(A)
 	..()
 	if(!istype(A,/mob/living))	return
 
 	var/mob/living/L = A
+	SEND_SIGNAL(L, COMSIG_ENTER_AREA, src)
 	if(!L.ckey)	return
 
 	if(!L.lastarea)
@@ -294,9 +302,9 @@ var/list/mob/living/forced_ambiance_list = new
 			to_chat(mob, SPAN_NOTICE("The sudden appearance of gravity makes you fall to the floor!"))
 
 /area/proc/prison_break()
-	var/obj/machinery/power/apc/theAPC = get_apc()
+	var/obj/machinery/apc/theAPC = get_apc()
 	if(theAPC && theAPC.operating)
-		for(var/obj/machinery/power/apc/temp_apc in src)
+		for(var/obj/machinery/apc/temp_apc in src)
 			temp_apc.overload_lighting(70)
 		for(var/obj/machinery/door/airlock/temp_airlock in src)
 			temp_airlock.lock_open()
@@ -311,7 +319,7 @@ var/list/mob/living/forced_ambiance_list = new
 			INVOKE_ASYNC(BD, TYPE_PROC_REF(/obj/machinery/door/blast, force_open))
 			continue
 		temp_door.open(TRUE) // Forced
-	for(var/obj/machinery/power/apc/temp_apc in src)
+	for(var/obj/machinery/apc/temp_apc in src)
 		temp_apc.energy_fail(30 SECONDS)
 
 /area/proc/has_gravity()

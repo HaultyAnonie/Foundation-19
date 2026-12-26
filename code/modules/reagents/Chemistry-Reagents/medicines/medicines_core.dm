@@ -199,7 +199,22 @@
 	M.radiation = max(M.radiation - 70 * removed, 0)
 	M.adjustToxLoss(-10 * removed)
 	if (prob(60))
-		M.take_organ_damage(4 * removed, 0, ORGAN_DAMAGE_FLESH_ONLY)
+		// Unstable medication: brittle bruising on a limb...
+		M.take_organ_damage(8 * removed, 0, ORGAN_DAMAGE_FLESH_ONLY)
+		// ...and slow damage to a random non-vital internal organ. Skips the brain
+		// and heart so a radiation treatment can't kill the patient outright.
+		if(ishuman(M))
+			var/mob/living/carbon/human/H = M
+			var/list/obj/item/organ/internal/candidates = list()
+			for(var/obj/item/organ/internal/I in H.internal_organs)
+				if(BP_IS_ROBOTIC(I) || I.is_broken())
+					continue
+				if(I.organ_tag == BP_BRAIN || I.organ_tag == BP_HEART)
+					continue
+				candidates += I
+			if(length(candidates))
+				var/obj/item/organ/internal/victim = pick(candidates)
+				victim.take_internal_damage(removed * 6)
 
 
 
@@ -223,6 +238,83 @@
 					if (I.damage >= I.min_bruised_damage)
 						continue
 				I.heal_damage(removed)
+
+// Peridaxon Plus - For when organ failure must be gone
+/datum/reagent/medicine/peridaxon_plus
+	name = "Peridaxon Plus"
+	description = "An advanced chemical used to near instantly treat organ failures. Has much more intense side effects."
+	color = "#561ec3"
+	overdose = REAGENTS_OVERDOSE / 3
+	value = 18
+
+/datum/reagent/medicine/peridaxon_plus/affect_blood(mob/living/carbon/M, alien, removed)
+	if(!ishuman(M))
+		return
+	var/mob/living/carbon/human/H = M
+	for(var/obj/item/organ/internal/I in H.internal_organs)
+		if(BP_IS_ROBOTIC(I))
+			continue
+		if(I.organ_tag == BP_BRAIN)
+			H.adjust_confusion(1 SECOND)
+			H.adjust_drowsiness(1 SECOND)
+			if(prob(5)) // It is NOT a combat drug
+				H.Weaken(2)
+			else if(prob(5))
+				H.Stun(2)
+			// Brain damage past the point of breaking is beyond it
+			if(I.damage >= I.min_broken_damage)
+				continue
+		I.heal_damage(removed * 4)
+
+// Peridaxon Omega - Revives dead organs as long as you can still process chems.
+/datum/reagent/medicine/peridaxon_omega
+	name = "Peridaxon Omega"
+	description = "The holy grail of chemistry. This shouldn't even be possible..."
+	color = "#d821fc"
+	overdose = REAGENTS_OVERDOSE / 5
+	value = 50
+
+/datum/reagent/medicine/peridaxon_omega/affect_blood(mob/living/carbon/M, alien, removed)
+	if(!ishuman(M))
+		return
+	var/mob/living/carbon/human/H = M
+	for(var/obj/item/organ/internal/I in H.internal_organs)
+		if(BP_IS_ROBOTIC(I))
+			continue
+		if(I.organ_tag == BP_BRAIN)
+			H.adjust_confusion(2 SECONDS)
+			H.adjust_drowsiness(2 SECONDS)
+			if(prob(10)) // Perish
+				H.Weaken(5)
+			else if(prob(10))
+				H.Stun(5)
+			else if(prob(10))
+				H.Sleeping(5)
+		else if(I.status & ORGAN_DEAD) // It cannot revive dead brains
+			I.revive()
+			continue
+		I.heal_damage(I.max_damage * 0.1)
+
+
+
+// Cortolin only repairs the heart, at twice peridaxon's rate. It is cheaper to make, but it leaves every other organ alone.
+/datum/reagent/medicine/cortolin
+	name = "Cortolin"
+	description = "Cortolin is an advanced organ-regenerative medication used in treating cardiac damage."
+	taste_description = "rotten bandaids"
+	color = "#008000"
+	overdose = REAGENTS_OVERDOSE / 3
+	value = 6
+
+/datum/reagent/medicine/cortolin/affect_blood(mob/living/carbon/M, alien, removed)
+	if(!ishuman(M))
+		return
+	var/mob/living/carbon/human/H = M
+	var/obj/item/organ/internal/heart/heart = H.internal_organs_by_name[BP_HEART]
+	// heal_damage() skips dead organs, so a dead heart still needs surgery or peridaxon omega.
+	if(heart && !BP_IS_ROBOTIC(heart))
+		heart.heal_damage(2 * removed)
+	H.adjust_confusion(1 SECOND)
 
 
 
@@ -288,5 +380,6 @@
 			playsound(H, 'sounds/effects/wounds/bonebreak1.ogg', 25, TRUE)
 			E.take_external_damage(20)
 			E.status &= ~ORGAN_BROKEN
+			H.pain_cache = null
 			H.custom_pain(SPAN_WARNING("You feel bones in your [E.name] move!"), 50, TRUE, E)
 			break

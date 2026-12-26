@@ -28,6 +28,8 @@
 	use_sound = 'sounds/effects/storage/box.ogg'
 	open_icon = "boxopen"
 	var/foldable = /obj/item/stack/material/cardboard	// BubbleWrap - if set, can be folded (when empty) into a sheet of cardboard
+	pickup_sound = 'sounds/items/pickup/cardboardbox.ogg'
+	throw_impact_sound = 'sounds/items/drop/cardboardbox.ogg'
 
 /obj/item/storage/box/large
 	name = "large box"
@@ -70,8 +72,8 @@
 	foldable = null //special form fitted boxes should not be foldable.
 
 /obj/item/storage/box/survival
-	name = "crew survival kit"
-	desc = "A box decorated in warning colors that contains a limited supply of survival tools. The panel and white stripe indicate this one contains oxygen."
+	name = "personal emergency kit"
+	desc = "A survival box containing a variety of supplies. The red panel and two striped yellow lines indicate this one contains oxygen."
 	icon_state = "survival"
 	startswith = list(/obj/item/clothing/mask/breath/scba = 1,
 					/obj/item/tank/emergency/oxygen = 1,
@@ -183,6 +185,8 @@
 	desc = "A sturdy metal box with several warning symbols on the front.<br>WARNING: Live ammunition. Misuse may result in serious injury or death."
 	use_sound = 'sounds/effects/closet_open.ogg'
 	open_icon = "ammoopen"
+	pickup_sound = 'sounds/items/pickup/ammobox.ogg'
+	throw_impact_sound = 'sounds/items/drop/ammobox.ogg'
 
 /obj/item/storage/box/ammo/blanks
 	name = "box of blank shells"
@@ -484,7 +488,7 @@
 /obj/item/storage/box/freezer
 	name = "portable freezer"
 	desc = "This nifty shock-resistant device will keep your 'groceries' nice and non-spoiled."
-	icon = 'icons/obj/storage.dmi'
+	icon = 'icons/obj/portafreezer.dmi'
 	icon_state = "portafreezer"
 	item_state = "medicalpack"
 	foldable = null
@@ -494,7 +498,6 @@
 	max_storage_space = DEFAULT_LARGEBOX_STORAGE
 	use_to_pickup = 1 // for picking up broken bulbs, not that most people will try
 	temperature = -16 CELSIUS
-	open_icon = "portafreezeropen"
 
 /obj/item/storage/box/freezer/ProcessAtomTemperature()
 	return PROCESS_KILL

@@ -48,10 +48,24 @@
 	///Jobtime datum to track playtime
 	var/datum/jobtime/jobtime
 
+	/// Cached tgui-relevant preference values (fancy/locked/light_mode),
+	/// rebuilt lazily and cleared by set_preference. get_payload reads
+	/// these on every UI update; the lookups are cheap but not free at
+	/// 4x per payload across every open window.
+	var/list/tgui_pref_cache
+
+	/// Queue of cinematic typewriter texts (see code/modules/screen_alerts).
+	var/list/screen_texts
+
 	///custom movement keys for this client
 	var/list/movement_keys = list()
 	///Are we locking our movement input?
 	var/movement_locked = FALSE
+
+	/// TRUE while set_macros() is rebuilding this client's macros
+	var/macro_update_running = FALSE
+	/// TRUE when set_macros() was called during a rebuild and has to run once more
+	var/macro_update_queued = FALSE
 
 	/// A buffer of currently held keys.
 	var/list/keys_held = list()

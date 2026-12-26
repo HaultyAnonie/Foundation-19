@@ -512,49 +512,6 @@ Ccomp's first proc.
 		alert("Admin revive disabled")
 	SSstatistics.add_field_details("admin_verb","REJU") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
 
-/client/proc/cmd_admin_create_centcom_report()
-	set category = "Special Verbs"
-	set name = "Create Command Report"
-
-	if(!holder)
-		to_chat(src, "Only administrators may use this command.")
-		return
-
-	var/input = sanitize(input(usr, "Please enter anything you want. Anything. Serious.", "What?", "") as message|null, extra = 0)
-	var/customname = sanitizeSafe(input(usr, "Pick a title for the report.", "Title") as text|null)
-	if(!input)
-		return
-
-	if(!customname)
-		customname = "[GLOB.using_map.boss_name] Update"
-
-	var/selected_sound = GLOB.using_map.command_report_sound
-	switch(alert("Do you wish to set custom announcement sound?",,"Yes","No"))
-		if("Yes")
-			var/S = input("Pick sound:","Sound") as null|sound
-			if(!S)
-				to_chat(usr, SPAN_WARNING("The file hasn't been found!"))
-				return
-			selected_sound = S
-		if("No")
-		else
-			return
-
-	//New message handling
-	post_comm_message(customname, replacetext(input, "\n", "<br/>"))
-
-	switch(alert("Should this be announced to the general population?",,"Yes","No"))
-		if("Yes")
-			command_announcement.Announce(input, customname, new_sound = selected_sound, msg_sanitized = 1);
-		if("No")
-			minor_announcement.Announce(message = "New [GLOB.using_map.company_name] Update available at all communication consoles.")
-		else
-			return
-
-	log_admin("[key_name(src)] has created a command report: [input]")
-	message_staff("[key_name_admin(src)] has created a command report", 1)
-	SSstatistics.add_field_details("admin_verb","CCR") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
-
 /client/proc/cmd_admin_delete(atom/O as obj|mob|turf in range(world.view))
 	set category = "Admin"
 	set name = "Delete"
@@ -842,3 +799,36 @@ Ccomp's first proc.
 			show_blurb(M.client, 15, message, null, "center", "center", new_color, null, null, 1)
 			log_admin("[key_name(src)] sent an admin alert to [key_name(M)] with custom message [message].")
 			message_staff("[key_name(src)] sent an admin alert to [key_name(M)] with custom message [message].")
+
+/client/proc/cmd_admin_induce_hallucination(atom/A)
+	set popup_menu = FALSE
+	set category = "Special Verbs"
+	set name = "Induce Hallucination"
+	set desc = "Force a specific hallucination on a player."
+
+	if(!check_rights(R_ADMIN))
+		return
+
+	var/mob/M
+	if(ismob(A))
+		M = A
+	if(!M)
+		M = input("Induce a hallucination in who?", "Active Players") as null|anything in get_mob_with_client_list()
+	if(!istype(M, /mob/living/carbon))
+		to_chat(src, SPAN_WARNING("That is not a carbon mob that can hallucinate."))
+		return
+	var/mob/living/carbon/C = M
+	if(!C.client)
+		to_chat(src, SPAN_WARNING("That mob has no client to receive hallucinations."))
+		return
+
+	var/list/types = list()
+	for(var/T in subtypesof(/datum/hallucination/))
+		types += T
+	var/chosen = input("Which hallucination?", "Induce Hallucination") as null|anything in types
+	if(!chosen)
+		return
+
+	C.do_unique_hallucination(list(chosen))
+	log_and_message_staff(" - InduceHallucination [chosen] in ([C.name]/[C.key]).")
+	SSstatistics.add_field_details("admin_verb","HALL")

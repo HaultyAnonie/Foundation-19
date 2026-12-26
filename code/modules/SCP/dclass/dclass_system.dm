@@ -1,9 +1,4 @@
-// D-Class Escapists core for Foundation-19.
-// Ported from daedalusdock code/modules/dclass, adapted:
-//  - per-ckey player datums with economy/trust/strikes/progression
-//  - single JSON persistence (data/dclass_players.json)
-//  - work assignments + contraband + escape routes systems trimmed to F19 map
-//  - factions with treasury + reputation
+
 
 // ===== DEFINES =====
 
@@ -99,7 +94,7 @@ SUBSYSTEM_DEF(dclass)
 		var/datum/dclass_player/P = dclass_players[ckey]
 		out[ckey] = P.save_to()
 	var/result = rustg_file_write(json_encode(out), DCLASS_SAVE_FILE)
-	if(result != "ok" && result != "true")
+	if(result && result != "ok" && result != "true") // rust_g returns "" on success in the shipped dll build
 		log_game("D-Class: save error [result]")
 
 /datum/dclass_manager/proc/load_all()

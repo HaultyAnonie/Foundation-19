@@ -52,10 +52,10 @@
 	if(ammo_magazine)
 		add_overlay(image(icon, "mag"))
 
-	if(!ammo_magazine || !LAZYLEN(ammo_magazine.stored_ammo))
+	if(!ammo_magazine || !ammo_magazine.get_stored_ammo_count())
 		icon_state = "mpistolen-empty"
 		add_overlay(image(icon, "ammo_bad"))
-	else if(LAZYLEN(ammo_magazine.stored_ammo) <= 0.5 * ammo_magazine.max_ammo)
+	else if(ammo_magazine.get_stored_ammo_count() <= 0.5 * ammo_magazine.max_ammo)
 		add_overlay(image(icon, "ammo_warn"))
 		return
 	else
@@ -92,7 +92,7 @@
 /obj/item/gun/projectile/automatic/merc_smg/on_update_icon()
 	..()
 	if(ammo_magazine)
-		icon_state = "c20r-[round(ammo_magazine.stored_ammo.len,4)]"
+		icon_state = "c20r-[round(ammo_magazine.get_stored_ammo_count(),4)]"
 	else
 		icon_state = "c20r"
 
@@ -117,6 +117,7 @@
 	wielded_item_state = "arifle-wielded"
 	mag_insert_sound = 'sounds/weapons/guns/interaction/ltrifle_magin.ogg'
 	mag_remove_sound = 'sounds/weapons/guns/interaction/ltrifle_magout.ogg'
+	fire_sound = 'sounds/weapons/gunshot/m4a1.ogg'
 
 	//Assault rifle, burst fire degrades quicker than SMG, worse one-handing penalty, slightly increased move delay
 	firemodes = list(
@@ -164,8 +165,8 @@
 /obj/item/gun/projectile/automatic/sec_smg/on_update_icon()
 	..()
 	if(ammo_magazine)
-		add_overlay(image(icon, "mag-[round(ammo_magazine.stored_ammo.len,5)]"))
-	if(ammo_magazine && LAZYLEN(ammo_magazine.stored_ammo))
+		add_overlay(image(icon, "mag-[round(ammo_magazine.get_stored_ammo_count(),5)]"))
+	if(ammo_magazine && ammo_magazine.get_stored_ammo_count())
 		add_overlay(image(icon, "ammo-ok"))
 	else
 		add_overlay(image(icon, "ammo-bad"))
@@ -232,7 +233,7 @@
 /obj/item/gun/projectile/automatic/bullpup_rifle/on_update_icon()
 	..()
 	if(ammo_magazine)
-		if(ammo_magazine.stored_ammo.len)
+		if(ammo_magazine.get_stored_ammo_count())
 			icon_state = "carbine-loaded"
 		else
 			icon_state = "carbine-empty"
@@ -310,7 +311,7 @@
 /obj/item/gun/projectile/automatic/l6_saw/on_update_icon()
 	..()
 	if(istype(ammo_magazine, /obj/item/ammo_magazine/box))
-		icon_state = "l6[cover_open ? "open" : "closed"][round(ammo_magazine.stored_ammo.len, 20)]"
+		icon_state = "l6[cover_open ? "open" : "closed"][round(ammo_magazine.get_stored_ammo_count(), 20)]"
 		item_state = "l6[cover_open ? "open" : "closed"]"
 	else if(ammo_magazine)
 		icon_state = "l6[cover_open ? "open" : "closed"]mag"
@@ -390,33 +391,4 @@
 	firemodes = list(
 		list(mode_name="semi auto", burst=1, fire_delay=null, one_hand_penalty=8, burst_accuracy=null, dispersion=null),
 		list(mode_name="full auto", burst=1, fire_delay=0, burst_delay=2, one_hand_penalty=12, burst_accuracy=list(0,-1,-2), dispersion=list(0.2, 0.6, 1.0), autofire_enabled=1),
-		)
-
-/obj/item/gun/projectile/automatic/t12
-	name = "T12 rifle"
-	desc = "An assault rifle produced and used by the Global Occult Coalition, rarely seen loaned to high-intensity Foundation units. Highly lethal and capable of holding up to 50 rounds in its standard magazines."
-	icon = 'icons/obj/guns/t12.dmi'
-	icon_state = "t12"
-	item_state = "t12"
-	w_class = ITEM_SIZE_HUGE
-	force = 14
-	caliber = CALIBER_T12
-	origin_tech = list(TECH_COMBAT = 7, TECH_MATERIAL = 1, TECH_ESOTERIC = 5)
-	slot_flags = SLOT_BACK
-	load_method = MAGAZINE
-	handle_casings = CLEAR_CASINGS
-	magazine_type = /obj/item/ammo_magazine/t12
-	allowed_magazines = /obj/item/ammo_magazine/t12
-	one_hand_penalty = 6
-	accuracy_power = 7
-	accuracy = 2
-	bulk = GUN_BULK_RIFLE
-	wielded_item_state = "t12-wielded"
-	mag_insert_sound = 'sounds/weapons/guns/interaction/ltrifle_magin.ogg'
-	mag_remove_sound = 'sounds/weapons/guns/interaction/ltrifle_magout.ogg'
-
-	firemodes = list(
-		list(mode_name="semi auto",      burst=1,    fire_delay=null, one_hand_penalty=8,  burst_accuracy=null, dispersion=null),
-		list(mode_name="3-round bursts", burst=3,    fire_delay=null, burst_delay=1.4,     one_hand_penalty=9,  burst_accuracy=list(0,-1),    dispersion=list(0.0, 0.4, 0.8)),
-		list(mode_name="full auto",      burst=1,    fire_delay=0,    burst_delay=0.5,     one_hand_penalty=11, burst_accuracy=list(0,-1,-2), dispersion=list(0.1, 0.5, 0.9), autofire_enabled=1)
 		)

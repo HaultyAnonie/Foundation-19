@@ -27,6 +27,7 @@ GLOBAL_LIST_INIT(zombie_species, list(\
 	stun_mod = 0.05
 	weaken_mod = 0.05
 	paralysis_mod = 0.2
+	headshot_brain_mult = 1 // only brain death kills them, so a head hit lands on the brain in full: four or five rifle or pistol rounds
 	show_ssd = null //No SSD message so NPC logic can take over
 	show_coma = null
 	warning_low_pressure = 0
@@ -96,6 +97,7 @@ GLOBAL_LIST_INIT(zombie_species, list(\
 	for(var/obj/item/organ/I in H.internal_organs)
 		if (I.damage > 0)
 			I.damage = max(I.damage - heal_rate, 0)
+			H.pain_cache = null
 
 	H.vessel.add_reagent(/datum/reagent/blood, min(heal_rate * 10, blood_volume - H.vessel.total_volume))
 
@@ -129,6 +131,8 @@ GLOBAL_LIST_INIT(zombie_species, list(\
 
 /datum/species/zombie/handle_npc(mob/living/carbon/human/H)
 	H.resting = FALSE
+	if(H.ai_controller)
+		return
 
 	if (prob(5))
 		H.custom_emote("wails!")
@@ -284,6 +288,8 @@ GLOBAL_LIST_INIT(zombie_species, list(\
 
 	species = all_species[SPECIES_ZOMBIE]
 	species.handle_post_spawn(src)
+	if(!ai_controller)
+		ai_controller = new /datum/ai_controller/humanoid_hunter(src)
 
 	var/turf/T = get_turf(src)
 	playsound(T, 'sounds/hallucinations/wail.ogg', 25, 1)

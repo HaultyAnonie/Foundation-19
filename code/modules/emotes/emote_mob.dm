@@ -21,6 +21,12 @@
 			to_chat(src, SPAN_WARNING("You cannot currently [m_type == AUDIBLE_MESSAGE ? "audibly" : "visually"] emote!"))
 			return
 
+		// Only emotes a player sends by hand are throttled. Automatic ones (coughing, gasping, pain)
+		// come from code running with a different usr, so they're never blocked and never start the cooldown.
+		if(!COOLDOWN_FINISHED(src, emote_spam_cooldown))
+			return
+		COOLDOWN_START(src, emote_spam_cooldown, EMOTE_COOLDOWN)
+
 		if(act == "me")
 			return custom_emote(m_type, message)
 
@@ -56,9 +62,12 @@
 	else
 		use_emote.do_emote(src, message)
 
-	for (var/obj/item/implant/I in src)
-		if (I.implanted)
-			I.trigger(act, src)
+	SEND_SIGNAL(src, COMSIG_MOB_EMOTE, act, use_emote)
+
+	for(var/obj/item/implant/implant in src)
+		if(!implant.implanted)
+			continue
+		implant.trigger(act, src)
 
 /mob/proc/format_emote(emoter = null, message = null)
 	var/pretext
@@ -134,6 +143,12 @@
 	message = process_chat_markup(message)
 	if (message)
 		log_emote("[name]/[key] : [message]")
+		var/list/floating_to = list()
+		for(var/mob/floating_mob in range(world.view, src))
+			if(floating_mob.client)
+				floating_to += floating_mob.client
+		if(length(floating_to) && input)
+			src.animate_chat(strip_html_properly(input), null, FALSE, floating_to, FALSE, null, 5 SECONDS, (m_type == AUDIBLE_MESSAGE))
 	//do not show NPC animal emotes to ghosts, it turns into hellscape
 	var/check_ghosts = client ? /datum/client_preference/ghost_sight : null
 	if(m_type == VISIBLE_MESSAGE)

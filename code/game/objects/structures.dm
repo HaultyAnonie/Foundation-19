@@ -30,6 +30,7 @@
 
 /obj/structure/Destroy()
 	reset_mobs_offset()
+	QUEUE_SMOOTH_NEIGHBORS(src)
 	var/turf/T = get_turf(src)
 	if(T && parts)
 		new parts(T)
@@ -50,6 +51,9 @@
 	. = ..()
 	if(!CanFluidPass())
 		fluid_update()
+	if(smoothing_flags & SMOOTH_BITMASK)
+		QUEUE_SMOOTH(src)
+		QUEUE_SMOOTH_NEIGHBORS(src)
 
 /obj/structure/Move()
 	. = ..()
@@ -144,9 +148,7 @@
 			if(istype(T, b_type))
 				success = 1
 				if(propagate)
-					var/turf/simulated/wall/W = T
-					if(istype(W))
-						W.update_connections(1)
+					QUEUE_SMOOTH(T)
 				if(success)
 					break
 			if(success)
@@ -189,3 +191,19 @@
 				return
 		if(EXPLODE_LIGHT)
 			return
+
+/// Low cover such as tables, barricades and crates: a round flies over it unless it was fired at this, or at someone just
+/// behind it, who it shields from chance percent of those shots (more if they are lying down). It gives no cover against a
+/// shooter right next to it. TRUE if the round goes past.
+/obj/structure/proc/projectile_clears_cover(obj/item/projectile/P, chance)
+	if(P.original == src)
+		return FALSE
+	var/turf/aim = get_turf(P.original)
+	if(!aim || !P.starting || get_dist(P.starting, loc) <= 1)
+		return TRUE
+	if(aim != get_step(loc, get_dir(P.starting, loc)))
+		return TRUE
+	var/mob/M = P.original
+	if(istype(M) && M.lying)
+		chance += 20
+	return !prob(chance)

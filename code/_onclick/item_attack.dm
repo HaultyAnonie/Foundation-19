@@ -31,6 +31,7 @@ avoid code duplication. This includes items that may sometimes act as a standard
 
 // No comment
 /atom/proc/attackby(obj/item/W, mob/user, click_params)
+	SEND_SIGNAL(src, COMSIG_ATOM_ATTACKBY, W, user, click_params)
 	user.interact_log += "([time_stamp()]) (<b>[src.x]X, [src.y]Y, [src.z]Z</b>) - Interacted with [src], using [W]. (Intent: [user.a_intent] | Location: [get_area(src)])"
 	return
 
@@ -42,7 +43,7 @@ avoid code duplication. This includes items that may sometimes act as a standard
 /mob/living/attackby(obj/item/I, mob/user)
 	if(!ismob(user))
 		return 0
-	if(can_operate(src,user) && I?.do_surgery(src,user)) //Surgery
+	if(can_operate(src, user) != OPERATE_DENY && I?.do_surgery(src, user)) //Surgery
 		user.interact_log += "<font color=red>([time_stamp()]) (<b>[src.x]X, [src.y]Y, [src.z]Z</b>) - Did surgery on [src], using [I].</font>"
 		src.interact_log += "<font color=red>([time_stamp()]) (<b>[src.x]X, [src.y]Y, [src.z]Z</b>) - Had surgery performed on them by [user], using [I].</font>."
 		return 1
@@ -64,6 +65,7 @@ avoid code duplication. This includes items that may sometimes act as a standard
 // Proximity_flag is 1 if this afterattack was called on something adjacent, in your square, or on your person.
 // Click parameters is the params string from byond Click() code, see that documentation.
 /obj/item/proc/afterattack(atom/target, mob/user, proximity_flag, click_parameters)
+	SEND_SIGNAL(src, COMSIG_ITEM_AFTERATTACK, target, user, proximity_flag, click_parameters)
 	return
 
 /datum/attack_result
@@ -99,9 +101,11 @@ avoid code duplication. This includes items that may sometimes act as a standard
 	if(istype(AR))
 		if(AR.hit_zone)
 			apply_hit_effect(AR.attackee ? AR.attackee : M, user, AR.hit_zone)
+			SEND_SIGNAL(src, COMSIG_ITEM_HIT_MOB, AR.attackee ? AR.attackee : M, user, AR.hit_zone)
 		return 1
 	if(hit_zone)
 		apply_hit_effect(M, user, hit_zone)
+		SEND_SIGNAL(src, COMSIG_ITEM_HIT_MOB, M, user, hit_zone)
 
 	return 1
 

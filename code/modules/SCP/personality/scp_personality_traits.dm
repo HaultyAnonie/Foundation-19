@@ -1,9 +1,3 @@
-// SCP Personality Traits for Foundation-19.
-// Ported from daedalusdock scp_personality_traits.dm, adapted:
-//  - F19 has no /mob/living/scp base class; traits key off the SCP designation
-//    and apply via a generic trait-effects map on the SCP datum.
-//  - Effects readable by any system via SSscp_personality.get_trait_effects(designation).
-//  - Discovery: anomaly scanner and observation events feed scan_for_trait().
 
 #define SCP_PERSONALITY_HIDDEN 1
 #define SCP_PERSONALITY_PARTIAL 2
@@ -26,7 +20,7 @@
 
 /datum/scp_personality_trait/proc/get_description()
 	if(discovery_state == SCP_PERSONALITY_HIDDEN)
-		return "Unknown trait — scan this SCP or observe its behavior to discover."
+		return "Unknown trait -- scan this SCP or observe its behavior to discover."
 	if(discovery_state == SCP_PERSONALITY_PARTIAL)
 		return "Partially identified: [description]"
 	return description
@@ -35,13 +29,13 @@
 
 /datum/scp_personality_trait/scp173/patient
 	name = "Patient"
-	description = "SCP-173 is more patient — humans blink less frequently near it, but it moves slower between blinks."
+	description = "SCP-173 is more patient -- humans blink less frequently near it, but it moves slower between blinks."
 	dscp_id = "173"
 	effects = list("blink_modifier" = 1.5, "speed_modifier" = 0.5)
 
 /datum/scp_personality_trait/scp173/playful
 	name = "Playful"
-	description = "SCP-173 is playful — it moves objects around instead of attacking. Lower threat, higher creepiness."
+	description = "SCP-173 is playful -- it moves objects around instead of attacking. Lower threat, higher creepiness."
 	dscp_id = "173"
 	effects = list("threat_modifier" = 0.5, "prank_frequency" = 1)
 
@@ -73,7 +67,7 @@
 
 /datum/scp_personality_trait/scp079/curious
 	name = "Curious"
-	description = "SCP-079 observes more than it acts — it watches personnel and studies behavior. Less immediately hostile."
+	description = "SCP-079 observes more than it acts -- it watches personnel and studies behavior. Less immediately hostile."
 	dscp_id = "079"
 	effects = list("observation_mode" = 1, "threat_modifier" = 0.7)
 
@@ -119,7 +113,7 @@
 
 /datum/scp_personality_trait/scp049/evangelical
 	name = "Evangelical"
-	description = "SCP-049 preaches about the Cure to anyone in earshot — loudly. Its position is easier to track."
+	description = "SCP-049 preaches about the Cure to anyone in earshot -- loudly. Its position is easier to track."
 	dscp_id = "049"
 	effects = list("preaching" = 1, "noise_signature" = 1)
 
@@ -139,7 +133,7 @@
 
 /datum/scp_personality_trait/scp035/comedic
 	name = "Comedic"
-	description = "SCP-035 is in a theatrical mood — it performs, jokes and monologues. Entertaining until it isn't."
+	description = "SCP-035 is in a theatrical mood -- it performs, jokes and monologues. Entertaining until it isn't."
 	dscp_id = "035"
 	effects = list("performing" = 1, "persuasion_range" = 1.2)
 
@@ -173,7 +167,7 @@
 
 /datum/scp_personality_trait/scp939/pack_hunter
 	name = "Pack Hunter"
-	description = "SCP-939 instances coordinate — multiple 939s converge on a single victim."
+	description = "SCP-939 instances coordinate -- multiple 939s converge on a single victim."
 	dscp_id = "939"
 	effects = list("pack_coordination" = 1)
 
@@ -187,7 +181,7 @@
 
 /datum/scp_personality_trait/scp076/bloodlust
 	name = "Bloodlust"
-	description = "SCP-076-2 is insatiable — it seeks combat relentlessly and rarely disengages."
+	description = "SCP-076-2 is insatiable -- it seeks combat relentlessly and rarely disengages."
 	dscp_id = "076"
 	effects = list("combat_seeking" = 1, "disengage_rare" = 1)
 
@@ -199,7 +193,7 @@
 
 /datum/scp_personality_trait/scp076/strategic
 	name = "Strategic"
-	description = "SCP-076-2 sabotages infrastructure between engagements — it wages a campaign, not a brawl."
+	description = "SCP-076-2 sabotages infrastructure between engagements -- it wages a campaign, not a brawl."
 	dscp_id = "076"
 	effects = list("infrastructure_sabotage" = 1)
 
@@ -207,19 +201,19 @@
 
 /datum/scp_personality_trait/scp096/timid
 	name = "Timid"
-	description = "SCP-096 attempts to hide its face — it covers itself and avoids cameras when possible."
+	description = "SCP-096 attempts to hide its face -- it covers itself and avoids cameras when possible."
 	dscp_id = "096"
 	effects = list("face_hiding" = 1)
 
 /datum/scp_personality_trait/scp096/unstable
 	name = "Unstable"
-	description = "SCP-096's episodes trigger more easily — even passing glances risk activation."
+	description = "SCP-096's episodes trigger more easily -- even passing glances risk activation."
 	dscp_id = "096"
 	effects = list("trigger_threshold" = 0.7)
 
 /datum/scp_personality_trait/scp096/vengeful
 	name = "Vengeful"
-	description = "SCP-096 pursues additional witnesses after killing its initial target — it remembers everyone who saw."
+	description = "SCP-096 pursues additional witnesses after killing its initial target -- it remembers everyone who saw."
 	dscp_id = "096"
 	effects = list("chain_trigger" = 1)
 
@@ -239,7 +233,7 @@
 
 /datum/scp_personality_trait/scp457/spreading
 	name = "Spreading"
-	description = "SCP-457 seeds secondary flames as it moves — fires bloom in its wake."
+	description = "SCP-457 seeds secondary flames as it moves -- fires bloom in its wake."
 	dscp_id = "457"
 	effects = list("fire_trail" = 1)
 
@@ -247,7 +241,7 @@
 
 /datum/scp_personality_trait/scp999/euphoric
 	name = "Euphoric"
-	description = "SCP-999's aura is exceptionally strong — morale effects in a wide radius."
+	description = "SCP-999's aura is exceptionally strong -- morale effects in a wide radius."
 	dscp_id = "999"
 	effects = list("morale_range" = 1.5, "morale_power" = 1.5)
 
@@ -261,7 +255,7 @@
 
 /datum/scp_personality_trait/scp347/audacious
 	name = "Audacious"
-	description = "SCP-347 ventures far from containment — brazenly, even into high-traffic areas."
+	description = "SCP-347 ventures far from containment -- brazenly, even into high-traffic areas."
 	dscp_id = "347"
 	effects = list("wander_range" = 1.5, "contentment_decay" = 0.7)
 
@@ -281,7 +275,7 @@
 
 /datum/scp_personality_trait/scp343/benevolent
 	name = "Benevolent"
-	description = "SCP-343 quietly assists personnel — doors open, tools appear, minor wounds heal."
+	description = "SCP-343 quietly assists personnel -- doors open, tools appear, minor wounds heal."
 	dscp_id = "343"
 	effects = list("small_blessings" = 1)
 
@@ -297,7 +291,7 @@
 
 /datum/scp_personality_trait/scp2398/showoff
 	name = "Showoff"
-	description = "SCP-2398 demands an audience — its powers intensify when watched."
+	description = "SCP-2398 demands an audience -- its powers intensify when watched."
 	dscp_id = "2398"
 	effects = list("audience_power" = 1)
 
@@ -321,7 +315,7 @@
 
 /datum/scp_personality_trait/scp1507/bold
 	name = "Bold"
-	description = "SCP-1507 instances approach personnel directly, honking demands for attention."
+	description = "SCP-1507 instances approach personnel directly, standing silently and far too close as if demanding attention."
 	dscp_id = "1507"
 	effects = list("approach_range" = 1.4)
 
@@ -329,7 +323,7 @@
 
 /datum/scp_personality_trait/scp527/oblivious
 	name = "Oblivious"
-	description = "SCP-527 is entirely unaware of his own anomalous nature — and cheerful about it."
+	description = "SCP-527 is entirely unaware of his own anomalous nature -- and cheerful about it."
 	dscp_id = "527"
 	effects = list("cheerful" = 1)
 
@@ -402,6 +396,19 @@ SUBSYSTEM_DEF(scp_personality)
 		/datum/scp_personality_trait/scp247/drowsy,
 		/datum/scp_personality_trait/scp1507/bold,
 		/datum/scp_personality_trait/scp527/oblivious,
+		/datum/scp_personality_trait/scp682/adaptive,
+		/datum/scp_personality_trait/scp682/aggressive,
+		/datum/scp_personality_trait/scp682/resilient,
+		/datum/scp_personality_trait/scp966/patient,
+		/datum/scp_personality_trait/scp966/fading,
+		/datum/scp_personality_trait/scp1128/deep_dweller,
+		/datum/scp_personality_trait/scp1128/persistent,
+		/datum/scp_personality_trait/scp105/prolific,
+		/datum/scp_personality_trait/scp105/quick_reach,
+		/datum/scp_personality_trait/scp3199/fecund,
+		/datum/scp_personality_trait/scp3199/resilient,
+		/datum/scp_personality_trait/scp408/dense_swarm,
+		/datum/scp_personality_trait/scp408/predatory_swarm,
 	)
 	for(var/trait_type in all_traits)
 		var/datum/scp_personality_trait/T = trait_type
@@ -461,12 +468,15 @@ SUBSYSTEM_DEF(scp_personality)
 		to_chat(user, SPAN_NOTICE("No anomalous behavioral patterns detected for SCP-[designation]."))
 		return FALSE
 	var/list/traits = active_traits[designation]
+	var/reveal_chance = 35
+	if(GLOB.scp_research_director && GLOB.scp_research_director.has_tech_effect("trait_reveal"))
+		reveal_chance = 100
 	var/undiscovered = 0
 	for(var/datum/scp_personality_trait/T in traits)
 		if(T.discovery_state == SCP_PERSONALITY_HIDDEN)
-			if(prob(35))
+			if(prob(reveal_chance))
 				T.discovery_state = SCP_PERSONALITY_PARTIAL
-				to_chat(user, SPAN_NOTICE("Anomalous behavioral pattern partially identified: <b>[T.name]</b> — [T.get_description()]"))
+				to_chat(user, SPAN_NOTICE("Anomalous behavioral pattern partially identified: <b>[T.name]</b> -- [T.get_description()]"))
 				return TRUE
 			undiscovered++
 	if(undiscovered > 0)
@@ -484,7 +494,7 @@ SUBSYSTEM_DEF(scp_personality)
 			T.discovery_state = SCP_PERSONALITY_REVEALED
 			T.on_reveal()
 			priority_announcement.Announce(
-				"Research update: SCP-[designation] behavioral trait identified — [T.name]. [T.description]",
+				"Research update: SCP-[designation] behavioral trait identified -- [T.name]. [T.description]",
 				"RESEARCH ADVISORY"
 			)
 			return TRUE
@@ -507,3 +517,148 @@ SUBSYSTEM_DEF(scp_personality)
 			"state" = T.discovery_state
 		))
 	return out
+
+/datum/scp_personality_trait/scp682/adaptive
+	name = "Adaptive"
+	description = "SCP-682 regenerates faster, recovering from damage at an alarming rate."
+	dscp_id = "682"
+	effects = list("regeneration" = 1.5)
+
+/datum/scp_personality_trait/scp682/adaptive/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp682))
+		var/mob/living/scp/scp682/S = scp_atom
+		S.regeneration_rate *= 1.5
+
+/datum/scp_personality_trait/scp682/aggressive
+	name = "Aggressive"
+	description = "SCP-682 strikes with greater force than usual."
+	dscp_id = "682"
+	effects = list("attack_damage_bonus" = 20)
+
+/datum/scp_personality_trait/scp682/aggressive/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp682))
+		var/mob/living/scp/scp682/S = scp_atom
+		S.attack_damage += 20
+
+/datum/scp_personality_trait/scp682/resilient
+	name = "Resilient"
+	description = "SCP-682 has an unusually deep reserve of vitality this round."
+	dscp_id = "682"
+	effects = list("health_bonus" = 200)
+
+/datum/scp_personality_trait/scp682/resilient/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp682))
+		var/mob/living/scp/scp682/S = scp_atom
+		S.max_scp_health += 200
+		S.scp_health = S.max_scp_health
+
+/datum/scp_personality_trait/scp966/patient
+	name = "Patient"
+	description = "SCP-966 induces sleep more aggressively."
+	dscp_id = "966"
+	effects = list("sleep_intensity" = 2)
+
+/datum/scp_personality_trait/scp966/patient/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp966))
+		var/mob/living/scp/scp966/S = scp_atom
+		S.sleep_intensity = min(S.max_sleep_intensity, S.sleep_intensity + 2)
+
+/datum/scp_personality_trait/scp966/fading
+	name = "Fading"
+	description = "SCP-966 shifts in and out of visibility far more often."
+	dscp_id = "966"
+	effects = list("stealth_toggle_speed" = 0.5)
+
+/datum/scp_personality_trait/scp966/fading/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp966))
+		var/mob/living/scp/scp966/S = scp_atom
+		S.stealth_toggle_interval = max(5 SECONDS, S.stealth_toggle_interval / 2)
+
+/datum/scp_personality_trait/scp1128/deep_dweller
+	name = "Deep Dweller"
+	description = "SCP-1128 drags victims under with greater violence."
+	dscp_id = "1128"
+	effects = list("drown_damage_bonus" = 10)
+
+/datum/scp_personality_trait/scp1128/deep_dweller/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp1128))
+		var/mob/living/scp/scp1128/S = scp_atom
+		S.drown_damage += 10
+
+/datum/scp_personality_trait/scp1128/persistent
+	name = "Persistent"
+	description = "SCP-1128 senses submerged victims from further away."
+	dscp_id = "1128"
+	effects = list("aura_range_bonus" = 2)
+
+/datum/scp_personality_trait/scp1128/persistent/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp1128))
+		var/mob/living/scp/scp1128/S = scp_atom
+		S.aura_range += 2
+
+/datum/scp_personality_trait/scp105/prolific
+	name = "Prolific"
+	description = "SCP-105 can maintain more active photo links."
+	dscp_id = "105"
+	effects = list("max_photos_bonus" = 2)
+
+/datum/scp_personality_trait/scp105/prolific/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/carbon/human/scp105))
+		var/mob/living/carbon/human/scp105/S = scp_atom
+		S.max_active_photos += 2
+
+/datum/scp_personality_trait/scp105/quick_reach
+	name = "Quick Reach"
+	description = "SCP-105 recovers her reach ability faster."
+	dscp_id = "105"
+	effects = list("reach_cooldown_mult" = 0.5)
+
+/datum/scp_personality_trait/scp105/quick_reach/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/carbon/human/scp105))
+		var/mob/living/carbon/human/scp105/S = scp_atom
+		S.reach_cooldown_duration = max(5 SECONDS, S.reach_cooldown_duration / 2)
+
+/datum/scp_personality_trait/scp3199/fecund
+	name = "Fecund"
+	description = "SCP-3199 produces eggs far more rapidly."
+	dscp_id = "3199"
+	effects = list("egg_time_mult" = 0.5)
+
+/datum/scp_personality_trait/scp3199/fecund/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp3199))
+		var/mob/living/scp/scp3199/S = scp_atom
+		S.egg_time = max(600, S.egg_time / 2)
+
+/datum/scp_personality_trait/scp3199/resilient
+	name = "Resilient"
+	description = "SCP-3199 has a tougher carapace this round."
+	dscp_id = "3199"
+	effects = list("health_bonus" = 100)
+
+/datum/scp_personality_trait/scp3199/resilient/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp3199))
+		var/mob/living/scp/scp3199/S = scp_atom
+		S.max_scp_health += 100
+		S.scp_health = S.max_scp_health
+
+/datum/scp_personality_trait/scp408/dense_swarm
+	name = "Dense Swarm"
+	description = "SCP-408 manifests as a larger, more vivid swarm."
+	dscp_id = "408"
+	effects = list("swarm_size_bonus" = 200)
+
+/datum/scp_personality_trait/scp408/dense_swarm/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp408))
+		var/mob/living/scp/scp408/S = scp_atom
+		S.swarm_size = min(S.max_swarm_size, S.swarm_size + 200)
+
+/datum/scp_personality_trait/scp408/predatory_swarm
+	name = "Predatory Swarm"
+	description = "SCP-408 disrupts the vision of nearby personnel from further away."
+	dscp_id = "408"
+	effects = list("disruption_range_bonus" = 2)
+
+/datum/scp_personality_trait/scp408/predatory_swarm/apply_effects(atom/scp_atom)
+	if(istype(scp_atom, /mob/living/scp/scp408))
+		var/mob/living/scp/scp408/S = scp_atom
+		S.disruption_range += 2

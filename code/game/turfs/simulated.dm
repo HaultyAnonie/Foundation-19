@@ -8,7 +8,7 @@
 	var/list/resources
 
 	var/thermite = 0
-	initial_gas = list(GAS_OXYGEN = MOLES_O2STANDARD, GAS_NITROGEN = MOLES_N2STANDARD)
+	initial_gas = GAS_STANDARD_AIRMIX
 	var/to_be_destroyed = 0 //Used for fire, if a melting temperature was reached, it will be destroyed
 	var/max_fire_temperature_sustained = 0 //The max temperature of the fire which it was subjected to
 	var/dirt = 0
@@ -63,8 +63,8 @@
 			dirtoverlay = new/obj/effect/decal/cleanable/dirt(src)
 		dirtoverlay.alpha = min((dirt - 50) * 5, 255)
 
-/turf/simulated/remove_cleanables()
-	dirt = 0
+/turf/simulated/remove_cleanables(keep_blood = FALSE)
+	dirt = 0 // footstep dirt; i.e; what ambient filth builds up on hallways~
 	. = ..()
 
 /turf/simulated/Entered(atom/A, atom/OL)

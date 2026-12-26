@@ -239,9 +239,18 @@
 		for(var/new_trait in trait_or_traits)
 			REMOVE_CLOTHING_TRAIT(wearer, new_trait)
 
+// how worn its armor looks, null when untouched or when it never wears out
+/obj/item/clothing/proc/get_armor_condition()
+	var/datum/extension/armor/ablative/integrity/armor_datum = get_extension(src, /datum/extension/armor)
+	if(istype(armor_datum))
+		return armor_datum.get_condition_text()
+
 /obj/item/clothing/examine(mob/user)
 	. = ..()
-	var/datum/extension/armor/ablative/armor_datum = get_extension(src, /datum/extension/armor/ablative)
+	var/condition = get_armor_condition()
+	if(condition)
+		to_chat(user, "Its armor is [condition].")
+	var/datum/extension/armor/ablative/armor_datum = get_extension(src, /datum/extension/armor)
 	if(istype(armor_datum) && LAZYLEN(armor_datum.get_visible_damage()))
 		to_chat(user, SPAN_WARNING("It has some <a href='byond://?src=\ref[src];list_armor_damage=1'>damage</a>."))
 
@@ -259,7 +268,9 @@
 			to_chat(user, "Attached to \the [src] are [english_list(display)].")
 		return TOPIC_HANDLED
 	if(href_list["list_armor_damage"])
-		var/datum/extension/armor/ablative/armor_datum = get_extension(src, /datum/extension/armor/ablative)
+		var/datum/extension/armor/ablative/armor_datum = get_extension(src, /datum/extension/armor)
+		if(!istype(armor_datum))
+			return TOPIC_HANDLED
 		var/list/damages = armor_datum.get_visible_damage()
 		to_chat(user, "\The [src] [icon2html(src, user)] has some damage:")
 		for(var/key in damages)
@@ -291,6 +302,10 @@
 	audio_insulation = A_INSL_PERFECT
 	volume_multiplier = 0.1
 	hidden_from_codex = FALSE
+
+/obj/item/clothing/ears/earmuffs/Initialize()
+	. = ..()
+	AddComponent(/datum/component/earprotection, list(slot_l_ear, slot_r_ear))
 	matter = list(MATERIAL_PLASTIC = 25)
 
 
@@ -635,7 +650,7 @@ BLIND     // can't see anything
 				item_state = down_icon_state
 				item_flags = down_item_flags
 				flags_inv = down_flags_inv
-				to_chat(usr, "You pull [src] below your chin.")
+				to_chat(usr, is_worn_by(usr) ? "You pull \the [src] below your chin." : "You pull \the [src] down.")
 			else
 				gas_transfer_coefficient = initial(gas_transfer_coefficient)
 				body_parts_covered = initial(body_parts_covered)
@@ -643,7 +658,7 @@ BLIND     // can't see anything
 				item_state = initial(icon_state)
 				item_flags = initial(item_flags)
 				flags_inv = initial(flags_inv)
-				to_chat(usr, "You pull [src] up to cover your face.")
+				to_chat(usr, is_worn_by(usr) ? "You pull \the [src] up to cover your face." : "You pull \the [src] back up.")
 			update_clothing_icon()
 			user.update_action_buttons()
 			user.update_hair()
@@ -904,6 +919,9 @@ BLIND     // can't see anything
 	var/gender_icons = 0
 	valid_accessory_slots = list(ACCESSORY_SLOT_UTILITY,ACCESSORY_SLOT_HOLSTER,ACCESSORY_SLOT_ARMBAND,ACCESSORY_SLOT_RANK,ACCESSORY_SLOT_DEPT,ACCESSORY_SLOT_DECOR,ACCESSORY_SLOT_MEDAL,ACCESSORY_SLOT_INSIGNIA)
 	restricted_accessory_slots = list(ACCESSORY_SLOT_UTILITY,ACCESSORY_SLOT_HOLSTER,ACCESSORY_SLOT_ARMBAND,ACCESSORY_SLOT_RANK,ACCESSORY_SLOT_DEPT)
+	pickup_sound = 'sounds/items/pickup/cloth.ogg'
+	equip_sound = 'sounds/items/equip/jumpsuit.ogg'
+	throw_impact_sound = 'sounds/items/drop/cloth.ogg'
 
 /obj/item/clothing/under/New()
 	..()

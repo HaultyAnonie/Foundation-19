@@ -1,9 +1,4 @@
-// Player Engagement Pack for Foundation-19.
-// Ported from daedalusdock persistent_progression (login_streak, prestige,
-// progressive_job_unlock, round_awards), consolidated and adapted:
-//  - single JSON persistence file data/player_engagement.json via rustg
-//  - no TG persistent_progression dependency; this datum IS the store
-//  - no skill system hooks; progressive unlock gates by playtime instead
+
 
 #define ENGAGEMENT_FILE "data/player_engagement.json"
 #define ENGAGEMENT_SAVE_INTERVAL 5 MINUTES
@@ -12,7 +7,7 @@ SUBSYSTEM_DEF(engagement)
 	name = "Player Engagement"
 	wait = 600
 	flags = SS_BACKGROUND
-	var/list/player_data = list()          // ckey -> list datum
+	var/list/datum/engagement_data/player_data = list()          // ckey -> list datum
 	var/next_save = 0
 
 /datum/controller/subsystem/engagement/Initialize()
@@ -37,6 +32,40 @@ SUBSYSTEM_DEF(engagement)
 	return player_data[ckey]
 
 /datum/controller/subsystem/engagement/proc/load_data()
+	player_data = list()
+	if(SSdbcore.Connect() && load_data_sql() && length(player_data))
+		log_game("Engagement: loaded [player_data.len] player records (SQL)")
+		return
+	load_data_json()
+	log_game("Engagement: loaded [player_data.len] player records (JSON)")
+
+/datum/controller/subsystem/engagement/proc/load_data_sql()
+	var/datum/db_query/Q = SSdbcore.NewQuery("SELECT ckey, first_login, last_login, current_streak, longest_streak, total_playtime, total_xp, prestige_level, unlocked_titles, current_title, round_awards FROM erro_engagement")
+	if(!Q.Execute())
+		qdel(Q)
+		return FALSE
+	while(Q.NextRow())
+		var/ck = Q.item[1]
+		var/datum/engagement_data/E = new /datum/engagement_data(ck)
+		E.first_login = text2num(Q.item[2]) || 0
+		E.last_login = text2num(Q.item[3]) || 0
+		E.current_streak = text2num(Q.item[4]) || 0
+		E.longest_streak = text2num(Q.item[5]) || 0
+		E.total_playtime = text2num(Q.item[6]) || 0
+		E.total_xp = text2num(Q.item[7]) || 0
+		E.prestige_level = text2num(Q.item[8]) || 0
+		var/list/titles = Q.item[9] ? json_decode(Q.item[9]) : null
+		if(islist(titles))
+			E.unlocked_titles = titles
+		E.current_title = Q.item[10] || null
+		var/list/awards = Q.item[11] ? json_decode(Q.item[11]) : null
+		if(islist(awards))
+			E.round_awards = awards
+		player_data[ck] = E
+	qdel(Q)
+	return TRUE
+
+/datum/controller/subsystem/engagement/proc/load_data_json()
 	if(!fexists(ENGAGEMENT_FILE))
 		return
 	var/json_data = file2text(ENGAGEMENT_FILE)
@@ -44,20 +73,53 @@ SUBSYSTEM_DEF(engagement)
 		return
 	var/list/data = json_decode(json_data)
 	for(var/ckey in data || list())
-		var/list/raw = data[ckey]
 		var/datum/engagement_data/E = new /datum/engagement_data(ckey)
-		E.load_from(raw)
+		E.load_from(data[ckey])
 		player_data[ckey] = E
-	log_game("Engagement: loaded [player_data.len] player records")
+
+/datum/controller/subsystem/engagement/proc/save_player(datum/engagement_data/E)
+	if(!E || !E.ckey)
+		return
+	if(SSdbcore.Connect() && save_player_sql(E))
+		return
+	save_data_json()
+
+/datum/controller/subsystem/engagement/proc/save_player_sql(datum/engagement_data/E)
+	var/datum/db_query/Q = SSdbcore.NewQuery("INSERT INTO erro_engagement (ckey, first_login, last_login, current_streak, longest_streak, total_playtime, total_xp, prestige_level, unlocked_titles, current_title, round_awards) VALUES (:ck, :fl, :ll, :cs, :ls, :tp, :xp, :pl, :ut, :ct, :ra) ON DUPLICATE KEY UPDATE first_login=VALUES(first_login), last_login=VALUES(last_login), current_streak=VALUES(current_streak), longest_streak=VALUES(longest_streak), total_playtime=VALUES(total_playtime), total_xp=VALUES(total_xp), prestige_level=VALUES(prestige_level), unlocked_titles=VALUES(unlocked_titles), current_title=VALUES(current_title), round_awards=VALUES(round_awards)", list(
+		"ck" = E.ckey,
+		"fl" = E.first_login,
+		"ll" = E.last_login,
+		"cs" = E.current_streak,
+		"ls" = E.longest_streak,
+		"tp" = E.total_playtime,
+		"xp" = E.total_xp,
+		"pl" = E.prestige_level,
+		"ut" = json_encode(E.unlocked_titles),
+		"ct" = E.current_title,
+		"ra" = json_encode(E.round_awards)
+	))
+	var/ok = Q.Execute()
+	qdel(Q)
+	return ok
 
 /datum/controller/subsystem/engagement/proc/save_data()
+	if(SSdbcore.Connect() && save_data_sql())
+		return
+	save_data_json()
+
+/datum/controller/subsystem/engagement/proc/save_data_sql()
+	for(var/ckey in player_data)
+		if(!save_player_sql(player_data[ckey]))
+			return FALSE
+	return TRUE
+
+/datum/controller/subsystem/engagement/proc/save_data_json()
 	var/list/out = list()
 	for(var/ckey in player_data)
-		var/datum/engagement_data/E = player_data[ckey]
-		out[ckey] = E.save_to()
-	var/result = rustg_file_write(json_encode(out), ENGAGEMENT_FILE)
-	if(result != "ok" && result != "true")
-		log_game("Engagement: save error [result]")
+		out[ckey] = player_data[ckey].save_to()
+	var/f = file(ENGAGEMENT_FILE)
+	fdel(f)
+	f << json_encode(out)
 
 // ---------------------------------------------------------------------------
 
@@ -71,6 +133,7 @@ SUBSYSTEM_DEF(engagement)
 	var/total_xp = 0
 	var/prestige_level = 0
 	var/list/unlocked_titles = list()
+	var/current_title = null
 	var/list/round_awards = list()  // list of list(round, title, desc)
 
 /datum/engagement_data/New(new_ckey)
@@ -85,6 +148,7 @@ SUBSYSTEM_DEF(engagement)
 	total_xp = raw["total_xp"] || 0
 	prestige_level = raw["prestige_level"] || 0
 	unlocked_titles = raw["unlocked_titles"] || list()
+	current_title = raw["current_title"] || null
 	round_awards = raw["round_awards"] || list()
 
 /datum/engagement_data/proc/save_to()
@@ -97,6 +161,7 @@ SUBSYSTEM_DEF(engagement)
 		"total_xp" = total_xp,
 		"prestige_level" = prestige_level,
 		"unlocked_titles" = unlocked_titles,
+		"current_title" = current_title,
 		"round_awards" = round_awards
 	)
 
@@ -144,8 +209,12 @@ SUBSYSTEM_DEF(engagement)
 		to_chat(H, SPAN_NOTICE("Welcome back, [E.get_rank()]. It has been [round(time_since / (1 DAYS))] days."))
 
 	update_streak(H, E, now)
+	var/rank = E.get_rank()
+	if(!(rank in E.unlocked_titles))
+		E.unlocked_titles += rank
+		to_chat(H, SPAN_NOTICE("<b>Career:</b> Rank title unlocked -- [rank]."))
 	E.last_login = now
-	save_data()
+	save_player(E)
 
 /datum/controller/subsystem/engagement/proc/update_streak(mob/H, datum/engagement_data/E, now)
 	var/today = round(now / (24 HOURS))
@@ -181,9 +250,9 @@ SUBSYSTEM_DEF(engagement)
 		if(30) title = "Foundation Loyalist"
 	if(title && !(title in E.unlocked_titles))
 		E.unlocked_titles += title
-		to_chat(H, SPAN_NOTICE("<b>Login Streak: Day [streak]</b> — +[xp] XP, Title unlocked: <b>[title]</b>"))
+		to_chat(H, SPAN_NOTICE("<b>Login Streak: Day [streak]</b> -- +[xp] XP, Title unlocked: <b>[title]</b>"))
 	else
-		to_chat(H, SPAN_NOTICE("<b>Login Streak: Day [streak]</b> — +[xp] XP"))
+		to_chat(H, SPAN_NOTICE("<b>Login Streak: Day [streak]</b> -- +[xp] XP"))
 
 // Hook from client login.
 /mob/Login()
@@ -212,4 +281,39 @@ SUBSYSTEM_DEF(engagement)
 	))
 	if(E.round_awards.len > 50)
 		E.round_awards.Cut(1, 2)
-	to_chat(player, SPAN_NOTICE("<b>Round Award:</b> [title] — [desc]"))
+	to_chat(player, SPAN_NOTICE("<b>Round Award:</b> [title] -- [desc]"))
+
+/mob/verb/career_status()
+	set name = "Career Status"
+	set category = "IC"
+	set desc = "View your Foundation career rank, XP, and unlocked titles."
+	if(!ckey)
+		return
+	var/datum/engagement_data/E = SSengagement?.get_player(ckey)
+	if(!E)
+		return
+	to_chat(src, SPAN_NOTICE("<b>Foundation Career -- [E.get_rank()]</b>"))
+	to_chat(src, SPAN_NOTICE("XP: [E.total_xp] | Prestige: [E.prestige_level] | Playtime: [E.playtime_hours()]h | Streak: [E.current_streak] day(s)"))
+	if(E.current_title)
+		to_chat(src, SPAN_NOTICE("Displayed title: <b>[E.current_title]</b>"))
+	if(length(E.unlocked_titles))
+		to_chat(src, SPAN_NOTICE("Unlocked titles: [jointext(E.unlocked_titles, ", ")]"))
+	else
+		to_chat(src, SPAN_NOTICE("No titles unlocked yet."))
+
+/mob/verb/select_career_title()
+	set name = "Select Career Title"
+	set category = "IC"
+	set desc = "Choose a title to display from those you have unlocked."
+	if(!ckey)
+		return
+	var/datum/engagement_data/E = SSengagement?.get_player(ckey)
+	if(!E || !length(E.unlocked_titles))
+		to_chat(src, SPAN_WARNING("You have not unlocked any titles yet."))
+		return
+	var/choice = input(src, "Select a title to display:", "Career Title") as null|anything in E.unlocked_titles
+	if(!choice)
+		return
+	E.current_title = choice
+	SSengagement.save_data()
+	to_chat(src, SPAN_NOTICE("You will now be recognized as: <b>[choice]</b>."))

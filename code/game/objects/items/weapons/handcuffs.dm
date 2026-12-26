@@ -1,6 +1,6 @@
 /obj/item/handcuffs
 	name = "handcuffs"
-	desc = "Use this to keep prisoners in line."
+	desc = "Use this to detain someone."
 	gender = PLURAL
 	icon = 'icons/obj/items.dmi'
 	icon_state = "handcuff"
@@ -100,6 +100,7 @@
 
 	// Apply cuffs.
 	target.equip_to_slot(cuffs,slot_handcuffed)
+	dclass_on_handcuffed(H, user)
 	return 1
 
 var/last_chew = 0

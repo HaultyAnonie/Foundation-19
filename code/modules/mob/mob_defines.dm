@@ -12,6 +12,7 @@
 		/datum/movement_handler/mob/relayed_movement,
 		/datum/movement_handler/mob/death,
 		/datum/movement_handler/mob/conscious,
+		/datum/movement_handler/mob/machine,
 		/datum/movement_handler/mob/eye,
 		/datum/movement_handler/move_relay,
 		/datum/movement_handler/mob/buckle_relay,
@@ -204,6 +205,9 @@
 
 	///Allows a datum to intercept all click calls this mob is the source of
 	var/datum/click_intercept
+
+	///Stops players spamming emotes, see [EMOTE_COOLDOWN]
+	COOLDOWN_DECLARE(emote_spam_cooldown)
 
 	var/datum/player_panel/mob_panel
 

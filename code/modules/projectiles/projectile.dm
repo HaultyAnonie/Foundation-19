@@ -1,6 +1,10 @@
 //Amount of time in deciseconds to wait before deleting all drawn segments of a projectile.
 #define SEGMENT_DELETION_DELAY 5
 #define MUZZLE_EFFECT_PIXEL_INCREMENT 16
+//Spawn the hitscan glow light (an invislight atom + light_source) once every N
+//tiles travelled instead of on every tile. Reduces GC/lighting churn from
+//continuously-firing beams without a visible gap (light radius is >= 2 tiles).
+#define HITSCAN_LIGHT_TILE_STRIDE 3
 
 /obj/item/projectile
 	name = "projectile"
@@ -41,6 +45,8 @@
 
 	var/damage = 10
 	var/damage_type = BRUTE //BRUTE, BURN, TOX, OXY, CLONE, ELECTROCUTE are the only things that should be in here, Try not to use PAIN as it doesn't go through stun_effect_act
+	// wear this puts on the armor it hits, same as its damage when null
+	var/armor_damage
 	var/nodamage = FALSE //Determines if the projectile will skip any damage inflictions
 	var/damage_flags = DAM_BULLET
 	var/projectile_type = /obj/item/projectile
@@ -56,6 +62,16 @@
 	var/agony = 0
 	var/embed = FALSE // whether or not the projectile can embed itself in the mob
 	var/penetration_modifier = 0.2 //How much internal damage this projectile can deal, as a multiplier.
+	/// TRUE for physical rounds (bullets, pellets, beanbags): their stun and pain are stopped by body armor, not by electrical insulation
+	var/kinetic = FALSE
+	/// Share of the damage that armor absorbs which still lands as blunt trauma: pain on the limb, plus blur and confusion on the head
+	var/concussion = 0
+	/// Damage falloff multiplier already applied, so falloff never stacks when the projectile is checked again (pellets, passing through)
+	var/tmp/falloff_mult = 1
+	/// Last mob that blurted out a pained sound from this projectile, so a shotgun shell makes them yelp once rather than per pellet
+	var/tmp/mob/last_flinched
+	/// Fired point blank (set in /obj/item/gun/proc/process_point_blank()): a round that gets through to the head drops the target
+	var/tmp/point_blank = FALSE
 
 	var/step_delay = 1	// the delay between iterations if not a hitscan projectile
 
@@ -96,6 +112,10 @@
 	var/list/beam_segments	//assoc list of datum/point or datum/point/vector, start = end. Used for hitscan effect generation.
 	var/datum/point/beam_index
 	var/turf/hitscan_last	//last turf touched during hitscanning.
+	/// Counts tiles crossed during hitscanning so the per-tile glow light (the
+	/// main GC/lighting churn for continuously-firing beams like emitters and
+	/// gyrotrons) is only spawned every HITSCAN_LIGHT_TILE_STRIDE tiles.
+	var/hitscan_tiles_crossed = 0
 
 /obj/item/projectile/Initialize()
 	damtype = damage_type //TODO unify these vars properly
@@ -108,22 +128,103 @@
 	return damage_flags
 
 //TODO: make it so this is called more reliably, instead of sometimes by bullet_act() and sometimes not
+/// blocked is the percentage (0 to 100) of the hit that armor stopped
 /obj/item/projectile/proc/on_hit(atom/target, blocked = 0, def_zone = null)
 	if(blocked >= 100)		return FALSE //Full block
 	if(!isliving(target))	return FALSE
 	if(isanimal(target))	return FALSE
 
 	var/mob/living/L = target
+	var/through = blocked_mult(blocked) // share of the hit that got past armor
 
-	L.adjust_eye_blur(eyeblur)
-	L.adjust_stutter(stutter)
+	L.adjust_eye_blur(eyeblur * through)
+	L.adjust_stutter(stutter * through)
 
 	L.apply_effects(stun = 0, weaken = weaken, paralyze = paralyze, agony = 0, blocked = blocked)
-	L.stun_effect_act(stun, agony, def_zone, src)
+	if(kinetic)
+		kinetic_hit_effects(L, blocked, def_zone)
+	else
+		L.stun_effect_act(stun, agony, def_zone, src)
 	//radiation protection is handled separately from other armour types.
 	L.apply_damage(irradiate, IRRADIATE, damage_flags = DAM_DISPERSED)
 
 	return TRUE
+
+// how much wear this round puts on armor
+/obj/item/projectile/proc/get_armor_wear()
+	return isnull(armor_damage) ? damage : armor_damage
+
+/// Stun, pain and blunt trauma from a physical round. Body armor decides how much gets through, as it does for the damage.
+/obj/item/projectile/proc/kinetic_hit_effects(mob/living/L, blocked, def_zone)
+	var/stun_through = stun * blocked_mult(blocked)
+	var/agony_through = agony
+	if(agony) // a strong blow still lands through armor, a weak one barely does
+		agony_through = agony * (1 - L.get_blocked_ratio(def_zone, BRUTE, damage_flags, armor_penetration, agony))
+	var/absorbed = 0
+	if(concussion && damage && blocked)
+		absorbed = damage * blocked / 100
+		agony_through += absorbed * concussion
+	L.stun_effect_act(stun_through, agony_through, def_zone, src, TRUE)
+	if(absorbed && check_zone(def_zone) == BP_HEAD)
+		L.adjust_eye_blur((absorbed / 10) SECONDS)
+		L.adjust_confusion((absorbed / 10) SECONDS)
+
+	if(nodamage || !ishuman(L) || L.stat == DEAD)
+		return
+	var/mob/living/carbon/human/H = L
+	// a slug at arm's length staggers whoever it hits, armored or not, someone already stunned is not stunned again
+	if(point_blank && concussion >= 1 && damage >= 30 && !H.stunned)
+		H.Stun(1)
+		H.visible_message(SPAN_WARNING("\The [H] staggers from the blow!"), SPAN_DANGER("The blow staggers you!"))
+	var/dealt = damage * blocked_mult(blocked)
+	if(H.species.headshot_brain_mult && dealt > 0 && check_zone(def_zone) == BP_HEAD) // zombies and SCP-049-2: aim for the head
+		var/obj/item/organ/internal/brain/brain = H.internal_organs_by_name[BP_BRAIN]
+		if(brain && !(brain.status & ORGAN_DEAD))
+			brain.take_internal_damage(dealt * H.species.headshot_brain_mult)
+	// A gun pressed to the head drops them where they stand, unless a helmet blunted the round
+	if(point_blank && dealt >= 15 && blocked < 65 && check_zone(def_zone) == BP_HEAD && H.stat == CONSCIOUS && !H.lying)
+		H.visible_message(SPAN_DANGER("\The [H] drops from the shot to the head!"), SPAN_DANGER("The shot to your head causes you to collapse!"))
+		H.Weaken(3)
+	if(dealt > 10 && H.stat == CONSCIOUS && last_flinched != H) // as a melee hit does
+		last_flinched = H
+		INVOKE_ASYNC(H, TYPE_PROC_REF(/mob/living/carbon/human, forcesay), GLOB.hit_appends) // reads the input bar, which can sleep
+	if(dealt >= 5 && H.can_feel_pain())
+		H.traumatize(TRAUMA_PHYSICAL, dealt * 0.15)
+
+/// Flash and ping where a physical round strikes a wall, window or machine, placed at the click point as IS12-Warfare does
+/obj/item/projectile/proc/impact_effects(atom/A, ping = TRUE)
+	var/turf/T = get_turf(A)
+	if(!T || !kinetic || damage <= 0)
+		return
+	new /obj/effect/temp_visual/bullet_impact(T, clamp(p_x - 16 + rand(-6, 6), -12, 12), clamp(p_y - 16 + rand(-6, 6), -12, 12))
+	if(ping)
+		playsound(T, pick(SOUNDS_BULLET_METAL), silenced ? 10 : vol_by_damage() * 0.5, TRUE)
+
+/// Dent or bullet hole from a round, scorch from a laser. A wall keeps at most three, on one mark object, so firefights don't pile up objects.
+/obj/item/projectile/proc/leave_mark(turf/T)
+	var/mark_state
+	if(kinetic && damage > 0)
+		mark_state = get_structure_damage() >= 40 ? "bhole" : "dent"
+	else if(damage_type == BURN && (damage_flags & DAM_LASER) && damage > 0)
+		mark_state = damage >= 20 ? "scorch" : "light_scorch"
+	if(!mark_state || !istype(T))
+		return
+	// The mark sprites sit in the bottom-left corner of the icon, centred a pixel in, so offsetting by the click point puts them under the cursor
+	var/mark_x = clamp(p_x + rand(-6, 6), 2, 30) - 1
+	var/mark_y = clamp(p_y + rand(-6, 6), 2, 30) - 1
+	var/mark_dir = mark_state == "scorch" ? pick(GLOB.cardinal) : SOUTH
+	var/obj/effect/overlay/bmark/mark = locate() in T
+	if(!mark)
+		mark = new(T)
+		mark.icon_state = mark_state
+		mark.setDir(mark_dir)
+		mark.pixel_x = mark_x
+		mark.pixel_y = mark_y
+	else if(length(mark.overlays) < 2)
+		var/image/I = image(mark.icon, mark_state, dir = mark_dir)
+		I.pixel_x = mark_x - mark.pixel_x
+		I.pixel_y = mark_y - mark.pixel_y
+		mark.overlays += I
 
 //called when the projectile stops flying because it collided with something
 /obj/item/projectile/proc/on_impact(atom/A)
@@ -190,6 +291,14 @@
 		new_Angle += (rand(-5,5) * 5)
 	setAngle(new_Angle)
 
+/// TRUE if an aura on the target stopped this projectile; a personal shield for example~
+/// asked before bullet_act() on every path that hits a mob; i.e; attack_mob() for a round that flew and fire() for a target on the shooter's own tile~
+/obj/item/projectile/proc/stopped_by_aura(atom/target, zone)
+	if(!isliving(target))
+		return FALSE
+	var/mob/living/L = target
+	return !L.aura_check(AURA_TYPE_BULLET, src, zone)
+
 //Called when the projectile intercepts a mob. Returns 1 if the projectile hit the mob, 0 if it missed and should keep flying.
 /obj/item/projectile/proc/attack_mob(mob/living/target_mob, distance, special_miss_modifier=0)
 	if(!istype(target_mob))
@@ -209,16 +318,12 @@
 			if(entry[1] > distance)
 				break
 			damage_mod = entry[2]
-		damage = damage * damage_mod
-		armor_penetration = armor_penetration * damage_mod
-		agony = agony * damage_mod
-	//running in a straight line isnt as helpful tho
-	if(movement_mod < 0)
-		if(target_mob.last_move == get_dir(firer, target_mob))
-			movement_mod *= 0.25
-		else if(target_mob.last_move == get_dir(target_mob,firer))
-			movement_mod *= 0.5
-
+		// Rescale from the multiplier already applied, so checking this projectile again (pellets, passing through a mob) does not stack the falloff
+		var/rescale = damage_mod / falloff_mult
+		falloff_mult = damage_mod
+		damage *= rescale
+		armor_penetration *= rescale
+		agony *= rescale
 	//running in a straight line isnt as helpful tho
 	if(movement_mod < 0)
 		if(target_mob.last_move == get_dir(firer, target_mob))
@@ -231,7 +336,7 @@
 	var/result = PROJECTILE_FORCE_MISS
 	if(hit_zone)
 		def_zone = hit_zone //set def_zone, so if the projectile ends up hitting someone else later (to be implemented), it is more likely to hit the same part
-		if(!target_mob.aura_check(AURA_TYPE_BULLET, src,def_zone))
+		if(stopped_by_aura(target_mob, def_zone))
 			return TRUE
 		result = target_mob.bullet_act(src, def_zone)
 
@@ -267,6 +372,9 @@
 	return TRUE
 
 /obj/item/projectile/Bump(atom/A as mob|obj|turf|area, forced=0)
+	if(QDELETED(src)) // a round that has already stopped hits nothing else
+		return FALSE
+
 	if(A == src)
 		return FALSE //no
 
@@ -333,15 +441,57 @@
 /obj/item/projectile/CanPass(atom/movable/mover, turf/target, height=0, air_group=0)
 	return TRUE
 
+/obj/item/projectile/can_fall(anchor_bypass = FALSE, turf/location_override = loc)
+	if(!fired || hitscan)
+		return FALSE
+	var/turf/below = location_override ? GetBelow(location_override) : GetBelow(src)
+	if(!below || isspaceturf(below))
+		return FALSE
+	return TRUE
+
+/obj/item/projectile/handle_fall(turf/landing)
+	forceMove(landing)
+	handle_fall_effect(landing)
+
+/obj/item/projectile/handle_fall_effect(turf/landing)
+	if(!isturf(landing))
+		return
+	if(istype(landing, /turf/simulated/open))
+		fall()
+		return
+	bumped = 0
+	for(var/mob/living/M in landing)
+		if(M == firer)
+			continue
+		if(Bump(M))
+			return
+	for(var/obj/O in landing)
+		if(O.density && !(O in permutated))
+			if(Bump(O))
+				return
+
 /obj/item/projectile/proc/before_move()
 	return
 
 /obj/item/projectile/proc/after_move()
-	if(hitscan && tracer_type && !(locate(/obj/effect/projectile) in loc))
-		var/obj/effect/projectile/invislight/light = new
-		light.forceMove(loc)
-		light.copy_from(tracer_type)
-		QDEL_IN(light, 3)
+	if(!hitscan || !tracer_type)
+		return
+	hitscan_tiles_crossed++
+	// The visible beam is drawn by the tracer sprite (a single segment per
+	// shot); this invislight atom exists only to throw the beam's light glow,
+	// and each one carries a /datum/light_source. Spawning it on every tile is
+	// by far the largest source of hard-deleted effect atoms + light datums for
+	// rapid-fire hitscan beams (containment emitters, gyrotrons, RUST). The
+	// light has a radius of at least 2, so staggering it leaves no visible gap
+	// while roughly halving the churn.
+	if(hitscan_tiles_crossed % HITSCAN_LIGHT_TILE_STRIDE != 0)
+		return
+	if(locate(/obj/effect/projectile) in loc)
+		return
+	var/obj/effect/projectile/invislight/light = new
+	light.forceMove(loc)
+	light.copy_from(tracer_type)
+	QDEL_IN(light, 3)
 
 /obj/item/projectile/after_wounding(obj/item/organ/external/organ, datum/wound/wound)
 	//Check if we even broke skin in first place
@@ -377,7 +527,8 @@
 /obj/item/projectile/proc/fire(angle, atom/direct_target)
 	//If no Angle needs to resolve it from xo/yo!
 	if(direct_target)
-		direct_target.bullet_act(src, def_zone)
+		if(!stopped_by_aura(direct_target, def_zone))
+			direct_target.bullet_act(src, def_zone)
 		on_impact(direct_target)
 		qdel(src)
 		return
@@ -473,13 +624,17 @@
 		forceMove(T)
 		trajectory_ignore_forcemove = FALSE
 		after_move()
+		if(QDELETED(src) || !trajectory) // hit something on the way and stopped; Destroy() has dropped the trajectory
+			return
 		if(!hitscanning)
 			pixel_x = trajectory.return_px()
 			pixel_y = trajectory.return_py()
 	else
 		before_move()
-		step_towards(src, T)
+		step_along(T)
 		after_move()
+		if(QDELETED(src) || !trajectory) // hit something on the way and stopped; Destroy() has dropped the trajectory
+			return
 		if(!hitscanning)
 			pixel_x = trajectory.return_px() - trajectory.mpx * trajectory_multiplier
 			pixel_y = trajectory.return_py() - trajectory.mpy * trajectory_multiplier
@@ -489,7 +644,55 @@
 		hitscan_last = loc
 	if(can_hit_target(original, permutated))
 		Bump(original, TRUE)
+		if(QDELETED(src))
+			return
 	check_distance_left()
+
+/// One step towards T, the same as step_towards() except at a corner. A diagonal is still split into two straight steps,
+/// north or south first, with two differences:
+/// - if that way round the corner is blocked and the other way is clear, the round goes the clear way, so it only stops at
+///   a corner when there is no way past it and otherwise reaches what it was aimed at;
+/// - once a step stops the round, or carries it through something it hit, the rest of the diagonal is dropped, so it can't
+///   slide round the corner and hit a second thing in the same step.
+/obj/item/projectile/proc/step_along(turf/T)
+	var/turf/start = loc
+	var/direct = get_dir(start, T)
+	if(!isturf(start) || !(direct & (direct - 1)))
+		return step_towards(src, T)
+
+	var/turf/corner = get_step(start, direct)
+	var/first = direct & (NORTH|SOUTH)
+	var/second = direct & (EAST|WEST)
+	if(!corner_way_clear(start, first, corner) && corner_way_clear(start, second, corner))
+		first = second
+		second = direct & (NORTH|SOUTH)
+
+	if(step(src, first))
+		if(loc == get_step(start, first))
+			step(src, second)
+		return
+	if(QDELETED(src) || loc != start)
+		return // stopped, or carried onto whatever it went through
+	// refused without moving, e.g. by something it already went through: try the other way round, as before
+	if(step(src, second) && loc == get_step(start, second))
+		step(src, first)
+
+/// TRUE if a round can get round the corner from start into corner by way of the side tile in side_dir. These are the
+/// checks that let a mob reach diagonally (see /turf/Adjacent), with anyone standing in the side tile counted as in the way.
+/obj/item/projectile/proc/corner_way_clear(turf/start, side_dir, turf/corner)
+	var/turf/side = get_step(start, side_dir)
+	if(!side || !corner || side.density)
+		return FALSE
+	if(!start.ClickCross(side_dir, border_only = 1))
+		return FALSE // can't leave this tile that way
+	if(!side.ClickCross(get_dir(side, start) | get_dir(side, corner), border_only = 0))
+		return FALSE // something solid in the side tile
+	if(!corner.ClickCross(get_dir(corner, side), border_only = 1))
+		return FALSE // can't get into the corner tile from that side
+	for(var/mob/living/M in side)
+		if(M.density)
+			return FALSE
+	return TRUE
 
 //Returns true if the target atom is on our current turf and above the right layer
 /obj/item/projectile/proc/can_hit_target(atom/target, list/passthrough)
@@ -621,6 +824,8 @@
 		return
 	for(var/i in 1 to required_moves)
 		pixel_move(required_moves)
+		if(QDELETED(src))
+			return
 
 /obj/item/projectile/proc/setAngle(new_Angle)	//wrapper for overrides.
 	Angle = new_Angle
@@ -643,6 +848,17 @@
 			var/datum/point/pcache = trajectory.copy_to()
 			beam_segments[beam_index] = pcache
 		generate_hitscan_tracers()
+	// The trajectory datum is created on every fire() but never deleted
+	// anywhere; abandon it explicitly so it (and, for processed vectors, its
+	// processing registration) is released with us.
+	QDEL_NULL(trajectory)
+	beam_segments = null
+	QDEL_NULL(beam_index)
+	permutated.Cut()
+	hitscan_last = null
+	original = null
+	firer = null
+	shot_from = null
 	STOP_PROCESSING(SSprojectiles, src)
 	return ..()
 

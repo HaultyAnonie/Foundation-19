@@ -306,3 +306,105 @@
 	)
 	cost = 20
 	containername = "pronoun badge crate"
+
+/decl/hierarchy/supply_pack/nonessent/scratchcards
+	name = "Rec - Morale Scratchcards"
+	contains = list(/obj/item/lottery_ticket = 20)
+	cost = 40
+	containername = "morale scratchcard crate"
+
+/decl/hierarchy/supply_pack/nonessent/combat_manuals
+	name = "Training - Combat Manuals"
+	contains = list(/obj/item/martial_manual/sol_combat,
+					/obj/item/martial_manual/wrestling,
+					/obj/item/martial_manual/mtf_combatives,
+					/obj/item/martial_manual/boxing,
+					/obj/item/martial_manual/krav_maga)
+	cost = 30
+	containername = "combat manual crate"
+
+/decl/hierarchy/supply_pack/nonessent/supermatter_manual
+	name = "Reference - Supermatter Operations Manual"
+	contains = list(/obj/item/book/manual/supermatter)
+	cost = 15
+	containername = "supermatter reference crate"
+/decl/hierarchy/supply_pack/nonessent/anomaly_kit
+	name = "Engineering - Anomaly Response Kit"
+	contains = list(/obj/item/anomaly_neutralizer,
+					/obj/item/scp_scanner/experimental)
+	cost = 40
+	containername = "anomaly response crate"
+/decl/hierarchy/supply_pack/nonessent/deployable_equipment
+	name = "Engineering - Deployable Equipment"
+	contains = list(/obj/item/flatpak/floodlight = 2,
+					/obj/item/flatpak/heater = 2,
+					/obj/item/flatpak/generator = 1)
+	cost = 45
+	containername = "deployable equipment crate"
+/decl/hierarchy/supply_pack/nonessent/portable_smes
+	name = "Engineering - Portable SMES Bank"
+	contains = list(/obj/machinery/power/smes/portable)
+	cost = 60
+	containertype = /obj/structure/largecrate
+	containername = "portable SMES crate"
+/decl/hierarchy/supply_pack/nonessent/parasite_samples
+	name = "Research - Parasite Samples"
+	contains = list(/obj/item/reagent_containers/glass/bottle/parasite_sample = 3)
+	cost = 30
+	containername = "biological sample crate"
+/decl/hierarchy/supply_pack/nonessent/contaminated_rations
+	name = "Food - Contaminated Rations"
+	contains = list(/obj/item/reagent_containers/food/snacks/meat/contaminated_ration = 4)
+	cost = 20
+	containername = "contaminated ration crate"
+/decl/hierarchy/supply_pack/nonessent/tesla_kit
+	name = "Engineering - Tesla Engine Kit"
+	contains = list(/obj/machinery/the_singularitygen/tesla,
+					/obj/machinery/power/tesla_coil = 3,
+					/obj/machinery/power/grounding_rod = 2)
+	cost = 80
+	containertype = /obj/structure/largecrate
+	containername = "tesla engine crate"
+
+/decl/hierarchy/supply_pack/nonessent/breach_sirens
+	name = "Containment - Breach Siren Kit"
+	contains = list(/obj/machinery/breach_siren = 2)
+	cost = 45
+	containertype = /obj/structure/largecrate
+	containername = "breach siren crate"
+
+/decl/hierarchy/supply_pack/nonessent/decon_equipment
+	name = "Containment - Decontamination Equipment"
+	contains = list(/obj/machinery/decontamination_chamber,
+					/obj/machinery/decon_shower = 2,
+					/obj/machinery/autoclave)
+	cost = 55
+	containertype = /obj/structure/largecrate
+	containername = "decontamination equipment crate"
+
+/decl/hierarchy/supply_pack/nonessent/biohazard_suite
+	name = "Medical - Biohazard Containment Kit"
+	contains = list(/obj/item/biohazard_scanner = 2,
+					/obj/item/biohazard_sample = 2,
+					/obj/item/scp_scanner = 2)
+	cost = 35
+	containername = "biohazard containment crate"
+
+/decl/hierarchy/supply_pack/nonessent/scp3008_crate
+	name = "Anomaly - SCP-3008 Flatpack"
+	contains = list(/obj/structure/scp3008)
+	cost = 100
+	containertype = /obj/structure/largecrate
+	containername = "SCP-3008 containment crate"
+
+/decl/hierarchy/supply_pack/nonessent/dna_lock_chips
+	name = "Security - DNA Lock Chips"
+	contains = list(/obj/item/dnalockingchip = 2)
+	cost = 40
+	containername = "DNA lock chip crate"
+
+/decl/hierarchy/supply_pack/nonessent/onboarding_manual
+	name = "Reference - Foundation Orientation Manual"
+	contains = list(/obj/item/book/manual/foundation_onboarding = 2)
+	cost = 10
+	containername = "orientation manual crate"

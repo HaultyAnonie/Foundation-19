@@ -18,13 +18,13 @@
 #define COLD_DAMAGE_LEVEL_3 3 //Amount of damage applied when your body temperature passes the 120K point
 
 //Note that gas heat damage is only applied once every FOUR ticks.
-#define HEAT_GAS_DAMAGE_LEVEL_1 2 //Amount of damage applied when the current breath's temperature just passes the 360.15k safety point
-#define HEAT_GAS_DAMAGE_LEVEL_2 4 //Amount of damage applied when the current breath's temperature passes the 400K point
-#define HEAT_GAS_DAMAGE_LEVEL_3 8 //Amount of damage applied when the current breath's temperature passes the 1000K point
+#define HEAT_GAS_DAMAGE_LEVEL_1 1 //Amount of damage applied when the current breath's temperature just passes the 360.15k safety point
+#define HEAT_GAS_DAMAGE_LEVEL_2 2 //Amount of damage applied when the current breath's temperature passes the 400K point
+#define HEAT_GAS_DAMAGE_LEVEL_3 4 //Amount of damage applied when the current breath's temperature passes the 1000K point
 
 #define COLD_GAS_DAMAGE_LEVEL_1 0.5 //Amount of damage applied when the current breath's temperature just passes the 260.15k safety point
-#define COLD_GAS_DAMAGE_LEVEL_2 1.5 //Amount of damage applied when the current breath's temperature passes the 200K point
-#define COLD_GAS_DAMAGE_LEVEL_3 3 //Amount of damage applied when the current breath's temperature passes the 120K point
+#define COLD_GAS_DAMAGE_LEVEL_2 1 //Amount of damage applied when the current breath's temperature passes the 200K point
+#define COLD_GAS_DAMAGE_LEVEL_3 2 //Amount of damage applied when the current breath's temperature passes the 120K point
 
 #define RADIATION_SPEED_COEFFICIENT 0.025
 
@@ -42,6 +42,11 @@
 	var/atom/movable/screen/fov/fov_mask/fov_mask
 	var/usefov = 1
 
+/mob/living/carbon/human/ssd_check()
+	if(SCP)
+		return FALSE
+	return ..()
+
 /mob/living/carbon/human/Life()
 	set invisibility = 0
 	set background = BACKGROUND_ENABLED
@@ -54,6 +59,10 @@
 	//TODO: separate this out
 	// update the current life tick, can be used to e.g. only do something every 4 ticks
 	life_tick++
+
+	// count pain afresh each tick, dead or in stasis too: the scanner and succumb read it, and a few
+	// writers (chems, surgery steps) change bones or organs without clearing it themselves
+	pain_cache = null
 
 	// This is not an ideal place for this but it will do for now.
 	if(wearing_rig && wearing_rig.offline)
@@ -77,6 +86,7 @@
 
 		//Organs and blood
 		handle_organs()
+		pain_cache = null // organs just healed and pain wore off; handle_shock() below has to see that~
 		stabilize_body_temperature() //Body temperature adjusts itself (self-regulation)
 
 		handle_shock()
@@ -635,6 +645,7 @@
 					if(client || sleeping > 3)
 						AdjustSleeping(-1)
 				species.handle_sleeping(src)
+				try_dream()
 			if(prob(2) && is_asystole() && isSynthetic())
 				visible_message("<b>[src]</b> [pick("emits low pitched whirr","beeps urgently")]")
 		//CONSCIOUS
@@ -659,11 +670,16 @@
 					total_phoronloss += vsc.plc.CONTAMINATION_LOSS
 			adjustToxLoss(total_phoronloss)
 
-		// nutrition decrease
+		var/travel = 0
+		if(isturf(last_hunger_turf) && isturf(loc))
+			travel = min(get_dist(last_hunger_turf, loc), 6)
+		last_hunger_turf = loc
+		hunger_activity = min(hunger_activity * ACTIVITY_HUNGER_DECAY + travel, ACTIVITY_HUNGER_MAX)
+		var/exertion_drain = hunger_activity * ACTIVITY_HUNGER_MULT
 		if(nutrition > 0)
-			adjust_nutrition(-species.hunger_factor)
+			adjust_nutrition(-(species.hunger_factor + exertion_drain))
 		if(hydration > 0)
-			adjust_hydration(-species.thirst_factor)
+			adjust_hydration(-(species.thirst_factor + exertion_drain * 0.5))
 
 	return 1
 
@@ -809,18 +825,33 @@
 					hydration_icon.icon_state = "hydration4"
 
 		if(sanity_icon)
-			var/sanity_lvl = getSanityLevel()
-			switch(sanity_lvl)
-				if(SL_SANE)
-					sanity_icon.icon_state = "sanity1"
-				if(SL_STRESSED)
-					sanity_icon.icon_state = "sanity2"
-				if(SL_DISTRESSED)
-					sanity_icon.icon_state = "sanity3"
-				if(SL_INSANE)
-					sanity_icon.icon_state = "sanity4"
-				else
-					sanity_icon.icon_state = "sanity-none" // fallback
+			// Reads the SCP psychological sanity datum (brain insanity /
+			// getSanityLevel is a separate system). Maps the datum's
+			// 7-state ladder onto the 4-icon DMI. Falls back to the
+			// brain-driven read for mobs without a sanity datum.
+			var/state_name = "sanity-none"
+			var/datum/sanity/S = src.sanity
+			if(S)
+				switch(S.current_sanity_state)
+					if(SANITY_GOOD, SANITY_NEUTRAL)
+						state_name = "sanity1"
+					if(SANITY_STRESSED, SANITY_DISTRESSED)
+						state_name = "sanity2"
+					if(SANITY_PANIC)
+						state_name = "sanity3"
+					else // INSANE, CATASTROPHIC
+						state_name = "sanity4"
+			else
+				switch(getSanityLevel())
+					if(SL_SANE)
+						state_name = "sanity1"
+					if(SL_STRESSED)
+						state_name = "sanity2"
+					if(SL_DISTRESSED)
+						state_name = "sanity3"
+					if(SL_INSANE)
+						state_name = "sanity4"
+			sanity_icon.icon_state = state_name
 
 		if(blink_icon)
 			var/obj/item/organ/internal/eyes/eyes = internal_organs_by_name[BP_EYES]
@@ -947,15 +978,32 @@
 	if(status_flags & GODMODE)	return 0	//godmode
 	if(!can_feel_pain())
 		shock_stage = 0
+		if(mood_datum)
+			mood_datum.clear_mood_event(MOOD_CATEGORY_PAIN)
 		return
 
+	var/asystole = is_asystole()
+	if(asystole)
+		shock_stage = max(shock_stage + 1, 61)
 	var/traumatic_shock = get_shock()
+	if(mood_datum)
+		if(asystole)
+			mood_datum.add_mood_event(MOOD_CATEGORY_PAIN, /datum/mood_event/cardiac_arrest)
+		else
+			switch(traumatic_shock)
+				if(80 to INFINITY)
+					mood_datum.add_mood_event(MOOD_CATEGORY_PAIN, /datum/mood_event/pain_four)
+				if(50 to 80)
+					mood_datum.add_mood_event(MOOD_CATEGORY_PAIN, /datum/mood_event/pain_three)
+				if(20 to 50)
+					mood_datum.add_mood_event(MOOD_CATEGORY_PAIN, /datum/mood_event/pain_two)
+				if(1 to 20)
+					mood_datum.add_mood_event(MOOD_CATEGORY_PAIN, /datum/mood_event/pain_one)
+				else
+					mood_datum.clear_mood_event(MOOD_CATEGORY_PAIN)
 	if(traumatic_shock >= max(30, 0.8*shock_stage))
 		shock_stage += 1
-
-	if(is_asystole())
-		shock_stage = max(shock_stage + 1, 61)
-	else
+	else if(!is_asystole())
 		shock_stage = min(shock_stage, 160)
 		var/recovery = 1
 		if(traumatic_shock < 0.5 * shock_stage) //lower shock faster if pain is gone completely
@@ -980,27 +1028,34 @@
 
 	if(shock_stage == 40)
 		custom_pain("[pick("The pain is excruciating", "Please, just end the pain", "Your whole body is going numb")]!", 40, nohalloss = TRUE)
+
+	// Pain alone wears someone down and can drop them for a few seconds now and then; a stopped heart makes the falls,
+	// blackouts and collapse below as long as they always were.
+	var/heart_stopped = TRUE
+	var/obj/item/organ/internal/heart/heart = internal_organs_by_name[BP_HEART]
+	if(should_have_organ(BP_HEART) && heart)
+		heart_stopped = !heart.pulse
 	if (shock_stage >= 60)
-		if(shock_stage == 60) visible_message("<b>[src]</b>'s body becomes limp.")
+		if(heart_stopped && shock_stage == 60) visible_message("<b>[src]</b>'s body becomes limp.")
 		if (prob(2))
 			custom_pain("[pick("The pain is excruciating", "Please, just end the pain", "Your whole body is going numb")]!", shock_stage, nohalloss = TRUE)
-			Weaken(10)
+			Weaken(heart_stopped ? 10 : 4)
 
 	if(shock_stage >= 80)
 		if (prob(5))
 			custom_pain("[pick("The pain is excruciating", "Please, just end the pain", "Your whole body is going numb")]!", shock_stage, nohalloss = TRUE)
-			Weaken(20)
+			Weaken(heart_stopped ? 20 : 6)
 
 	if(shock_stage >= 120)
 		if (prob(2))
 			custom_pain("[pick("You black out", "You feel like you could die any moment now", "You're about to lose consciousness")]!", shock_stage, nohalloss = TRUE)
-			Paralyse(5)
+			Paralyse(heart_stopped ? 5 : 3)
 
 	if(shock_stage == 150)
 		visible_message("<b>[src]</b> can no longer stand, collapsing!")
-		Weaken(20)
+		Weaken(heart_stopped ? 20 : 10)
 
-	if(shock_stage >= 150)
+	if(heart_stopped && shock_stage >= 150)
 		Weaken(20)
 
 /*
@@ -1217,8 +1272,12 @@
 			var/atom/movable/screen/fullscreen/full_overlay = overlay
 			clear_fullscreen("hud_[initial(full_overlay.icon_state)]", animated = FALSE)
 	if(machine)
-		var/viewflags = machine.check_eye(src)
-		machine.apply_visual(src)
+		var/obj/machinery/current_machine = machine
+		var/viewflags = current_machine.check_eye(src)
+		if(machine == current_machine)
+			current_machine.apply_visual(src)
+		else
+			current_machine.remove_visual(src)
 		if(viewflags < 0)
 			reset_view(null, 0)
 		else if(viewflags)
@@ -1230,7 +1289,7 @@
 		var/isRemoteObserve = 0
 		if(z_eye && client.eye == z_eye && !is_physically_disabled())
 			isRemoteObserve = 1
-		else if((mRemote in mutations) && remoteview_target)
+		else if((mRemote in mutations) && !QDELETED(remoteview_target))
 			if(remoteview_target.stat == CONSCIOUS)
 				isRemoteObserve = 1
 		if(!isRemoteObserve && client && !client.adminobs)
@@ -1244,3 +1303,10 @@
 	..()
 	if((CE_THIRDEYE in chem_effects) || (MUTATION_XRAY in mutations))
 		set_sight(sight|SEE_TURFS|SEE_MOBS|SEE_OBJS)
+
+/mob/living/carbon/human/proc/add_hunger_activity(amount)
+	hunger_activity = min(hunger_activity + amount, ACTIVITY_HUNGER_MAX)
+
+/mob/living/carbon/human/do_attack_animation(atom/A)
+	. = ..()
+	add_hunger_activity(1)

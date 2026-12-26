@@ -8,6 +8,8 @@
 	var/hud_type = null
 	var/datum/hud/hud_used = null
 	var/list/effects_planemasters = list()
+	var/datum/mood/mood_datum = null
+	var/next_mood_update = 0
 
 /mob/proc/InitializeHud()
 	if(hud_used)
@@ -16,6 +18,10 @@
 		hud_used = new hud_type(src)
 	else
 		hud_used = new /datum/hud
+	SEND_SIGNAL(src, COMSIG_MOB_HUD_CREATED, hud_used)
+	if(client?.prefs)
+		hud_used.screentips_enabled = client.prefs.screentips_enabled
+		hud_used.screentip_color = client.prefs.screentip_color
 	InitializePlanes()
 
 /mob/proc/InitializePlanes()
@@ -54,8 +60,8 @@
 	QDEL_LIST_ASSOC_VAL(effects_planemasters)
 	return TRUE
 
-/mob/Destroy()
-	QDEL_LIST_ASSOC_VAL(effects_planemasters)
+/atom/movable/screen/plane_master/Destroy()
+	atom_flags |= ATOM_FLAG_INITIALIZED
 	return ..()
 
 /datum/hud
@@ -100,6 +106,7 @@
 	hotkeybuttons = null
 	rest_button = null
 	facedir_button = null
+	QDEL_NULL(screentip_text)
 	mymob = null
 
 /datum/hud/proc/update_stamina()
@@ -199,9 +206,11 @@
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob)) return 0
 	if(!mymob.client) return 0
-	var/ui_style = ui_style2icon(mymob.client.prefs.UI_style)
-	var/ui_color = mymob.client.prefs.UI_style_color
-	var/ui_alpha = mymob.client.prefs.UI_style_alpha
+	// prefs can be null during early login (new_player HUD built before
+	// preferences load); fall back to the default style.
+	var/ui_style = ui_style2icon(mymob.client.prefs ? mymob.client.prefs.UI_style : "Midnight")
+	var/ui_color = mymob.client.prefs ? mymob.client.prefs.UI_style_color : "#ffffff"
+	var/ui_alpha = mymob.client.prefs ? mymob.client.prefs.UI_style_alpha : 255
 
 	mymob.reload_fullscreen()
 	FinalizeInstantiation(ui_style, ui_color, ui_alpha)

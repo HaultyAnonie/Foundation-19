@@ -44,7 +44,6 @@
 	var/datum/job/assigned_job
 
 	var/list/datum/objective/objectives = list()
-	var/list/datum/objective/special_verbs = list()
 
 	var/has_been_rev = 0//Tracks if this mind has been a rev or not
 
@@ -69,12 +68,24 @@
 
 /datum/mind/Destroy()
 	QDEL_NULL_LIST(memories)
+	for(var/datum/objective/objective in objectives)
+		if(objective.owner == src) // team objectives are shared with other minds
+			qdel(objective)
+	objectives = null
+	QDEL_NULL(changeling)
 	SSticker.minds -= src
 	. = ..()
 
+/datum/mind/proc/handle_mob_deletion(mob/deleted_mob)
+	if(current == deleted_mob)
+		deleted_mob.spellremove()
+		current = null
+	if(original == deleted_mob)
+		original = null
+
 /datum/mind/proc/transfer_to(mob/living/new_character)
-	if(!istype(new_character))
-		to_world_log("## DEBUG: transfer_to(): Some idiot has tried to transfer_to() a non mob/living mob. Please inform Carn.")
+	if(!new_character)
+		return
 	if(current)					//remove ourself from our old body's mind variable
 		if(changeling)
 			remove_verb(current, /datum/changeling/proc/EvolutionMenu)
@@ -85,6 +96,12 @@
 		new_character.mind.current = null
 
 	new_character.skillset.obtain_from_mob(current)	//handles moving skills over.
+
+	// Quirks and mood follow the player, not the body. Transfer the quirk
+	// datums over; the mood datum is per-body (nutrition lives there), so the
+	// new body's existing datum (or none) is kept.
+	if(istype(current) && current.quirks?.len)
+		current.transfer_quirk_datums(new_character)
 
 	current = new_character		//link ourself to our new body
 	new_character.mind = src	//and link our new body to ourself
@@ -136,6 +153,10 @@
 
 	var/is_admin =   FALSE
 	is_admin = check_rights(R_ADMIN, FALSE)
+
+	// Only the mind's owner (or an admin) may act on their own memories.
+	if(!is_admin && (!usr || !current || usr != current))
+		return FALSE
 
 	if(href_list["remove_memory"])
 		var/memory = locate(href_list["remove_memory"]) in memories
@@ -450,7 +471,6 @@
 	changeling =      null
 	initial_account = null
 	objectives =      list()
-	special_verbs =   list()
 	has_been_rev =    0
 	rev_cooldown =    0
 	brigged_since =   -1

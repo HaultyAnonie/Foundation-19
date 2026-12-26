@@ -76,15 +76,29 @@
 */
 
 // Kill ourselves.
-/datum/light_source/proc/destroy()
+/datum/light_source/Destroy()
 	total_lighting_sources--
 	destroyed = TRUE
-	force_update()
+	// If we were queued for an update, drop that reference now: otherwise the
+	// lighting subsystem queue pins this datum (and its source atom) through
+	// the GC pass, showing up as a /datum/light_source that can't be GC'd.
+	// This matters most for the high-volume transient lights (hitscan glow).
+	if(needs_update)
+		SSlighting.light_queue -= src
+		needs_update = FALSE
+	remove_lum()
 	if(source_atom && source_atom.light_sources)
 		source_atom.light_sources -= src
 
 	if(top_atom && top_atom.light_sources)
 		top_atom.light_sources    -= src
+
+	source_atom = null
+	top_atom = null
+	source_turf = null
+	affecting_turfs = null
+	effect_str = null
+	return ..()
 
 // Call it dirty, I don't care.
 // This is here so there's no performance loss on non-instant updates from the fact that the engine can also do instant updates.
@@ -128,7 +142,7 @@
 // Will check if we actually need to update, and update any variables that may need to be updated.
 /datum/light_source/proc/check()
 	if(!source_atom || !light_outer_range || !light_max_bright)
-		destroy()
+		qdel(src)
 		return 1
 
 	if(!top_atom)

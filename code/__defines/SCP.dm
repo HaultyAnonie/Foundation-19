@@ -41,6 +41,14 @@
 ///Is the scp memetic effect synced? If this flag is enabled the memetic comp's active_memetic_effect() must be called to enact the memetic effect.
 #define MSYNCED				(1<<6)
 
+// Storyteller event lane defines
+#define FOUNDATION_EVENT_LANE_MAJOR		"major"
+#define FOUNDATION_EVENT_LANE_MINOR		"minor"
+#define FOUNDATION_EVENT_LANE_SPECIAL	"special"
+#define FOUNDATION_EVENT_LANE_START		"start"
+#define FOUNDATION_EVENT_LANE_SPAWN		"spawn"
+#define FOUNDATION_EVENT_LANE_RESPAWN	"respawn"
+
 // Containment status defines
 #define SCP_CONTAINED		"Contained"
 #define SCP_BREACHED		"Breached"
@@ -61,6 +69,12 @@
 // Research point thresholds per tier
 #define SCP_RESEARCH_THRESHOLDS list(50, 150, 350, 700, 1500)
 
+// Research web node types (used across research_director / tech tree /
+// console / program files - defined here so include order never matters)
+#define TECH_TYPE_CAPABILITY		"capability"
+#define TECH_TYPE_INSIGHT			"insight"
+#define TECH_TYPE_COUNTERMEASURE	"countermeasure"
+
 // Containment signals
 #define COMSIG_CONTAINMENT_BREACH		"containment_breach"
 #define COMSIG_CONTAINMENT_WARNING		"containment_warning"
@@ -73,3 +87,7 @@
 #define SCP_RATING_C	"C"
 #define SCP_RATING_D	"D"
 #define SCP_RATING_F	"F"
+
+// Low-population autonomous SCP policy
+#define SCP_LOWPOP_THRESHOLD 20
+#define SCP_AUTONOMOUS_THREAT_CAP_MAX 6

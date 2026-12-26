@@ -164,7 +164,7 @@
 	TLV["temperature"] =	list(T0C-26, T0C, T0C+40, T0C+66) // K
 
 
-	var/decl/environment_data/env_info = decls_repository.get_decl(environment_type)
+	var/decl/environment_data/env_info = GET_DECL(environment_type)
 	for(var/g in gas_data.gases)
 		if(!env_info.important_gasses[g])
 			trace_gas += g
@@ -494,11 +494,19 @@
 	tgui_interact(user)
 	return TRUE
 
-/obj/machinery/alarm/tgui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
+// state param: when opened remotely (e.g. Atmos Control program), the
+// caller passes a datum/tgui_state governing remote access; direct use
+// leaves it null and the datum's own tgui_state applies. A UI already
+// open on the same (user, alarm) pair keeps its original state.
+/obj/machinery/alarm/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state)
 	if(!ui)
-		ui = new(user, src, "AirAlarm", name)
+		ui = SStgui.get_open_ui(user, src)
+	if(!ui)
+		ui = new(user, src, "AirAlarm", name, null, null, state)
 		ui.open()
+	else
+		ui.process_status()
+		ui.send_update()
 
 /obj/machinery/alarm/tgui_data(mob/user)
 	var/list/data = list()
@@ -525,7 +533,7 @@
 	if(total)
 		var/pressure = environment.return_pressure()
 		environment_data[++environment_data.len] = list("name" = "Pressure", "value" = pressure, "unit" = "kPa", "danger_level" = pressure_dangerlevel)
-		var/decl/environment_data/env_info = decls_repository.get_decl(environment_type)
+		var/decl/environment_data/env_info = GET_DECL(environment_type)
 		for(var/gas_id in env_info.important_gasses)
 			environment_data[++environment_data.len] = list(
 				"name" =  gas_data.name[gas_id],
@@ -580,7 +588,7 @@
 						"panic"		= info["panic"],
 						"filters"	= list()
 					)
-				var/decl/environment_data/env_info = decls_repository.get_decl(environment_type)
+				var/decl/environment_data/env_info = GET_DECL(environment_type)
 				for(var/gas_id in env_info.filter_gasses)
 					scrubbers[scrubbers.len]["filters"] += list(
 						list(
@@ -667,7 +675,12 @@
 				target_temperature = input_temperature + T0C
 		return TRUE
 
-	if(!locked || issilicon(usr))
+	// Remote access (via Atmos Control program): the passed state
+	// authorizes the user if they hold access or the alarm's RCON
+	// permits it -- that authorization also bypasses the local ID lock.
+	var/remote_authorized = istype(state, /datum/tgui_state/air_alarm_remote) \
+		&& state:alarm_has_access(usr)
+	if(!locked || issilicon(usr) || remote_authorized)
 		if(action == "command")
 			var/device_id = params["id_tag"]
 			var/command = params["command"]
@@ -687,7 +700,7 @@
 					send_signal(device_id, list(command = params["scrub_mode"]))
 					return TRUE
 				if("set_scrub_gas")
-					var/decl/environment_data/env_info = decls_repository.get_decl(environment_type)
+					var/decl/environment_data/env_info = GET_DECL(environment_type)
 					if(env_info && (params["gas_id"] in env_info.filter_gasses))
 						send_signal(device_id, list(command = list(params["gas_id"] = text2num(params["val"]))))
 					return TRUE
@@ -875,14 +888,14 @@ FIRE ALARM
 /obj/machinery/firealarm/examine(mob/user)
 	. = ..()
 	if(loc.z in GLOB.using_map.contact_levels)
-		var/decl/security_state/security_state = decls_repository.get_decl(GLOB.using_map.security_state)
+		var/decl/security_state/security_state = GET_DECL(GLOB.using_map.security_state)
 		to_chat(user, "The current alert level is [security_state.current_security_level.name].")
 
 /obj/machinery/firealarm/Initialize()
 	. = ..()
 	queue_icon_update()
 
-	var/decl/security_state/security_state = decls_repository.get_decl(GLOB.using_map.security_state)
+	var/decl/security_state/security_state = GET_DECL(GLOB.using_map.security_state)
 	RegisterSignal(security_state, COMSIG_SECURITY_LEVEL_CHANGED, TYPE_PROC_REF(/atom, update_icon))
 
 /obj/machinery/firealarm/proc/get_cached_overlay(state)
@@ -924,7 +937,7 @@ FIRE ALARM
 			add_overlay(get_cached_overlay("fire1"))
 			set_light(0.25, 0.1, 1, 2, COLOR_RED)
 		else if(z in GLOB.using_map.contact_levels)
-			var/decl/security_state/security_state = decls_repository.get_decl(GLOB.using_map.security_state)
+			var/decl/security_state/security_state = GET_DECL(GLOB.using_map.security_state)
 			var/decl/security_level/sl = security_state.current_security_level
 
 			set_light(sl.light_max_bright, sl.light_inner_range, sl.light_outer_range, 2, sl.light_color_alarm)
@@ -1014,7 +1027,7 @@ FIRE ALARM
 	var/dat
 	var/d1
 
-	var/decl/security_state/security_state = decls_repository.get_decl(GLOB.using_map.security_state)
+	var/decl/security_state/security_state = GET_DECL(GLOB.using_map.security_state)
 	if (istype(user, /mob/living/carbon/human) || istype(user, /mob/living/silicon))
 		if (A.fire)
 			d1 = text("<A href='byond://?src=\ref[];reset=1'>Reset - Lockdown</A>", src)

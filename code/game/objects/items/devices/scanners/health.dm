@@ -1,12 +1,14 @@
 /obj/item/device/scanner/health
 	name = "health analyzer"
 	desc = "A hand-held body scanner able to distinguish vital signs of the subject."
+	icon = 'icons/obj/health_scanner.dmi'
 	icon_state = "health"
 	item_state = "analyzer"
 	item_flags = ITEM_FLAG_NO_BLUDGEON
 	matter = list(MATERIAL_ALUMINIUM = 200)
 	origin_tech = list(TECH_MAGNET = 1, TECH_BIO = 1)
 	printout_color = "#deebff"
+	scan_flick_state = "health_active"
 	var/mode = 1
 
 /obj/item/device/scanner/health/is_valid_scan_target(atom/O)
@@ -117,7 +119,7 @@
 	// Pulse rate.
 	var/pulse_result = "normal"
 	var/obj/item/organ/internal/heart/heart = H.internal_organs_by_name[BP_HEART]
-	if(H.should_have_organ(BP_HEART) && (heart.SCP?.designation != "3349-1"))
+	if(H.should_have_organ(BP_HEART) && heart && (heart.SCP?.designation != "3349-1"))
 		if(H.status_flags & FAKEDEATH)
 			pulse_result = 0
 		else
@@ -148,7 +150,13 @@
 				oxygenation_string = SPAN_CLASS("scan_warning","[oxygenation_string]")
 			if(-(INFINITY) to BLOOD_VOLUME_SURVIVE)
 				oxygenation_string = SPAN_CLASS("scan_danger","[oxygenation_string]")
-		dat += "[b]Blood pressure:[endb] [H.get_blood_pressure()] ([oxygenation_string])"
+		var/bp_status = H.get_blood_pressure_status()
+		var/bp_string = "[H.get_blood_pressure()] ([bp_status])"
+		if(bp_status == "NORMAL")
+			bp_string = SPAN_CLASS("scan_notice", bp_string)
+		else
+			bp_string = SPAN_CLASS("scan_warning", bp_string)
+		dat += "[b]Blood pressure:[endb] [bp_string] ([oxygenation_string])"
 	else
 		dat += "[b]Blood pressure:[endb] N/A"
 
@@ -307,6 +315,7 @@
 			. += "<span class='scan_warning'>[D.agent] detected.</span>"
 			. += "<span class='scan_warning'>[D.desc]</span>"
 			. += "<span class='scan_warning'>Stage: [D.stage]/[D.max_stages].</span>"
+			. += "<span class='scan_notice'>Type: [D.pathogen_class]; phase: [D.get_phase_name()]; severity: [D.severity]; titer: [round(D.viral_load)]/[D.max_viral_load]; immune response: [round(D.immune_response * 100)]%.[LAZYLEN(D.cures) ? "" : " Treatment: [D.get_treatment_text()]."][D.drug_resistance > 0 ? " Drug resistance: [round(D.drug_resistance * 100)]%." : ""]</span>"
 			var/list/potential_cures = list()
 			for(var/cure in D.cures)
 				var/datum/reagent/R = cure

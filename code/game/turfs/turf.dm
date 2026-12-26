@@ -8,7 +8,7 @@
 
 	var/holy = 0
 
-	// Initial air contents (in moles)
+	/// starting air in moles; its own list or GAS_STANDARD_AIRMIX. read it with get_initial_gas()
 	var/list/initial_gas
 
 	//Properties for airtight tiles (/wall)
@@ -179,37 +179,70 @@
 				return 0
 	return 1 //Nothing found to block so return success!
 
-var/const/enterloopsanity = 100
-/turf/Entered(atom/atom, atom/old_loc)
-
+// every turf entry hook lives in this one override so a step costs one proc call instead of five;
+// keep the sections in this order since it's the order the separate overrides used to run in~
+/turf/Entered(atom/movable/AM, atom/old_loc)
 	..()
 
-	QUEUE_TEMPERATURE_ATOMS(atom)
+	QUEUE_TEMPERATURE_ATOMS(AM)
 
-	if(!istype(atom, /atom/movable))
+	if(!istype(AM))
 		return
 
-	var/atom/movable/A = atom
-
-	if(ismob(A))
-		var/mob/M = A
+	if(ismob(AM))
+		var/mob/M = AM
 		if(!M.check_solid_ground())
 			inertial_drift(M)
 		else
 			M.inertia_dir = 0
 		M.update_floating()
 
+	handle_proximity_update(AM)
+
+	if(ishuman(AM))
+		var/mob/living/carbon/human/H = AM
+		H.handle_footsteps()
+		H.step_count++
+
+	// an opaque movable coming in can block light, so the turf rechecks its opacity.
+	if(AM.opacity)
+		RecalculateOpacity()
+
+	if(!AM.bound_overlay && !AM.no_z_overlay && TURF_IS_MIMICING(above))
+		above.update_mimic()
+
+	// loose items lying in contaminating gas get contaminated too; worn ones are handled on the mob~
+	if(isitem(AM) && vsc && vsc.plc.CLOTH_CONTAMINATION)
+		var/obj/item/I = AM
+		if(I.can_contaminate())
+			var/datum/gas_mixture/env = return_air(1)
+			if(env)
+				for(var/g in env.gas)
+					if(gas_data.flags[g] & XGM_GAS_CONTAMINANT && env.gas[g] > gas_data.overlay_limit[g] + 1)
+						I.contaminate()
+						break
+
+#define ENTER_PROXIMITY_LOOP_SANITY 100
+/turf/proc/handle_proximity_update(atom/movable/mover)
+	if(!(mover.movable_flags & MOVABLE_FLAG_PROXMOVE))
+		return
+	// No mob type overrides HasProximity(), so a moving mob only needs a spawn
+	// for neighbours that carry the flag and can react to it. If a mob type ever
+	// overrides HasProximity(), remove this skip or that override will never run.
+	var/mover_is_mob = ismob(mover)
 	var/objects = 0
-	if(A && (A.movable_flags & MOVABLE_FLAG_PROXMOVE))
-		for(var/atom/movable/thing in range(1))
-			if(objects > enterloopsanity) break
-			objects++
-			spawn(0)
-				if(A)
-					A.HasProximity(thing, 1)
-					if ((thing && A) && (thing.movable_flags & MOVABLE_FLAG_PROXMOVE))
-						thing.HasProximity(A, 1)
-	return
+	for(var/atom/movable/thing in range(1))
+		if(objects > ENTER_PROXIMITY_LOOP_SANITY)
+			break
+		objects++
+		if(mover_is_mob && !(thing.movable_flags & MOVABLE_FLAG_PROXMOVE))
+			continue
+		spawn(0)
+			if(mover)
+				mover.HasProximity(thing, 1)
+				if((thing && mover) && (thing.movable_flags & MOVABLE_FLAG_PROXMOVE))
+					thing.HasProximity(mover, 1)
+#undef ENTER_PROXIMITY_LOOP_SANITY
 
 /turf/proc/adjacent_fire_act(turf/simulated/floor/source, exposed_temperature, exposed_volume)
 	return
@@ -295,22 +328,28 @@ var/const/enterloopsanity = 100
 			return TRUE
 	return FALSE
 
-//expects an atom containing the reagents used to clean the turf
-/* CODED OUT FOR NOW
-/turf/proc/clean(atom/source, mob/user = null, time = null, message = null)
-	if(source.reagents.has_reagent(/datum/reagent/water, 1) || source.reagents.has_reagent(/datum/reagent/hydroxylsan, 1))
-		if(user && time && !do_after(user, time, src, bonus_percentage = 25))
-			return
-		clean()
-		remove_cleanables()
-		if(message)
-			to_chat(user, message)
-	else
-		to_chat(user, SPAN_WARNING("\The [source] is too dry to wash that."))
-	source.reagents.trans_to_turf(src, 1, 10)	//10 is the multiplier for the reaction effect. probably needed to wet the floor properly.
-*/
-/turf/proc/remove_cleanables()
+/// scrubs the turf with the reagents held by source; i.e; soap; a mop or a rag~
+/// needs water or hydroxylsan in source; time is the do_after delay and message is shown to user when done~
+/// clean() hides blood so luminol still finds it; every other cleanable decal; i.e; filth and grime; and runes are removed~
+/turf/proc/scrub(atom/source, mob/user = null, time = null, message = null)
+	if(!source?.reagents || !(source.reagents.has_reagent(/datum/reagent/water, 1) || source.reagents.has_reagent(/datum/reagent/hydroxylsan, 1)))
+		if(user)
+			to_chat(user, SPAN_WARNING("\The [source] is too dry to wash that."))
+		return FALSE
+	if(user && time && !do_after(user, time, src, bonus_percentage = 25))
+		return FALSE
+	clean()
+	remove_cleanables(keep_blood = TRUE)
+	if(user && message)
+		to_chat(user, message)
+	source.reagents.trans_to_turf(src, 1, 10) // 10 is the reaction multiplier so the floor gets properly wet~
+	return TRUE
+
+/// deletes runes and cleanable decals on the turf; keep_blood leaves blood decals for luminol once clean() has hidden them~
+/turf/proc/remove_cleanables(keep_blood = FALSE)
 	for(var/obj/effect/O in src)
+		if(keep_blood && istype(O, /obj/effect/decal/cleanable/blood))
+			continue
 		if(istype(O,/obj/effect/rune) || istype(O,/obj/effect/decal/cleanable))
 			qdel(O)
 

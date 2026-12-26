@@ -5,6 +5,15 @@
 	var/list/catalysts = list()
 	var/list/inhibitors = list()
 	var/result_amount = 0
+	// Optional multi-product map: reagent path -> amount per unit of reaction volume.
+	// Added on top of (or instead of) the single `result` above.
+	var/list/results = null
+	// Optional waste map: reagent path -> amount per unit of reaction volume. Scaled
+	// by impurity (1 - purity), so clean reactions produce none. Requires ideal_temperature.
+	var/list/byproducts = null
+	// Optional: if set, product yield and purity scale with how close the holder's
+	// temperature is to this value. null = deterministic 100% yield, as before.
+	var/ideal_temperature = null
 	var/hidden_from_codex
 	var/maximum_temperature = INFINITY
 	var/minimum_temperature = 0
@@ -32,6 +41,16 @@
 
 	return 1
 
+/// How pure/complete this reaction runs at the holder's current temperature.
+/// 1.0 within 10K of the ideal, decaying to a 0.3 floor for wildly off-temp work.
+/datum/chemical_reaction/proc/reaction_purity(datum/reagents/holder)
+	if(isnull(ideal_temperature))
+		return 1
+	var/temperature = holder.my_atom ? holder.my_atom.temperature : T20C
+	var/deviation = abs(temperature - ideal_temperature)
+	var/p = 1 - max(0, deviation - 10) / 240
+	return clamp(p, 0.3, 1)
+
 /datum/chemical_reaction/proc/on_reaction(datum/reagents/holder, created_volume, reaction_flags)
 	if(thermal_product && ATOM_IS_TEMPERATURE_SENSITIVE(holder.my_atom))
 		ADJUST_ATOM_TEMPERATURE(holder.my_atom, thermal_product)
@@ -47,6 +66,11 @@
 
 /datum/chemical_reaction/proc/process(datum/reagents/holder, limit)
 	var/data = send_data(holder)
+	var/purity = reaction_purity(holder)
+	if(!isnull(ideal_temperature))
+		if(!islist(data))
+			data = list()
+		data["purity"] = purity
 
 	var/reaction_volume = holder.maximum_volume
 	for(var/reactant in required_reagents)
@@ -60,9 +84,21 @@
 		holder.remove_reagent(reactant, reaction_volume * required_reagents[reactant], safety = 1)
 
 	//add the product
-	var/amt_produced = result_amount * reaction_volume
+	var/amt_produced = result_amount * reaction_volume * purity
 	if(result)
 		holder.add_reagent(result, amt_produced, data, safety = 1)
+
+	// Multi-product support (yield scales with purity, like the main result).
+	if(LAZYLEN(results))
+		for(var/prod in results)
+			holder.add_reagent(prod, results[prod] * reaction_volume * purity, safety = 1)
+
+	// Waste products: only appear when the reaction is run impurely.
+	if(LAZYLEN(byproducts))
+		var/waste = 1 - purity
+		if(waste > 0)
+			for(var/byp in byproducts)
+				holder.add_reagent(byp, byproducts[byp] * reaction_volume * waste, safety = 1)
 
 	on_reaction(holder, amt_produced, reaction_flags)
 
@@ -190,6 +226,12 @@
 	required_reagents = list(/datum/reagent/medicine/bicaridine = 2, /datum/reagent/medicine/cryogenic/clonexadone = 2)
 	catalysts = list(/datum/reagent/toxin/phoron = 5)
 	result_amount = 2
+
+/datum/chemical_reaction/cortolin
+	name = "Cortolin"
+	result = /datum/reagent/medicine/cortolin
+	required_reagents = list(/datum/reagent/medicine/dylovene = 1, /datum/reagent/lithium = 1, /datum/reagent/potassium = 1)
+	result_amount = 3
 
 /datum/chemical_reaction/leporazine
 	name = "Leporazine"
@@ -321,6 +363,36 @@
 	result = /datum/reagent/medicine/penicillin
 	required_reagents = list(/datum/reagent/cryptobiolin = 1, /datum/reagent/medicine/inaprovaline = 1)
 	result_amount = 2
+
+/datum/chemical_reaction/fluconazole
+	name = "Fluconazole"
+	result = /datum/reagent/medicine/antifungal
+	required_reagents = list(/datum/reagent/copper = 1, /datum/reagent/carbon = 1, /datum/reagent/ammonia = 1)
+	result_amount = 2
+
+/datum/chemical_reaction/metronidazole
+	name = "Metronidazole"
+	result = /datum/reagent/medicine/antiprotozoal
+	required_reagents = list(/datum/reagent/iron = 1, /datum/reagent/carbon = 1, /datum/reagent/ammonia = 1)
+	result_amount = 2
+
+/datum/chemical_reaction/spaceacillin
+	name = "Spaceacillin"
+	result = /datum/reagent/medicine/penicillin/spaceacillin
+	required_reagents = list(/datum/reagent/copper = 1, /datum/reagent/radium = 1, /datum/reagent/ammonia = 1)
+	result_amount = 2
+
+/datum/chemical_reaction/antiparasitic
+	name = "Antiparasitic"
+	result = /datum/reagent/medicine/antiparasitic
+	required_reagents = list(/datum/reagent/iron = 1, /datum/reagent/radium = 1, /datum/reagent/ammonia = 1)
+	result_amount = 2
+
+/datum/chemical_reaction/grauel
+	name = "Grauel"
+	result = /datum/reagent/grauel
+	required_reagents = list(/datum/reagent/mercury = 1, /datum/reagent/silicon = 1, /datum/reagent/ammonia = 1)
+	result_amount = 1
 
 /datum/chemical_reaction/imidazoline
 	name = "Imidazoline"

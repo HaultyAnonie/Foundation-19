@@ -17,6 +17,7 @@
 #define COMSIG_GLOB_SPELL_CAST "!spell_cast"
 /// When hand type spell cast_hand is called; (user, spell, target)
 #define COMSIG_GLOB_SPELL_CAST_HAND "!spell_cast_hand"
+#define COMSIG_GLOB_HOLOMAPS_READY "!holomaps_ready"
 
 //////////////////////////////////////////////////////////////////
 
@@ -38,6 +39,10 @@
 #define COMSIG_ELEMENT_DETACH "element_detach"
 /// fires when the game starts
 #define COMSIG_TICKER_STARTED "game_started"
+#define COMSIG_HOLOMAP_VIEWER_GAINED "comsig_holomap_add_viewer"
+#define COMSIG_HOLOMAP_VIEWER_REMOVED "comsig_holomap_remove_viewer"
+/// fires when the pre-game lobby opens (world boot or round restart)
+#define COMSIG_TICKER_LOBBY_OPENED "ticker_lobby_opened"
 /// fires when the round ends
 #define COMSIG_ROUND_ENDED "round_ended"
 
@@ -49,6 +54,26 @@
 #define COMSIG_MIND_POST_INIT "mind_post_init"
 /// Called on `/mob/living/proc/rejuvenate` (mob/living)
 #define COMSIG_LIVING_REJUVENATE "living_rejuvenate"
+/// Called on `/mob/living/proc/basic_revival` (mob/living, full_heal)
+#define COMSIG_LIVING_REVIVE "living_revive"
+/// Called when a mob enters a new area: (mob/living, area/new_area)
+#define COMSIG_ENTER_AREA "enter_area"
+/// Called when a mob leaves an area: (mob/living, area/old_area)
+#define COMSIG_EXIT_AREA "exit_area"
+/// Called when a mob's stat changes: (mob, new_stat)
+#define COMSIG_MOB_STATCHANGE "mob_statchange"
+/// Called after a mob's HUD datum is created/replaced: (mob, datum/hud/hud)
+#define COMSIG_MOB_HUD_CREATED "mob_hud_created"
+/// Called on `/mob/proc/emote` after a successful emote: (mob, act_string, decl/emote/emote)
+#define COMSIG_MOB_EMOTE "mob_emote"
+/// Called on `/mob/living/simple_animal/proc/attack_target` after a successful melee attack: (simple_animal, atom/target)
+#define COMSIG_HOSTILE_MELEE_EFFECT "hostile_melee_effect"
+/// Called on `/obj/item/gun/proc/handle_post_fire` after a successful shot: (gun, mob/user, atom/target)
+#define COMSIG_GUN_FIRED "gun_fired"
+/// From base of atom/set_screentip(): (list/context, obj/item/held, mob/user). Return CONTEXTUAL_SCREENTIP_SET.
+#define COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM "atom_requesting_context_from_item"
+/// From base of item/set_screentip(): (list/context, atom/target, mob/user). Return CONTEXTUAL_SCREENTIP_SET.
+#define COMSIG_ITEM_REQUESTING_CONTEXT_FOR_TARGET "item_requesting_context_for_target"
 
 /// fired when a goal is succeeded
 #define COMSIG_GOAL_SUCCEEDED "goal_succeeded"
@@ -113,6 +138,29 @@
 #define COMSIG_MOB_DROPPED_ITEM "mob_dropped_item"
 /// Called on `/obj/item/proc/dropped` (/obj, /mob)
 #define COMSIG_DROPPED_ITEM "dropped_item"
+/// Called on `/obj/item/proc/unequipped` when removed from an equip slot: (/mob/former_wearer, /obj/item)
+#define COMSIG_ITEM_UNEQUIPPED "item_unequipped"
+/// Called from `/obj/item/proc/afterattack`: (/atom/target, /mob/user, proximity_flag, click_parameters)
+#define COMSIG_ITEM_AFTERATTACK "item_afterattack"
+/// Called from `/atom/attackby`: (/obj/item/used, /mob/user, click_parameters)
+#define COMSIG_ATOM_ATTACKBY "atom_attackby"
+/// Called from `/obj/item/proc/attack` once a hit is confirmed: (/mob/living/target, /mob/living/user, hit_zone)
+#define COMSIG_ITEM_HIT_MOB "item_hit_mob"
+// sent on the item by /datum/extension/armor/ablative/integrity/proc/wear_down when the armor takes a hit and holds, (/mob/living/victim, amount)
+#define COMSIG_ITEM_ARMOR_HIT "item_armor_hit"
+// sent on the item by /datum/extension/armor/ablative/integrity/proc/wear_down when a hit breaks the armor, (/mob/living/victim)
+#define COMSIG_ITEM_ARMOR_BROKEN "item_armor_broken"
+/// Called from `/atom/movable/Bump`: (/atom/bumped_into)
+#define COMSIG_MOVABLE_BUMP "movable_bump"
+/// Called from `/mob/living/simple_animal/hostile/proc/AttackingTarget` after a successful attack: (/atom/target, succeeded)
+#define COMSIG_HOSTILE_POST_ATTACKINGTARGET "hostile_post_attackingtarget"
+#define COMSIG_GLOB_LIVING_SAY_SPECIAL "glob_living_say_special"
+/// Called from `/atom/movable/proc/throw_at` after a throw starts: (/datum/thrownthing, spin)
+#define COMSIG_MOVABLE_POST_THROW "movable_post_throw"
+/// Called from `/atom/movable/proc/throw_impact` when the thrown thing hits something: (/atom/hit_atom, /datum/thrownthing)
+#define COMSIG_MOVABLE_IMPACT "movable_impact"
+/// Called from `/datum/thrownthing/finalize` when the throw lands without hitting anything: (/datum/thrownthing)
+#define COMSIG_MOVABLE_THROW_LANDED "movable_throw_landed"
 
 /// Called on `/atom/set_opacity` (/atom, old_opacity, new_opacity)
 #define COMSIG_SET_OPACITY "set_opacity"
@@ -122,6 +170,8 @@
 
 /// Called on `/mob/set_stat` (/mob, stat)
 #define COMSIG_SET_STAT "set_stat"
+/// Called on `/mob/get_ear_safety` contributors to reduce ear bang damage: (list/reflist)
+#define COMSIG_MOB_SOUNDBANG "mob_soundbang"
 /// Called on `/mob/set_see_in_dark` (/mob, old value, new value)
 #define COMSIG_SET_SEE_IN_DARK "set_see_in_dark"
 /// Called on `/mob/set_see_invisible` (/mob, old value, new value)
@@ -191,6 +241,8 @@
 
 /// Called on `/atom/movable/Move` and `/atom/movable/proc/forceMove` (/atom/movable, /atom, /atom)
 #define COMSIG_MOVED "moved"
+#define COMSIG_GLOB_NEW_Z "!new_z"
+#define COMSIG_GLOB_EXPANDED_WORLD_BOUNDS "!expanded_world_bounds"
 
 /// Called on `/atom/Entered` (/atom, enterer, old_loc)
 #define COMSIG_ENTERED "entered"

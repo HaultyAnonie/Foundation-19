@@ -11,6 +11,23 @@
 		crash_with("[src] destroyed with elements in its progressbars_recipient list")
 		progressbars_recipient = null
 	QDEL_NULL(hud_used)
+	QDEL_NULL(mob_panel)
+	QDEL_NULL(ability_master)
+	QDEL_LIST_ASSOC_VAL(effects_planemasters)
+	QDEL_NULL_LIST(click_handlers)
+	for(var/datum/action/action in actions)
+		action.Remove(src)
+	for(var/category in alerts)
+		clear_alert(category, TRUE)
+	// free whatever we were pulling or sitting on; else it stays taken until we are collected
+	if(pulling)
+		if(pulling.pulledby == src)
+			pulling.pulledby = null
+		pulling = null
+	if(buckled)
+		if(buckled.buckled_mob == src)
+			buckled.buckled_mob = null
+		buckled = null
 	if(istype(skillset))
 		QDEL_NULL(skillset)
 	for(var/obj/item/grab/G in grabbed_by)
@@ -23,11 +40,14 @@
 			if(!istype(screenobj) || !screenobj.globalscreen)
 				qdel(screenobj)
 		client.screen = list()
-	if(mind && mind.current == src)
-		spellremove(src)
+	if(mind)
+		mind.handle_mob_deletion(src)
 	ghostize()
-	..()
-	return QDEL_HINT_HARDDEL
+	teleop = null // ghostize() reads this to spot an aghosted admin's body
+	. = ..()
+	if(client)
+		return QDEL_HINT_HARDDEL // observers don't get ghosted; don't leave their player in nullspace for minutes
+	key = null // BYOND never collects a mob that still has a key
 
 /mob/proc/remove_screen_obj_references()
 	hands = null
@@ -232,6 +252,7 @@
 			exclude_objs -= O
 			continue
 		O.show_message(message, AUDIBLE_MESSAGE, deaf_message, VISIBLE_MESSAGE)
+	broadcast_multiz_audible(src, message, deaf_message, hearing_distance, checkghosts, exclude_objs, exclude_mobs)
 
 /mob/proc/add_ghost_track(message, mob/observer/ghost/M)
 	ASSERT(istype(M))
@@ -324,11 +345,17 @@
 	if((sdisabilities & DEAFENED) || ear_deaf || incapacitated(INCAPACITATION_KNOCKOUT) || HAS_TRAIT(src, TRAIT_DEAF))
 		return FALSE
 	if(origin)
+		var/turf/T = get_turf(src)
+		var/turf/O = get_turf(origin)
+		if(!T || !O)
+			return FALSE
+		if(T.z != O.z)
+			return can_hear_through_openspace(src, origin, 7)
 		if(isturf(origin.loc))
-			if(!(origin in hear(7, get_turf(src))))
+			if(!(origin in hear(7, T)))
 				return FALSE
 		else
-			if(!(get_turf(origin) in hear(7,get_turf(src))))
+			if(!(O in hear(7, T)))
 				return FALSE
 	return TRUE
 
@@ -524,7 +551,7 @@
 /// Adds this list to the output to the stat browser
 /mob/proc/get_status_tab_items()
 	. = list()
-	if(client.is_stealthed())
+	if(client && client.is_stealthed())
 		. += "Stealth: Engaged [client.holder.stealthy_ == 2 ? "(Auto)" : "(Manual)"]"
 
 /mob/verb/cancel_camera()
@@ -633,6 +660,16 @@
 		// If your size is larger than theirs and you have some
 		// kind of mob pull value AT ALL, you will be able to pull
 		// them, so don't bother checking that explicitly.
+
+		// they hold someone; dragging them off makes them let go~
+		// holds they have on themselves are skipped; i.e; pressing on their own wound~
+		for(var/obj/item/grab/G in M)
+			if(G.affecting == M)
+				continue
+			if(prob(25))
+				visible_message(SPAN_WARNING("\The [src] fails to pull \the [M] away from \the [G.affecting]!"), SPAN_WARNING("You fail to pull \the [M] away from \the [G.affecting]!"))
+				return
+			qdel(G) // a grab held from the far end of a pull would never break on its own~
 
 		if(!iscarbon(src))
 			M.LAssailant = null
@@ -1083,6 +1120,7 @@
 	. = stat
 	stat = new_stat
 	SEND_SIGNAL(src, COMSIG_SET_STAT, new_stat)
+	SEND_SIGNAL(src, COMSIG_MOB_STATCHANGE, new_stat, .)
 
 #define SHIFT_MAX 8
 
@@ -1250,6 +1288,15 @@
 		return 0
 	return 1
 
+/// Ear-safety tally for bang-type effects. Returns a safety count; 2+
+/// means fully protected, 1 means partial. Sources can subscribe via
+/// COMSIG_MOB_SOUNDBANG and decrement the list ref for extra protection.
+/mob/proc/get_ear_safety()
+	. = 0
+	var/list/ear_protection = list(0)
+	SEND_SIGNAL(src, COMSIG_MOB_SOUNDBANG, ear_protection)
+	. = ear_protection[1]
+
 /// Update the mouse pointer of the attached client in this mob.
 /mob/proc/update_mouse_pointer()
 	if(!client)
@@ -1257,7 +1304,7 @@
 
 	client.mouse_pointer_icon = initial(client.mouse_pointer_icon)
 
-	if(examine_cursor_icon && client.keys_held["Shift"])
+	if(examine_cursor_icon && client.keys_held && client.keys_held["Shift"])
 		client.mouse_pointer_icon = examine_cursor_icon
 
 /mob/keybind_face_direction(direction)

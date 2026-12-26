@@ -23,6 +23,12 @@
 	/// How this atom should react to having its pathfinding blocking checked
 	var/can_astar_pass = CANPATHINGPASS_DENSITY
 
+	var/tmp/smoothing_flags = NONE
+	var/tmp/smoothing_junction = null
+	var/tmp/smoothing_groups = NONE
+	var/tmp/canSmoothWith = null
+	var/tmp/smoothing_base_icon_state = null
+
 /atom/New(loc, ...)
 	//atom creation method that preloads variables at creation
 	if(GLOB.use_preloader && (src.type == GLOB._preloader.target_path))//in case the instanciated atom is creating other atoms in New()
@@ -41,6 +47,8 @@
 			argument_list = args.Copy(2)
 		if(argument_list || do_initialize == INITIALIZATION_INSSATOMS_LATE)
 			created[src] = argument_list
+		else
+			SSatoms.untracked_atoms = TRUE
 
 	if(atom_flags & ATOM_FLAG_CLIMBABLE)
 		verbs += /atom/proc/climb_on
@@ -100,6 +108,56 @@
  */
 /atom/Exited(atom/movable/exitee, atom/new_loc)
 	SEND_SIGNAL(src, COMSIG_EXITED, exitee, new_loc)
+
+/atom/MouseEntered(location, control, params)
+	set_screentip(usr?.client)
+
+/atom/MouseExited(location, control, params)
+	if(usr?.hud_used?.screentip_text)
+		usr.hud_used.screentip_text.maptext = ""
+
+/atom/proc/set_screentip(client/client)
+	var/mob/user = client?.mob
+	if(isnull(user))
+		return
+
+	var/datum/hud/active_hud = user.hud_used
+	if(!active_hud || !active_hud.screentip_text)
+		return
+
+	var/screentips_enabled = active_hud.screentips_enabled
+	if(screentips_enabled == SCREENTIP_PREFERENCE_DISABLED || (atom_flags & ATOM_FLAG_NO_SCREENTIPS))
+		active_hud.screentip_text.maptext = ""
+		return
+
+	var/lmb_rmb_line = ""
+	var/extra_context = ""
+
+	var/obj/item/held_item = user.get_active_hand()
+	if((atom_flags & ATOM_FLAG_HAS_CONTEXTUAL_SCREENTIPS) || (held_item?.item_flags & ITEM_FLAG_HAS_CONTEXTUAL_SCREENTIPS))
+		var/list/context = list()
+		var/context_set = SEND_SIGNAL(src, COMSIG_ATOM_REQUESTING_CONTEXT_FROM_ITEM, context, held_item, user)
+		if(held_item)
+			context_set |= SEND_SIGNAL(held_item, COMSIG_ITEM_REQUESTING_CONTEXT_FOR_TARGET, context, src, user)
+
+		if(context_set & CONTEXTUAL_SCREENTIP_SET)
+			var/lmb_text = (SCREENTIP_CONTEXT_LMB in context) ? "LMB: [context[SCREENTIP_CONTEXT_LMB]]" : ""
+			var/rmb_text = (SCREENTIP_CONTEXT_RMB in context) ? "RMB: [context[SCREENTIP_CONTEXT_RMB]]" : ""
+
+			if(lmb_text)
+				lmb_rmb_line = lmb_text
+				if(rmb_text)
+					lmb_rmb_line = "[lmb_rmb_line] | [rmb_text]"
+			else if(rmb_text)
+				lmb_rmb_line = rmb_text
+
+			if(length(lmb_rmb_line))
+				extra_context = "<br><span style='font-size: 7px'>[lmb_rmb_line]</span>"
+
+	if(screentips_enabled == SCREENTIP_PREFERENCE_CONTEXT_ONLY && !length(extra_context))
+		active_hud.screentip_text.maptext = ""
+	else
+		active_hud.screentip_text.maptext = "<b><span class='maptext' style='text-align: center; font-size: 32px; color: [active_hud.screentip_color]'>[uppertext(name)][extra_context]</span></b>"
 
 /atom/proc/reveal_blood()
 	return
@@ -369,6 +427,9 @@
 			M.show_message(message, VISIBLE_MESSAGE, blind_message, AUDIBLE_MESSAGE)
 		else if(blind_message)
 			M.show_message(blind_message, AUDIBLE_MESSAGE)
+	var/atom/movable/movable_src = src
+	if(istype(movable_src) && movable_src.bound_overlay)
+		movable_src.bound_overlay.visible_message(message, blind_message, range, checkghosts, exclude_objs, exclude_mobs)
 
 // Show a message to all mobs and objects in earshot of this atom
 // Use for objects performing audible actions
@@ -394,6 +455,8 @@
 			exclude_objs -= O
 			continue
 		O.show_message(message,2,deaf_message,1)
+	if(istype(src, /atom/movable))
+		broadcast_multiz_audible(src, message, deaf_message, hearing_distance, checkghosts, exclude_objs, exclude_mobs)
 
 /atom/movable/proc/dropInto(atom/destination)
 	while(istype(destination))

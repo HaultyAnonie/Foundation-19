@@ -89,6 +89,7 @@
 	var/flash_mod =      1                    // Stun from blindness modifier.
 	var/metabolism_mod = 1                    // Reagent metabolism modifier
 	var/stun_mod =       1                    // Stun period modifier.
+	var/headshot_brain_mult = 0               // Share of a round's damage to the head that also goes straight to the brain. For undead that only die when the brain does
 	var/paralysis_mod =  1                    // Paralysis period modifier.
 	var/weaken_mod =     1                    // Weaken period modifier.
 
@@ -397,6 +398,7 @@ The slots that you can use are found in items_clothing.dm and are the inventory 
 	for(var/obj/item/organ/O in (H.organs|H.internal_organs))
 		O.owner = H
 		post_organ_rejuvenate(O, H)
+	H.pain_cache = null // every limb was just rebuilt~
 
 	H.sync_organ_dna()
 
@@ -788,13 +790,6 @@ The slots that you can use are found in items_clothing.dm and are the inventory 
 	set src = usr
 
 	show_browser(src, species.get_description(), "window=species;size=700x400")
-
-/datum/species/proc/skills_from_age(age)	//Converts an age into a skill point allocation modifier. Can be used to give skill point bonuses/penalities not depending on job.
-	switch(age)
-		if(0 to 22) 	. = 0
-		if(23 to 30) 	. = 3
-		if(31 to 45)	. = 6
-		else			. = 8
 
 /datum/species/proc/post_organ_rejuvenate(obj/item/organ/org, mob/living/carbon/human/H)
 	return

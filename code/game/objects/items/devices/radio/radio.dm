@@ -88,6 +88,9 @@
 			radio_controller.remove_object(src, radiochannels[ch_name])
 	if(get_cell())
 		STOP_PROCESSING(SSobj, src)
+	// The cell is an instantiated child of the radio; free it or it harddels.
+	if(istype(cell))
+		QDEL_NULL(cell)
 	return ..()
 
 /obj/item/device/radio/attack_self(mob/user as mob)
@@ -103,11 +106,20 @@
 
 	return tgui_interact(user)
 
-/obj/item/device/radio/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state = GLOB.default_state)
+/obj/item/device/radio/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "Radio", "[name]", 400, 430, state = state)
 		ui.open()
+
+// Held/worn radios (walkie, headset) are personal UIs; a radio on the
+// ground is a distance-gated physical UI. The default state's view()
+// check does not account for carried items -- paper, aicard and uplink
+// route around it the same way.
+/obj/item/device/radio/tgui_state(mob/user)
+	if(user && user.contains(src))
+		return GLOB.inventory_tgui_state
+	return GLOB.physical_tgui_state
 
 /obj/item/device/radio/tgui_data(mob/user)
 	var/data[0]
@@ -145,7 +157,7 @@
 		var/chan_stat = channels[ch_name]
 		var/listening = !!(chan_stat & FREQ_LISTENING) != 0
 
-		dat.Add(list(list("chan" = ch_name, "display_name" = ch_name, "secure_channel" = 1, "sec_channel_listen" = !listening, "chan_span" = frequency_span_class(radiochannels[ch_name]))))
+		dat.Add(list(list("chan" = ch_name, "display_name" = ch_name, "secure_channel" = 1, "listening" = listening, "chan_span" = frequency_span_class(radiochannels[ch_name]))))
 
 	return dat
 
@@ -153,7 +165,7 @@
 	var/dat[0]
 	for(var/internal_chan in internal_channels)
 		if(has_channel_access(user, internal_chan))
-			dat.Add(list(list("chan" = internal_chan, "display_name" = get_frequency_default_name(text2num(internal_chan)), "chan_span" = frequency_span_class(text2num(internal_chan)))))
+			dat.Add(list(list("chan" = internal_chan, "display_name" = get_frequency_default_name(text2num(internal_chan)), "internal_channel" = 1, "listening" = (num2text(frequency) == internal_chan), "chan_span" = frequency_span_class(text2num(internal_chan)))))
 
 	return dat
 
@@ -254,7 +266,13 @@
 		var/chan_name = params["ch_name"]
 		if (!chan_name)
 			ToggleReception()
-		else
+		else if (chan_name in internal_channels)
+			// Internal channels are frequency strings; clicking one tunes
+			// the radio to it (the old channel-list toggle was written for
+			// secure channels only and just created garbage keys here).
+			if(has_channel_access(usr, chan_name))
+				set_frequency(text2num(chan_name))
+		else if (chan_name in channels)
 			if (channels[chan_name] & FREQ_LISTENING)
 				channels[chan_name] &= ~FREQ_LISTENING
 			else
@@ -280,7 +298,8 @@
 		SStgui.update_uis(src)
 
 // needs fixes later on, but at least its more optimized
-/obj/item/device/radio/proc/autosay(message, from, channel) //BS12 EDIT
+/// says a message with no speaker; through_telecomms sends it over the network so it arrives tagged and coloured as its channel~
+/obj/item/device/radio/proc/autosay(message, from, channel, through_telecomms = FALSE) //BS12 EDIT
 	var/datum/radio_frequency/connection = null
 	if(channel && channels && channels.len > 0)
 		if (channel == "department")
@@ -293,10 +312,61 @@
 		return
 
 	var/turf/position = get_turf(src)
+	if(through_telecomms)
+		// the network can sleep on lag; callers such as SSobj processing must not~
+		INVOKE_ASYNC(src, PROC_REF(autosay_subspace), message, from, connection, position.z)
+		return
 	Broadcast_Message(connection = connection, M = null,
 						vmask = FALSE, vmessage = message, radio = src,
 						message = message, name = from, job = null, realname = from, vname = from,
 						data = 0, compression = 0, level = GetConnectedZlevels(position.z), freq = connection.frequency, verbage = "states", speaking = null,
+						channel_tag = "[connection.frequency]", channel_color = channel_color_presets["Menacing Maroon"])
+
+/// sends an autosay through receiver then hub then server then broadcaster like a headset does; the channel's server stamps its name and colour~
+/// falls back to the direct broadcast when no broadcaster picks it up i.e; telecomms is down~
+/obj/item/device/radio/proc/autosay_subspace(message, from, datum/radio_frequency/connection, source_z)
+	var/datum/signal/signal = new
+	signal.transmission_method = 2 // subspace~
+	signal.frequency = connection.frequency
+	signal.data = list(
+		"mob" = null, // no speaker; Broadcast_Message() shows the from name to everyone~
+		"mobtype" = null,
+		"realname" = from,
+		"name" = from,
+		"job" = "Automated Announcement",
+		"key" = null,
+		"vmessage" = message,
+		"vname" = from,
+		"vmask" = FALSE,
+		"compression" = 0,
+		"message" = message,
+		"connection" = connection,
+		"radio" = src,
+		"slow" = 0,
+		"traffic" = 0,
+		"type" = 0, // normal broadcast~
+		"server" = null,
+		"reject" = 0,
+		"level" = source_z,
+		"channel_tag" = "[connection.frequency]", // the server swaps this for the channel name~
+		"channel_color" = channel_color_presets["Menacing Maroon"],
+		"language" = null,
+		"verb" = "states"
+	)
+
+	for(var/obj/machinery/telecomms/receiver/R in telecomms_list)
+		R.receive_signal(signal)
+	for(var/obj/machinery/telecomms/allinone/R in telecomms_list)
+		R.receive_signal(signal)
+
+	if(signal.data["done"] && (source_z in signal.data["level"]))
+		return
+
+	// telecomms is down or out of reach; say it straight on the frequency as before~
+	Broadcast_Message(connection = connection, M = null,
+						vmask = FALSE, vmessage = message, radio = src,
+						message = message, name = from, job = null, realname = from, vname = from,
+						data = 0, compression = 0, level = GetConnectedZlevels(source_z), freq = connection.frequency, verbage = "states", speaking = null,
 						channel_tag = "[connection.frequency]", channel_color = channel_color_presets["Menacing Maroon"])
 
 // Interprets the message mode when talking into a radio, possibly returning a connection datum
@@ -363,6 +433,22 @@
 	var/datum/radio_frequency/connection = handle_message_mode(M, message, channel)
 	if (!istype(connection))
 		return 0
+
+	// Comms integrity: degraded department channels have a chance to swallow
+	// the transmission (static). Common/antag channels bypass this.
+	if(channel && (channel in SScomms_integrity?.channels))
+		var/integrity = get_channel_integrity(channel)
+		if(integrity < 100 && prob((100 - integrity) * 0.5))
+			to_chat(M, SPAN_WARNING("Your transmission dissolves into static -- [channel] relay is overloaded."))
+			return 0
+
+	// SCP-035 hazard: the mask rides the Command channel. Listeners take
+	// sanity damage from hearing it; the hazard is in the receiving end and
+	// is handled at broadcast time.
+	if(channel == "Command" && SScomms_integrity?.hazard_source && ishuman(M) && prob(35))
+		var/mob/living/carbon/human/H = M
+		H.adjust_sanity(-3, "scp035_channel")
+		to_chat(M, SPAN_OCCULT("Between the words, something else whispers on the channel..."))
 
 	var/turf/position = get_turf(src)
 	playsound(src, 'sounds/effects/radiohiss.ogg', 10)
@@ -786,6 +872,12 @@
 		ui = new(user, src, "Radio", "[name]", 400, 430)
 		ui.open()
 
+// The borg radio lives inside the borg's equipment (contains() true but
+// not direct contents), so the base's inventory-state routing would close
+// it. Borgs can interact with anything they see -- keep the default state.
+/obj/item/device/radio/borg/tgui_state(mob/user)
+	return GLOB.default_tgui_state
+
 /obj/item/device/radio/borg/tgui_data(mob/user)
 	var/data[0]
 
@@ -854,7 +946,7 @@
 	anchored = TRUE
 	simulated = FALSE
 	power_usage = 0
-	channels=list("Engineering" = 1, "Security" = 1, "Medical" = 1, "Command" = 1, "Common" = 1, "Science" = 1, "Supply" = 1, "Service" = 1, "Exploration" = 1)
+	channels=list("Engineering" = 1, "Security" = 1, "Medical" = 1, "Command" = 1, "Common" = 1, "Science" = 1, "Supply" = 1, "Service" = 1, "Exploration" = 1, "HCZ-Security" = 1, "LCZ-Security" = 1, "ECZ-Security" = 1)
 	cell = null
 
 /obj/item/device/radio/announcer/Destroy()
@@ -932,5 +1024,5 @@
 		if(istype(exosuit) && exosuit.head && exosuit.head.radio && exosuit.head.radio.is_functional())
 			return ..()
 
-/obj/item/device/radio/exosuit/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state = GLOB.mech_state)
+/obj/item/device/radio/exosuit/tgui_interact(mob/user, datum/tgui/ui, datum/tgui_state/state = GLOB.mech_tgui_state)
 	. = ..()

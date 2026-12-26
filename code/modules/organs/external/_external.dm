@@ -22,7 +22,6 @@
 	var/burn_ratio = 0                 // Ratio of current burn damage to max damage.
 	var/last_dam = -1                  // used in healing/processing calculations.
 	var/pain = 0                       // How much the limb hurts.
-	var/pain_disability_threshold      // Point at which a limb becomes unusable due to pain.
 
 	// A bitfield for a collection of limb behavior flags.
 	var/limb_flags = ORGAN_FLAG_CAN_AMPUTATE | ORGAN_FLAG_CAN_BREAK
@@ -33,6 +32,7 @@
 	var/icon_position = 0              // Used in mob overlay layering calculations.
 	var/model                          // Used when caching robolimb icons.
 	var/force_icon                     // Used to force override of species-specific limb icons (for prosthetics).
+	var/malfunction_threshold = 20     /// Minimum amount of damage required for robotic limb to be considered malfunctioning (causes dropping items and such)
 	var/icon/mob_icon                  // Cached icon for use in mob overlays.
 	var/s_tone                         // Skin tone.
 	var/s_base = ""                    // Skin base.
@@ -77,6 +77,14 @@
 	// HUD element variable, see organ_icon.dm get_damage_hud_image()
 	var/image/hud_damage_image
 
+	// Damage thresholds
+	/// Point at which a limb becomes unusable due to pain.
+	var/pain_disability_threshold
+	/// Minimum amount of damage to have a chance to sever artery(begin internal bleeding)
+	var/sever_artery_threshold
+	/// Minimum amount of damage required to have a chance to sever tendons upon receiving new wound
+	var/sever_tendon_threshold
+
 /obj/item/organ/external/proc/get_fingerprint()
 
 	if((limb_flags & ORGAN_FLAG_FINGERPRINT) && dna && !is_stump() && !BP_IS_ROBOTIC(src))
@@ -93,9 +101,13 @@
 		A.add_partial_print(get_fingerprint())
 
 /obj/item/organ/external/Initialize()
-	.=..()
+	. = ..()
 	if(isnull(pain_disability_threshold))
-		pain_disability_threshold = (max_damage * 0.75)
+		pain_disability_threshold = max_damage * 0.75
+	if(isnull(sever_artery_threshold))
+		sever_artery_threshold = max_damage * 0.2
+	if(isnull(sever_tendon_threshold))
+		sever_tendon_threshold = max_damage * 0.15
 	if(owner)
 		replaced(owner)
 		sync_colour_to_human(owner)
@@ -130,6 +142,7 @@
 		if(limb_flags & ORGAN_FLAG_CAN_GRASP) owner.grasp_limbs -= src
 		if(limb_flags & ORGAN_FLAG_CAN_STAND) owner.stance_limbs -= src
 		owner.organs -= src
+		owner.pain_cache = null
 		owner.organs_by_name[organ_tag] = null
 		owner.organs_by_name -= organ_tag
 		while(null in owner.organs)
@@ -294,6 +307,7 @@
 
 	dislocated = 1
 	if(owner)
+		owner.pain_cache = null // child limbs count as dislocated too, so the whole total changes~
 		add_verb(owner, /mob/living/carbon/human/proc/undislocate)
 
 /obj/item/organ/external/proc/undislocate()
@@ -302,6 +316,7 @@
 
 	dislocated = 0
 	if(owner)
+		owner.pain_cache = null
 		owner.shock_stage += 20
 
 		//check to see if we still need the verb
@@ -319,11 +334,13 @@
 	..()
 
 	if(istype(owner))
+		owner.refresh_modular_limb_verbs()
 
 		if(limb_flags & ORGAN_FLAG_CAN_GRASP) owner.grasp_limbs[src] = TRUE
 		if(limb_flags & ORGAN_FLAG_CAN_STAND) owner.stance_limbs[src] = TRUE
 		owner.organs_by_name[organ_tag] = src
 		owner.organs |= src
+		owner.pain_cache = null // a new or regrown limb brings its own pain into the total~
 
 		for(var/obj/item/organ/organ in internal_organs)
 			organ.replaced(owner, src)
@@ -443,10 +460,12 @@ This function completely restores a damaged organ to perfect condition.
 
 	if(!QDELETED(src) && species)
 		species.post_organ_rejuvenate(src, owner)
+	owner?.pain_cache = null // status, damage and pain were all just reset; owner.updatehealth() above doesn't always run~
 
 /obj/item/organ/external/remove_rejuv()
 	if(owner)
 		owner.organs -= src
+		owner.pain_cache = null
 		owner.organs_by_name[organ_tag] = null
 		owner.organs_by_name -= organ_tag
 		while(null in owner.organs) owner.organs -= null
@@ -473,9 +492,9 @@ This function completely restores a damaged organ to perfect condition.
 	if(!surgical && (type in list(CUT, PIERCE, BRUISE)) && damage > 15 && local_damage > 30)
 
 		var/internal_damage
-		if(prob(damage) && sever_artery())
+		if(damage >= sever_artery_threshold && prob(damage * 0.5) && sever_artery())
 			internal_damage = TRUE
-		if(prob(ceil(damage/4)) && sever_tendon())
+		if(damage >= sever_tendon_threshold && prob(damage * 0.2) && sever_tendon())
 			internal_damage = TRUE
 		if(internal_damage)
 			owner.custom_pain("You feel something rip in your [name]!", 50, affecting = src)
@@ -484,8 +503,10 @@ This function completely restores a damaged organ to perfect condition.
 	if((type in list(BURN, LASER)) && (damage > 5 || damage + burn_dam >= 15) && !BP_IS_ROBOTIC(src))
 		var/fluid_loss_severity
 		switch(type)
-			if(BURN)  fluid_loss_severity = FLUIDLOSS_WIDE_BURN
-			if(LASER) fluid_loss_severity = FLUIDLOSS_CONC_BURN
+			if(BURN)
+				fluid_loss_severity = FLUIDLOSS_WIDE_BURN
+			if(LASER)
+				fluid_loss_severity = FLUIDLOSS_CONC_BURN
 		var/fluid_loss = (damage/(owner.maxHealth - config.health_threshold_dead)) * SPECIES_BLOOD_DEFAULT * fluid_loss_severity
 		owner.remove_blood(fluid_loss)
 
@@ -543,12 +564,15 @@ This function completely restores a damaged organ to perfect condition.
 
 //Determines if we even need to process this organ.
 /obj/item/organ/external/proc/need_process()
-	if(get_pain())
-		return 1
 	if(status & (ORGAN_CUT_AWAY|ORGAN_BLEEDING|ORGAN_BROKEN|ORGAN_DEAD|ORGAN_MUTATED))
 		return 1
 	if((brute_dam || burn_dam) && !BP_IS_ROBOTIC(src)) //Robot limbs don't autoheal and thus don't need to process when damaged
 		return 1
+	// Same answer get_pain() gave here before, minus the parts the two checks above already cover.
+	// The pain check matters most: leftover pain only wears off in Process().
+	if(can_feel_pain())
+		if(pain || is_dislocated() || get_genetic_damage() || get_internal_tox_damage())
+			return 1
 	if(last_dam != brute_dam + burn_dam) // Process when we are fully healed up.
 		last_dam = brute_dam + burn_dam
 		return 1
@@ -757,6 +781,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	damage = brute_dam + burn_dam
 	update_damage_ratios()
+	owner?.pain_cache = null // every brute and burn change ends up here; damage, healing and surgery alike~
 
 /obj/item/organ/external/proc/update_damage_ratios()
 	var/limb_loss_threshold = max_damage
@@ -851,7 +876,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 				show_sound_effect(src.loc, soundicon = SFX_ICON_JAGGED)
 
 //Handles dismemberment
-/obj/item/organ/external/proc/droplimb(clean, disintegrate = DROPLIMB_EDGE, ignore_children, silent)
+/obj/item/organ/external/proc/droplimb(clean, disintegrate = DROPLIMB_EDGE, ignore_children, silent, ignore_last_organ)
 
 	if(!(limb_flags & ORGAN_FLAG_CAN_AMPUTATE) || !owner)
 		return
@@ -879,6 +904,10 @@ Note that amputating the affected organ does in fact remove the infection from t
 		victim.shock_stage += min_broken_damage
 
 	removed(null, ignore_children)
+	// If that was the last limb, the rest of the body falls apart. Checked a tick later,
+	// once whatever took the limb (an attack, surgery, an explosion) is done with the mob.
+	if(!ignore_last_organ && !QDELETED(victim))
+		addtimer(CALLBACK(victim, TYPE_PROC_REF(/mob/living/carbon/human, CheckFullDismemberment), disintegrate), 0, TIMER_UNIQUE)
 	if(QDELETED(src))
 		return
 
@@ -896,6 +925,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 		damaged_organ.update_damages()
 
 	spawn(1)
+		if(QDELETED(victim))
+			return
 		victim.updatehealth()
 		victim.UpdateDamageIcon()
 		victim.regenerate_icons()
@@ -1038,8 +1069,11 @@ Note that amputating the affected organ does in fact remove the infection from t
 // this is the retract step of surgery
 /obj/item/organ/external/proc/open_incision()
 	var/datum/wound/W = get_incision()
-	if(!W)	return
-	W.open_wound(min(W.damage * 2, W.damage_list[1] - W.damage))
+	if(!W)
+		return
+	// Open the incision as wide as how_open() needs to call it retracted. Capping this at the wound type's
+	// top stage left chest, groin and head incisions short once limbs got sturdier (see the revert of PR #827).
+	W.open_wound(max(0, GetRetractThreshold(W) - W.damage))
 
 	if(!encased)
 		for(var/obj/item/implant/I in implants)
@@ -1064,6 +1098,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	playsound(src.loc, SFX_BONE_FRACTURE, 100, 1, -2)
 	status |= ORGAN_BROKEN
+	owner?.pain_cache = null
 	broken_description = pick("broken","fracture","hairline fracture")
 
 	// Fractures have a chance of getting you out of restraints
@@ -1084,11 +1119,13 @@ Note that amputating the affected organ does in fact remove the infection from t
 		return 0	//will just immediately fracture again
 
 	status &= ~ORGAN_BROKEN
+	owner?.pain_cache = null
 	return 1
 
 /obj/item/organ/external/proc/apply_splint(atom/movable/splint)
 	if(!splinted)
 		splinted = splint
+		owner?.pain_cache = null // a splinted bone stops counting as broken~
 		if(!applied_pressure)
 			applied_pressure = splint
 		return 1
@@ -1101,16 +1138,15 @@ Note that amputating the affected organ does in fact remove the infection from t
 		if(applied_pressure == splinted)
 			applied_pressure = null
 		splinted = null
+		owner?.pain_cache = null
 		return 1
 	return 0
 
 /obj/item/organ/external/robotize(company, skip_prosthetics = 0, keep_organs = 0)
-
 	if(BP_IS_ROBOTIC(src))
 		return
 
 	..()
-
 
 	if(company)
 		var/datum/robolimb/R = all_robolimbs[company]
@@ -1119,11 +1155,9 @@ Note that amputating the affected organ does in fact remove the infection from t
 		 (R.applies_to_part.len && !(organ_tag in R.applies_to_part)))
 			R = basic_robolimb
 		else
-			model = company
-			force_icon = R.icon
-			name = "robotic [initial(name)]"
-			desc = "[R.desc] It looks like it was produced by [R.company]."
+			ApplyModel(R)
 
+	name = "robotic [initial(name)]"
 	dislocated = -1
 	remove_splint()
 	update_icon(1)
@@ -1136,6 +1170,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	if(owner)
 
+		if(istype(owner, /mob/living/carbon/human))
+			owner.refresh_modular_limb_verbs()
 		if(!skip_prosthetics)
 			owner.full_prosthetic = null // Will be rechecked next isSynthetic() call.
 
@@ -1155,6 +1191,13 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	return 1
 
+/obj/item/organ/external/proc/ApplyModel(datum/robolimb/R)
+	model = R.company
+	force_icon = R.icon
+	desc = "[R.desc] It looks like it was produced by [R.company]."
+	malfunction_threshold = R.limb_malfunction_threshold
+	return TRUE
+
 /obj/item/organ/external/proc/get_damage()	//returns total damage
 	return (brute_dam+burn_dam)	//could use max_damage?
 
@@ -1164,11 +1207,12 @@ Note that amputating the affected organ does in fact remove the infection from t
 			return 1
 	return 0
 
+// pain goes last: summing it walks every organ inside the limb, and the cheaper checks before it often decide first
 /obj/item/organ/external/is_usable()
-	return ..() && !is_stump() && !(status & ORGAN_TENDON_CUT) && (!can_feel_pain() || get_pain() < pain_disability_threshold) && brute_ratio < 1 && burn_ratio < 1
+	return ..() && !is_stump() && !(status & ORGAN_TENDON_CUT) && brute_ratio < 1 && burn_ratio < 1 && (!can_feel_pain() || get_pain() < pain_disability_threshold)
 
 /obj/item/organ/external/proc/is_malfunctioning()
-	return (BP_IS_ROBOTIC(src) && (brute_dam + burn_dam) >= 10 && prob(brute_dam + burn_dam))
+	return (BP_IS_ROBOTIC(src) && (brute_dam + burn_dam) >= malfunction_threshold && prob((brute_dam + burn_dam) - malfunction_threshold))
 
 /obj/item/organ/external/proc/embed(obj/item/W, silent = 0, supplied_message, datum/wound/supplied_wound)
 	if(!owner || loc != owner)
@@ -1228,6 +1272,8 @@ Note that amputating the affected organ does in fact remove the infection from t
 	..()
 
 	victim.bad_external_organs -= src
+	if(istype(victim, /mob/living/carbon/human))
+		victim.refresh_modular_limb_verbs()
 
 	remove_splint()
 	for(var/atom/movable/implant in implants)
@@ -1271,6 +1317,7 @@ Note that amputating the affected organ does in fact remove the infection from t
 
 	release_restraints(victim)
 	victim.organs -= src
+	victim.pain_cache = null // the lost limb's pain leaves with it~
 	victim.organs_by_name[organ_tag] = null // Remove from owner's vars.
 	victim.organs_by_name -= organ_tag
 
@@ -1339,16 +1386,22 @@ Note that amputating the affected organ does in fact remove the infection from t
 				. = SURGERY_ENCASED
 		else
 			var/smol_threshold = min_broken_damage * 0.4
-			var/beeg_threshold = min_broken_damage * 0.6
 			if(!incision.autoheal_cutoff == 0) //not clean incision
 				smol_threshold *= 1.5
-				beeg_threshold = max(beeg_threshold, min(beeg_threshold * 1.5, incision.damage_list[1])) //wounds can't achieve bigger
+			var/beeg_threshold = GetRetractThreshold(incision)
 			if(incision.damage >= smol_threshold) //smol incision
 				. = SURGERY_OPEN
 			if(incision.damage >= beeg_threshold) //beeg incision
 				. = SURGERY_RETRACTED
 			if(. == SURGERY_RETRACTED && encased && (status & ORGAN_BROKEN))
 				. = SURGERY_ENCASED
+
+/// How deep an incision has to be for this limb to count as retracted. Unclean wounds have to be wider,
+/// but no wider than their wound type can get.
+/obj/item/organ/external/proc/GetRetractThreshold(datum/wound/incision)
+	. = min_broken_damage * 0.6
+	if(incision.autoheal_cutoff) // Not a clean incision
+		. = max(., min(. * 1.5, incision.damage_list[1]))
 
 /obj/item/organ/external/proc/jostle_bone(force)
 	if(!(status & ORGAN_BROKEN)) //intact bones stay still

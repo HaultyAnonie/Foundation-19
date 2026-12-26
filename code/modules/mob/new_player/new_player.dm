@@ -16,6 +16,11 @@
 	var/totalPlayersReady = 0
 	var/show_invalid_jobs = 0
 	var/datum/new_player_panel/npp = null
+	/// One-time lobby intro (title music, alert level notice) already played by deferred_login
+	var/deferred_login_intro_done = FALSE
+	/// The lobby menu UI has successfully opened at least once. Prevents the
+	/// SScharacter_setup retry loop from force-reopening a menu the player closed.
+	var/lobby_menu_opened = FALSE
 
 /mob/new_player/Initialize()
 	add_verb(src, /mob/proc/toggle_antag_pool)
@@ -149,6 +154,8 @@
 	return data
 
 /mob/new_player/tgui_act(action, list/params, datum/tgui/ui, datum/tgui_state/state)
+	if(..())
+		return TRUE
 	if(usr != src)
 		return TOPIC_NOACTION
 	if(!client)
@@ -228,6 +235,10 @@
 		tgui_alert(client, "[job.title] is not available. Please try another.", null, list("Ok"))
 		return FALSE
 
+	if(job.title == "AIC" && !length(empty_playable_ai_cores))
+		tgui_alert(client, "There is no empty AI core available. Please try another role.", null, list("Ok"))
+		return FALSE
+
 	SSjobs.assign_role(src, job.title, 1)
 
 	var/mob/living/character = create_character(spawn_turf)	//creates the human and transfers vars and mind
@@ -248,10 +259,13 @@
 		character.forceMove(C.loc)
 		var/mob/living/silicon/ai/A = character
 		A.on_mob_init()
-		A.client.init_verbs()
+		if(A.client)
+			A.client.init_verbs()
 
 		AnnounceCyborg(character, job.title, "has been downloaded to the empty core in \the [character.loc.loc]")
 		SSticker.mode.handle_latejoin(character)
+		// AIC late joiner counts as a round participant.
+		GLOB.round_player_list |= weakref(character)
 
 		qdel(C)
 		qdel(src)
@@ -259,6 +273,8 @@
 
 	SSticker.mode.handle_latejoin(character)
 	GLOB.universe.OnPlayerLatejoin(character)
+	// Late joiner counts as a round participant for population checks.
+	GLOB.round_player_list |= weakref(character)
 	spawnpoint.after_join(character)
 	character.client.init_verbs()
 	if(job.create_record)
@@ -345,6 +361,9 @@
 
 	new_character.key = key		//Manually transfer the key to log them in
 	new_character.client.init_verbs()
+	// Record as an actual round participant (population checks, e.g. the
+	// SCP spawn menu, count joined players -- not lobby connections).
+	GLOB.round_player_list |= weakref(new_character)
 	return new_character
 
 /mob/new_player/proc/ViewManifest()
