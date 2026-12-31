@@ -367,7 +367,7 @@
 		playsound(get_turf(src), 'sounds/machines/defib_failed.ogg', 50, 0)
 		return
 
-	H.visible_message(SPAN_WARNING("\The [H]'s body convulses a bit."), SPAN_WARNING("Your body convulses a bit."))
+	H.visible_message(SPAN_WARNING("\The [H]'s body convulses a bit."))
 	playsound(get_turf(src), "bodyfall", 50, 1)
 	playsound(get_turf(src), 'sounds/machines/defib_zap.ogg', 50, 1, -1)
 	set_cooldown(cooldowntime)

@@ -1161,10 +1161,7 @@ About the new airlock wires panel:
 				health = 0
 				set_broken(TRUE)
 			else
-				user.visible_message(
-					SPAN_DANGER("[user] smashes \the [C] into the airlock's control panel!"),
-					SPAN_DANGER("You smash \the [C] into the airlock's control panel!")
-				)
+				user.visible_message(SPAN_DANGER("[user] smashes \the [C] into the airlock's control panel!"))
 		else
 			..()
 			return
@@ -1193,16 +1190,13 @@ About the new airlock wires panel:
 		var/obj/item/I = A.get_natural_weapon()
 		if(I.force >= 10)
 			if(density)
-				A.visible_message(SPAN_DANGER("\The [A] forces \the [src] open!"), SPAN_DANGER("You force \the [src] open!"))
+				visible_message(SPAN_DANGER("\The [A] forces \the [src] open!"))
 				open(1)
 			else
-				A.visible_message(SPAN_DANGER("\The [A] forces \the [src] closed!"), SPAN_DANGER("You force \the [src] closed!"))
+				visible_message(SPAN_DANGER("\The [A] forces \the [src] closed!"))
 				close(1)
 		else
-			A.visible_message(
-				SPAN_NOTICE("\The [A] strains fruitlessly to force \the [src] [density ? "open" : "closed"]."),
-				SPAN_NOTICE("You strain fruitlessly to force \the [src] [density ? "open" : "closed"].")
-			)
+			visible_message(SPAN_NOTICE("\The [A] strains fruitlessly to force \the [src] [density ? "open" : "closed"]."))
 		return
 	else
 		..()

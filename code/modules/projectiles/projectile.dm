@@ -410,12 +410,7 @@
 			//if they have a neck grab on someone, that person gets hit instead
 			var/obj/item/grab/G = locate() in M
 			if(G?.shield_assailant())
-				M.visible_message(
-					SPAN_DANGER("\The [M] uses [G.affecting] as a shield!"),
-					SPAN_DANGER("You use [G.affecting] as a shield!"),
-					exclude_mobs = list(G.affecting)
-				)
-				G.affecting.show_message(SPAN_DANGER("\The [M] uses you as a shield!"), VISIBLE_MESSAGE)
+				visible_message(SPAN_DANGER("\The [M] uses [G.affecting] as a shield!"))
 				if(Bump(G.affecting, forced=1))
 					return //If Bump() returns 0 (keep going) then we continue on to attack M.
 

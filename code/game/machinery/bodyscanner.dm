@@ -181,12 +181,12 @@
 		)
 		move_target_inside(target, user)
 		return
+	target.show_message(SPAN_NOTICE("\The [user] begins placing you into \the [src]."), VISIBLE_MESSAGE)
 	user.visible_message(
 		SPAN_NOTICE("\The [user] begins placing \the [target] into \the [src]."),
 		SPAN_NOTICE("You start placing \the [target] into \the [src]."),
 		exclude_mobs = list(target)
 	)
-	target.show_message(SPAN_NOTICE("\The [user] begins placing you into \the [src]."), VISIBLE_MESSAGE)
 	if(!do_after(user, 4 SECONDS, src, bonus_percentage = 25) || !user_can_move_target_inside(target, user))
 		return
 	move_target_inside(target,user)

@@ -72,13 +72,7 @@
 		src.last_use = world.time
 		reagents.splash(M, min(reagents.total_volume, spray_amount))
 
-		user.visible_message(
-			SPAN_NOTICE("\The [user] sprays \the [M] with \the [src]."),
-			SPAN_NOTICE("You spray \the [M] with \the [src]."),
-			exclude_mobs = M == user ? null : list(M)
-		)
-		if(M != user)
-			M.show_message(SPAN_NOTICE("\The [user] sprays you with \the [src]."), VISIBLE_MESSAGE)
+		user.visible_message(SPAN_NOTICE("\The [user] sprays \the [M] with \the [src]."))
 		playsound(src.loc, 'sounds/effects/extinguish.ogg', 50, 1, -7)
 
 		return 1 // No afterattack

@@ -275,12 +275,7 @@
 			return
 
 	if(target != user)
-		user.visible_message(
-			SPAN_WARNING("\The [user] is trying to inject \the [target] with [visible_name]!"),
-			SPAN_WARNING("You are trying to inject \the [target] with [visible_name]!"),
-			exclude_mobs = list(target)
-		)
-		target.show_message(SPAN_WARNING("\The [user] is trying to inject you with [visible_name]!"), VISIBLE_MESSAGE)
+		user.visible_message(SPAN_WARNING("\The [user] is trying to inject \the [target] with [visible_name]!"))
 	else
 		to_chat(user, SPAN_NOTICE("You begin injecting yourself with [visible_name]."))
 

@@ -54,15 +54,9 @@
 	if (A.density && proximity)
 		reagents.splash(A, amount_per_transfer_from_this)
 		if(A == user)
-			user.visible_message(SPAN_NOTICE("\The [user] sprays themselves with \the [src]."), SPAN_NOTICE("You spray yourself with \the [src]."))
+			A.visible_message(SPAN_NOTICE("\The [user] sprays themselves with \the [src]."))
 		else
-			var/mob/A_mob = ismob(A) ? A : null // null unless it is a mob~
-			user.visible_message(
-				SPAN_NOTICE("\The [user] sprays \the [A] with \the [src]."),
-				SPAN_NOTICE("You spray \the [A] with \the [src]."),
-				exclude_mobs = list(A_mob)
-			)
-			A_mob?.show_message(SPAN_NOTICE("\The [user] sprays you with \the [src]."), VISIBLE_MESSAGE)
+			A.visible_message(SPAN_NOTICE("\The [user] sprays \the [A] with \the [src]."))
 	else
 		spawn(0)
 			var/obj/effect/effect/water/chempuff/D = new/obj/effect/effect/water/chempuff(get_turf(src))
