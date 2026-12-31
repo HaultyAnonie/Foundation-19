@@ -642,7 +642,6 @@
 	if (iscarbon(target)) //splorch
 		audible = "a terrible rending of metal and flesh"
 
-	var/mob/target_mob = ismob(target) && target != owner ? target : null // null unless it is another mob~
 	owner.visible_message(
 		SPAN_DANGER("\The [owner] drives \the [src] into \the [target]."),
 		blind_message = SPAN_WARNING("You hear [audible]."),
