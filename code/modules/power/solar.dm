@@ -67,14 +67,20 @@ var/list/solars_list = list()
 
 	if(isCrowbar(W))
 		playsound(src.loc, 'sounds/machines/click.ogg', 50, 1)
-		user.visible_message(SPAN_NOTICE("[user] begins to take the glass off the solar panel."))
+		user.visible_message(
+			SPAN_NOTICE("[user] begins to take the glass off the solar panel."),
+			SPAN_NOTICE("You begin to take the glass off the solar panel.")
+		)
 		if(do_after(user, 6 SECONDS, src, bonus_percentage = 25))
 			var/obj/item/solar_assembly/S = locate() in src
 			if(S)
 				S.dropInto(loc)
 				S.give_glass()
 			playsound(src.loc, 'sounds/items/Deconstruct.ogg', 50, 1)
-			user.visible_message(SPAN_NOTICE("[user] takes the glass off the solar panel."))
+			user.visible_message(
+				SPAN_NOTICE("[user] takes the glass off the solar panel."),
+				SPAN_NOTICE("You take the glass off the solar panel.")
+			)
 			qdel(src)
 		return
 	else if (W)

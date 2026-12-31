@@ -80,7 +80,10 @@
 	if(!T)
 		to_chat(user, SPAN_WARNING("The suitcase appears empty!"))
 		return
-	user.visible_message(SPAN_NOTICE("\The [user] begins to try to climb into [src]!"))
+	user.visible_message(
+		SPAN_NOTICE("\The [user] begins to try to climb into [src]!"),
+		SPAN_NOTICE("You begin to try to climb into [src]!")
+	)
 	if(!do_after(user, 2 SECONDS))
 		return
 	user.drop_from_inventory(src, get_turf(user))

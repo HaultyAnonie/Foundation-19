@@ -206,7 +206,7 @@
 			spark_system.start()
 			playsound(src.loc, SFX_SPARK, 50, 1)
 			playsound(src.loc, 'sounds/weapons/blade1.ogg', 50, 1)
-			visible_message(SPAN_WARNING("The glass door was sliced open by [user]!"))
+			user.visible_message(SPAN_WARNING("The glass door was sliced open by [user]!"), SPAN_WARNING("You slice the glass door open!"))
 		return 1
 
 	//If it's emagged, crowbar can pry electronics out.

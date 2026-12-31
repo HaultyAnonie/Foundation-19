@@ -457,7 +457,18 @@
 	if(!istype(removing) || QDELETED(removing) || removing.loc != src)
 		thinktank_module.stored_atoms -= remove_ref
 	else
-		user.visible_message(SPAN_NOTICE("\The [user] begins unloading \the [removing] from \the [src]'s cargo compartment."))
+		if(user == src)
+			user.visible_message(
+				SPAN_NOTICE("\The [user] begins unloading \the [removing] from [user.p_their()] cargo compartment."),
+				SPAN_NOTICE("You begin unloading \the [removing] from your cargo compartment.")
+			)
+		else
+			user.visible_message(
+				SPAN_NOTICE("\The [user] begins unloading \the [removing] from \the [src]'s cargo compartment."),
+				SPAN_NOTICE("You begin unloading \the [removing] from \the [src]'s cargo compartment."),
+				exclude_mobs = list(src)
+			)
+			show_message(SPAN_NOTICE("\The [user] begins unloading \the [removing] from your cargo compartment."), VISIBLE_MESSAGE)
 		if(do_after(user, 3 SECONDS, src) && !QDELETED(removing) && removing.loc == src)
 			drop_stored_atom(removing, user)
 	return TRUE
@@ -481,9 +492,17 @@
 	if(!can_mouse_drop(dropping, user) || !can_store_atom(dropping, user))
 		return FALSE
 	if(user == src)
-		visible_message(SPAN_NOTICE("\The [src] begins loading \the [dropping] into its cargo compartment."))
+		visible_message(
+			SPAN_NOTICE("\The [src] begins loading \the [dropping] into its cargo compartment."),
+			SPAN_NOTICE("You begin loading \the [dropping] into your cargo compartment.")
+		)
 	else
-		user.visible_message(SPAN_NOTICE("\The [user] begins loading \the [dropping] into \the [src]'s cargo compartment."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] begins loading \the [dropping] into \the [src]'s cargo compartment."),
+			SPAN_NOTICE("You begin loading \the [dropping] into \the [src]'s cargo compartment."),
+			exclude_mobs = list(src)
+		)
+		show_message(SPAN_NOTICE("\The [user] begins loading \the [dropping] into your cargo compartment."), VISIBLE_MESSAGE)
 	if(do_after(user, 3 SECONDS, src) && can_mouse_drop(dropping, user) && can_store_atom(dropping, user))
 		store_atom(dropping, user)
 	return FALSE

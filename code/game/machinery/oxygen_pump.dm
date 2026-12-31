@@ -45,12 +45,31 @@
 	if(istype(target) && CanMouseDrop(target))
 		if(!can_apply_to_target(target, usr)) // There is no point in attempting to apply a mask if it's impossible.
 			return
-		usr.visible_message("\The [usr] begins placing the mask onto [target]..")
+		if(usr == target)
+			usr.visible_message(
+				"\The [usr] begins placing the mask onto [usr.p_themself()]...",
+				"You begin placing the mask onto yourself..."
+			)
+		else
+			usr.visible_message(
+				"\The [usr] begins placing the mask onto [target]...",
+				"You begin placing the mask onto [target]...",
+				exclude_mobs = list(target)
+			)
+			target.show_message("\The [usr] begins placing the mask onto you...", VISIBLE_MESSAGE)
 		if(do_after(usr, 3 SECONDS, target, do_flags = DO_DEFAULT | DO_SHOW_TARGET, bonus_percentage = 25))
 			if(!can_apply_to_target(target, usr))
 				return
 			// place mask and add fingerprints
-			usr.visible_message("\The [usr] has placed \the mask on [target]'s mouth.")
+			if(usr == target)
+				usr.visible_message("\The [usr] has placed the mask on [usr.p_their()] mouth.", "You have placed the mask on your mouth.")
+			else
+				usr.visible_message(
+					"\The [usr] has placed the mask on [target]'s mouth.",
+					"You have placed the mask on [target]'s mouth.",
+					exclude_mobs = list(target)
+				)
+				target.show_message("\The [usr] has placed the mask on your mouth.", VISIBLE_MESSAGE)
 			attach_mask(target)
 			src.add_fingerprint(usr)
 

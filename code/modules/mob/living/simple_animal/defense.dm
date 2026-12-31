@@ -90,7 +90,12 @@
 			if(health < maxHealth)
 				if(med.can_use(1))
 					adjustBruteLoss(-med.animal_heal)
-					visible_message(SPAN_NOTICE("[user] applies the [med] on [src]."))
+					user.visible_message(
+						SPAN_NOTICE("[user] applies the [med] on [src]."),
+						SPAN_NOTICE("You apply the [med] on [src]."),
+						exclude_mobs = list(src)
+					)
+					show_message(SPAN_NOTICE("[user] applies the [med] on you."), VISIBLE_MESSAGE)
 					med.use(1)
 		else
 			to_chat(user, SPAN_NOTICE("\The [src] is dead, medical items won't bring \him back to life."))
@@ -125,7 +130,12 @@
 
 	else
 		if(!O.force)
-			visible_message(SPAN_NOTICE("[user] gently taps [src] with \the [O]."))
+			user.visible_message(
+				SPAN_NOTICE("[user] gently taps [src] with \the [O]."),
+				SPAN_NOTICE("You gently tap [src] with \the [O]."),
+				exclude_mobs = list(src)
+			)
+			show_message(SPAN_NOTICE("[user] gently taps you with \the [O]."), VISIBLE_MESSAGE)
 		else
 			O.attack(src, user, user.zone_sel ? user.zone_sel.selecting : ran_zone())
 

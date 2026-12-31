@@ -1003,7 +1003,12 @@
 	if(self)
 		visible_message(SPAN_WARNING("<b>[src] rips [selection] out of their body.</b>"),SPAN_WARNING("<b>You rip [selection] out of your body.</b>"))
 	else
-		visible_message(SPAN_WARNING("<b>[usr] rips [selection] out of [src]'s body.</b>"),SPAN_WARNING("<b>[usr] rips [selection] out of your body.</b>"))
+		usr.visible_message(
+			SPAN_WARNING("<b>[usr] rips [selection] out of [src]'s body.</b>"),
+			SPAN_WARNING("<b>You rip [selection] out of [src]'s body.</b>"),
+			exclude_mobs = list(src)
+		)
+		show_message(SPAN_WARNING("<b>[usr] rips [selection] out of your body.</b>"), VISIBLE_MESSAGE)
 	remove_implant(selection)
 	selection.forceMove(get_turf(src))
 	if(!(U.l_hand && U.r_hand))

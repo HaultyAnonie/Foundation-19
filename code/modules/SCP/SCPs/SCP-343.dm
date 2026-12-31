@@ -85,7 +85,10 @@
 
 	//if(do_after(src, phase_time, target_object))
 	forceMove(get_step(src, dir))
-	visible_message(SPAN_NOTICE("[src] silently phases through [target_object]"))
+	visible_message(
+		SPAN_NOTICE("[src] silently phases through [target_object]."),
+		SPAN_NOTICE("You silently phase through [target_object].")
+	)
 
 	layer = old_layer
 	pixel_x = 0
@@ -187,12 +190,21 @@
 
 	if((a_intent == I_HELP) && ismob(A))
 		var/mob/living/target = A
-		to_chat(src, SPAN_WARNING("You start to heal [target]'s wounds"))
-		visible_message(SPAN_NOTICE("\The [src] starts to heal [target]'s wounds"))
+		visible_message(
+			SPAN_NOTICE("\The [src] starts to heal [target]'s wounds."),
+			SPAN_WARNING("You start to heal [target]'s wounds."),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_NOTICE("\The [src] starts to heal your wounds."), VISIBLE_MESSAGE)
 		if(!do_after(src, 12 SECONDS, A, bonus_percentage = 25))
 			return
 		target.revive()
-		visible_message(SPAN_NOTICE("\The [src] has fully healed [target]!"))
+		visible_message(
+			SPAN_NOTICE("\The [src] has fully healed [target]!"),
+			SPAN_NOTICE("You have fully healed [target]!"),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_NOTICE("\The [src] has fully healed you!"), VISIBLE_MESSAGE)
 		return
 
 	return ..()

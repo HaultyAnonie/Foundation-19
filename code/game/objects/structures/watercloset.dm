@@ -34,7 +34,10 @@
 		user.visible_message(SPAN_WARNING("\The [src] is already being unclogged."))
 		return
 	being_unclogged = TRUE
-	user.visible_message(SPAN_NOTICE("\The [user] strives valiantly to unclog \the [src] with \the [thing]!"))
+	user.visible_message(
+		SPAN_NOTICE("\The [user] strives valiantly to unclog \the [src] with \the [thing]!"),
+		SPAN_NOTICE("You strive valiantly to unclog \the [src] with \the [thing]!")
+	)
 	if(do_after(user, 6 SECONDS, src, bonus_percentage = 25, focus_sound = 'sounds/effects/plunger.ogg') && clogged > 0)
 		visible_message(SPAN_NOTICE("With a loud gurgle, \the [src] begins flowing more freely."))
 		playsound(loc, pick(SSfluids.gurgles), 100, 1)
@@ -165,14 +168,29 @@
 				to_chat(user, SPAN_WARNING("\The [GM] needs to be on the toilet."))
 				return
 			if(open && !swirlie)
-				user.visible_message(SPAN_DANGER("\The [user] starts jamming \the [GM]'s face into \the [src]!"))
+				user.visible_message(
+					SPAN_DANGER("\The [user] starts jamming \the [GM]'s face into \the [src]!"),
+					SPAN_DANGER("You start jamming \the [GM]'s face into \the [src]!"),
+					exclude_mobs = list(GM)
+				)
+				GM.show_message(SPAN_DANGER("\The [user] starts jamming your face into \the [src]!"), VISIBLE_MESSAGE)
 				swirlie = GM
 				if(do_after(user, 3 SECONDS, src))
-					user.visible_message(SPAN_DANGER("\The [user] gives [GM.name] a swirlie!"))
+					user.visible_message(
+						SPAN_DANGER("\The [user] gives [GM.name] a swirlie!"),
+						SPAN_DANGER("You give [GM.name] a swirlie!"),
+						exclude_mobs = list(GM)
+					)
+					GM.show_message(SPAN_DANGER("\The [user] gives you a swirlie!"), VISIBLE_MESSAGE)
 					GM.adjustOxyLoss(5)
 				swirlie = null
 			else
-				user.visible_message(SPAN_DANGER("\The [user] slams [GM.name] into the [src]!"), SPAN_NOTICE("You slam [GM.name] into the [src]!"))
+				user.visible_message(
+					SPAN_DANGER("\The [user] slams [GM.name] into \the [src]!"),
+					SPAN_NOTICE("You slam [GM.name] into \the [src]!"),
+					exclude_mobs = list(GM)
+				)
+				GM.show_message(SPAN_DANGER("\The [user] slams you into \the [src]!"), VISIBLE_MESSAGE)
 				GM.adjustBruteLoss(8)
 
 	if(cistern && !istype(user,/mob/living/silicon/robot)) //STOP PUTTING YOUR MODULES IN THE TOILET.
@@ -441,9 +459,7 @@
 					R.cell.charge -= 20
 				else
 					B.deductcharge(B.hitcost)
-				user.visible_message( \
-					SPAN_DANGER("[user] was stunned by \his wet [O]!"), \
-					SPAN_USERDANGER("[user] was stunned by \his wet [O]!"))
+				user.visible_message(SPAN_DANGER("[user] was stunned by \his wet [O]!"), SPAN_DANGER("You are stunned by your wet [O]!"))
 				return 1
 	else if(istype(O, /obj/item/mop))
 		O.reagents.add_reagent(/datum/reagent/water, 5)

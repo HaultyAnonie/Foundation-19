@@ -393,7 +393,7 @@
 			to_chat(user, SPAN_NOTICE("You're not sure how to dismantle \the [src] properly."))
 		else
 			playsound(src.loc, 'sounds/items/Ratchet.ogg', 75, 1)
-			visible_message(SPAN_NOTICE("[user] dismantles \the [src]."))
+			user.visible_message(SPAN_NOTICE("[user] dismantles \the [src]."), SPAN_NOTICE("You dismantle \the [src]."))
 			var/obj/item/stack/material/S = material.place_sheet(loc, is_fulltile() ? 4 : 1)
 			if(S && reinf_material)
 				S.reinf_material = reinf_material
@@ -424,9 +424,15 @@
 		if(!cutter.slice(user))
 			return
 		playsound(src, 'sounds/items/Welder.ogg', 80, 1)
-		visible_message(SPAN_NOTICE("[user] has started slicing through the window's frame!"))
+		user.visible_message(
+			SPAN_NOTICE("[user] has started slicing through the window's frame!"),
+			SPAN_NOTICE("You have started slicing through the window's frame!")
+		)
 		if(do_after(user, 2.5 SECONDS, src, bonus_percentage = 25))
-			visible_message(SPAN_WARNING("[user] has sliced through the window's frame!"))
+			user.visible_message(
+				SPAN_WARNING("[user] has sliced through the window's frame!"),
+				SPAN_WARNING("You have sliced through the window's frame!")
+			)
 			playsound(src, 'sounds/items/Welder.ogg', 80, 1)
 			construction_state = 0
 			set_anchored(0)

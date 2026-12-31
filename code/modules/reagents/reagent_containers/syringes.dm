@@ -144,7 +144,12 @@
 
 			if(allow == INJECTION_PORT) // Taking a blood sample through a hardsuit takes longer due to needing to find a port first.
 				if(target != user)
-					user.visible_message(SPAN_WARNING("\The [user] begins hunting for an injection port on \the [target]'s suit!"))
+					user.visible_message(
+						SPAN_WARNING("\The [user] begins hunting for an injection port on \the [target]'s suit!"),
+						SPAN_WARNING("You begin hunting for an injection port on \the [target]'s suit!"),
+						exclude_mobs = list(T)
+					)
+					T.show_message(SPAN_WARNING("\The [user] begins hunting for an injection port on your suit!"), VISIBLE_MESSAGE)
 				else
 					to_chat(user, SPAN_NOTICE("You begin hunting for an injection port on your suit."))
 				if(!user.do_skilled(INJECTION_PORT_DELAY, SKILL_MEDICAL, target))
@@ -154,7 +159,12 @@
 					return
 
 			if(target != user)
-				user.visible_message(SPAN_WARNING("\The [user] is trying to take a blood sample from \the [target]."))
+				user.visible_message(
+					SPAN_WARNING("\The [user] is trying to take a blood sample from \the [target]."),
+					SPAN_WARNING("You are trying to take a blood sample from \the [target]."),
+					exclude_mobs = list(T)
+				)
+				T.show_message(SPAN_WARNING("\The [user] is trying to take a blood sample from you."), VISIBLE_MESSAGE)
 			else
 				to_chat(user, SPAN_NOTICE("You start trying to take a blood sample from yourself."))
 
@@ -253,14 +263,24 @@
 
 	if(allow == INJECTION_PORT) // Injecting through a hardsuit takes longer due to needing to find a port first.
 		if(target != user)
-			user.visible_message(SPAN_WARNING("\The [user] begins hunting for an injection port on \the [target]'s suit!"))
+			user.visible_message(
+				SPAN_WARNING("\The [user] begins hunting for an injection port on \the [target]'s suit!"),
+				SPAN_WARNING("You begin hunting for an injection port on \the [target]'s suit!"),
+				exclude_mobs = list(target)
+			)
+			target.show_message(SPAN_WARNING("\The [user] begins hunting for an injection port on your suit!"), VISIBLE_MESSAGE)
 		else
 			to_chat(user, SPAN_NOTICE("You begin hunting for an injection port on your suit."))
 		if(!user.do_skilled(INJECTION_PORT_DELAY, SKILL_MEDICAL, trackTarget))
 			return
 
 	if(target != user)
-		user.visible_message(SPAN_WARNING("\The [user] is trying to inject \the [target] with [visible_name]!"))
+		user.visible_message(
+			SPAN_WARNING("\The [user] is trying to inject \the [target] with [visible_name]!"),
+			SPAN_WARNING("You are trying to inject \the [target] with [visible_name]!"),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_WARNING("\The [user] is trying to inject you with [visible_name]!"), VISIBLE_MESSAGE)
 	else
 		to_chat(user, SPAN_NOTICE("You begin injecting yourself with [visible_name]."))
 
@@ -277,7 +297,12 @@
 	var/trans = reagents.trans_to_mob(target, amount_per_transfer_from_this, CHEM_BLOOD)
 
 	if(target != user)
-		user.visible_message(SPAN_WARNING("\the [user] injects \the [target] with [visible_name]!"), SPAN_NOTICE("You inject \the [target] with [trans] units of the solution. \The [src] now contains [src.reagents.total_volume] units."))
+		user.visible_message(
+			SPAN_WARNING("\The [user] injects \the [target] with [visible_name]!"),
+			SPAN_NOTICE("You inject \the [target] with [trans] units of the solution. \The [src] now contains [src.reagents.total_volume] units."),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_WARNING("\The [user] injects you with [visible_name]!"), VISIBLE_MESSAGE)
 	else
 		to_chat(user, SPAN_NOTICE("You inject yourself with [trans] units of the solution. \The [src] now contains [src.reagents.total_volume] units."))
 

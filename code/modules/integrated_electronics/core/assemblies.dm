@@ -414,7 +414,10 @@
 
 	if(istype(I, /obj/item/wrench))
 		if(istype(loc, /turf) && (IC_FLAG_ANCHORABLE & circuit_flags))
-			user.visible_message("\The [user] wrenches \the [src]'s anchoring bolts [anchored ? "back" : "into position"].")
+			user.visible_message(
+				"\The [user] wrenches \the [src]'s anchoring bolts [anchored ? "back" : "into position"].",
+				"You wrench \the [src]'s anchoring bolts [anchored ? "back" : "into position"]."
+			)
 			playsound(get_turf(user), 'sounds/items/Ratchet.ogg',50)
 			if(user.do_skilled(5 SECONDS, SKILL_CONSTRUCTION, src))
 				anchored = !anchored
@@ -488,7 +491,7 @@
 	if(isCoil(I))
 		var/obj/item/stack/cable_coil/C = I
 		if(health_damaged() && do_after(user, 1 SECOND, src, bonus_percentage = 100) && C.use(1))
-			user.visible_message("\The [user] patches up \the [src]")
+			user.visible_message("\The [user] patches up \the [src].", "You patch up \the [src].")
 			restore_health(5)
 		return
 

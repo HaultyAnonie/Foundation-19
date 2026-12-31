@@ -174,7 +174,10 @@
 		to_chat(user, SPAN_WARNING("You need at least [needed_amount] unit\s of cable to repair this section."))
 		return
 
-	user.visible_message("\The [user] begins replacing the wiring of \the [src]...")
+	user.visible_message(
+		"\The [user] begins replacing the wiring of \the [src]...",
+		"You begin replacing the wiring of \the [src]..."
+	)
 
 	if(user.do_skilled(10, SKILL_DEVICES , src, 0.6) && burn_damage)
 		if(QDELETED(CC) || QDELETED(src) || !CC.use(needed_amount))

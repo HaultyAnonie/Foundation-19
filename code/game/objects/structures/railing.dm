@@ -203,7 +203,18 @@
 
 			if(G.force_danger())
 				if(user.a_intent == I_HURT)
-					visible_message(SPAN_DANGER("[G.assailant] slams [G.affecting]'s face against \the [src]!"))
+					if(G.assailant == G.affecting)
+						G.assailant.visible_message(
+							SPAN_DANGER("[G.assailant] slams [G.assailant.p_their()] face against \the [src]!"),
+							SPAN_DANGER("You slam your face against \the [src]!")
+						)
+					else
+						G.assailant.visible_message(
+							SPAN_DANGER("[G.assailant] slams [G.affecting]'s face against \the [src]!"),
+							SPAN_DANGER("You slam [G.affecting]'s face against \the [src]!"),
+							exclude_mobs = list(G.affecting)
+						)
+						G.affecting.show_message(SPAN_DANGER("[G.assailant] slams your face against \the [src]!"), VISIBLE_MESSAGE)
 					playsound(loc, 'sounds/effects/grillehit.ogg', 50, 1)
 					var/blocked = G.affecting.get_blocked_ratio(BP_HEAD, BRUTE, damage = 8)
 					if (prob(30 * (1 - blocked)))
@@ -215,7 +226,18 @@
 					else
 						G.affecting.dropInto(loc)
 					G.affecting.Weaken(5)
-					visible_message(SPAN_DANGER("[G.assailant] throws \the [G.affecting] over \the [src]."))
+					if(G.assailant == G.affecting)
+						G.assailant.visible_message(
+							SPAN_DANGER("[G.assailant] throws [G.assailant.p_themself()] over \the [src]."),
+							SPAN_DANGER("You throw yourself over \the [src].")
+						)
+					else
+						G.assailant.visible_message(
+							SPAN_DANGER("[G.assailant] throws \the [G.affecting] over \the [src]."),
+							SPAN_DANGER("You throw \the [G.affecting] over \the [src]."),
+							exclude_mobs = list(G.affecting)
+						)
+						G.affecting.show_message(SPAN_DANGER("[G.assailant] throws you over \the [src]."), VISIBLE_MESSAGE)
 			else
 				to_chat(user, SPAN_DANGER("You need a better grip to do that!"))
 		return
@@ -261,7 +283,10 @@
 		if(!density)
 			to_chat(user, SPAN_NOTICE("You need to wrench \the [src] from back into place first."))
 			return
-		user.visible_message(anchored ? SPAN_NOTICE("\The [user] begins unscrew \the [src].") : SPAN_NOTICE("\The [user] begins fasten \the [src].") )
+		user.visible_message(
+			SPAN_NOTICE("\The [user] begins [anchored ? "unscrewing" : "fastening"] \the [src]."),
+			SPAN_NOTICE("You begin [anchored ? "unscrewing" : "fastening"] \the [src].")
+		)
 		playsound(loc, 'sounds/items/Screwdriver.ogg', 75, 1)
 		if(do_after(user, 1 SECOND, src, bonus_percentage = 100) && density)
 			to_chat(user, (anchored ? SPAN_NOTICE("You have unfastened \the [src] from the floor.") : SPAN_NOTICE("You have fastened \the [src] to the floor.")))

@@ -575,7 +575,10 @@
 		return 0
 
 	add_fingerprint(user)
-	user.visible_message(SPAN_WARNING("\The [user] starts climbing onto \the [src]!"))
+	user.visible_message(
+		SPAN_WARNING("\The [user] starts climbing onto \the [src]!"),
+		SPAN_WARNING("You start climbing onto \the [src]!")
+	)
 	LAZYOR(climbers,user)
 
 	if(!do_after(user,(issmall(user) ? MOB_CLIMB_TIME_SMALL : MOB_CLIMB_TIME_MEDIUM) * climb_speed_mult, src, bonus_percentage = 25))
@@ -595,7 +598,7 @@
 	user.forceMove(target_turf)
 
 	if (get_turf(user) == target_turf)
-		user.visible_message(SPAN_WARNING("\The [user] climbs onto \the [src]!"))
+		user.visible_message(SPAN_WARNING("\The [user] climbs onto \the [src]!"), SPAN_WARNING("You climb onto \the [src]!"))
 	LAZYREMOVE(climbers,user)
 	return 1
 

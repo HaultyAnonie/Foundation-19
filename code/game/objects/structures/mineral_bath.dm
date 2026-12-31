@@ -40,9 +40,17 @@
 		return FALSE
 
 	if(self_drop)
-		user.visible_message(SPAN_NOTICE("\The [user] begins climbing into \the [src]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] begins climbing into \the [src]."),
+			SPAN_NOTICE("You begin climbing into \the [src].")
+		)
 	else
-		user.visible_message(SPAN_NOTICE("\The [user] begins pushing \the [patient] into \the [src]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] begins pushing \the [patient] into \the [src]."),
+			SPAN_NOTICE("You begin pushing \the [patient] into \the [src]."),
+			exclude_mobs = list(patient)
+		)
+		patient.show_message(SPAN_NOTICE("\The [user] begins pushing you into \the [src]."), VISIBLE_MESSAGE)
 
 	if(!do_after(user, 4 SECONDS, src, bonus_percentage = 25))
 		return FALSE
@@ -55,9 +63,14 @@
 		return FALSE
 
 	if(self_drop)
-		user.visible_message(SPAN_NOTICE("\The [user] climbs into \the [src]."))
+		user.visible_message(SPAN_NOTICE("\The [user] climbs into \the [src]."), SPAN_NOTICE("You climb into \the [src]."))
 	else
-		user.visible_message(SPAN_NOTICE("\The [user] pushes \the [patient] into \the [src]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] pushes \the [patient] into \the [src]."),
+			SPAN_NOTICE("You push \the [patient] into \the [src]."),
+			exclude_mobs = list(patient)
+		)
+		patient.show_message(SPAN_NOTICE("\The [user] pushes you into \the [src]."), VISIBLE_MESSAGE)
 
 	playsound(loc, 'sounds/effects/slosh.ogg', 50, 1)
 	patient.forceMove(src)

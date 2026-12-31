@@ -32,7 +32,12 @@
 
 	var/crush_damage = rand(8,14)
 
-	affecting.visible_message(SPAN_DANGER("[assailant] begins crushing [affecting]!"))
+	assailant.visible_message(
+		SPAN_DANGER("[assailant] begins crushing [affecting]!"),
+		SPAN_DANGER("You begin crushing [affecting]!"),
+		exclude_mobs = list(affecting)
+	)
+	affecting.show_message(SPAN_DANGER("[assailant] begins crushing you!"), VISIBLE_MESSAGE)
 	G.attacking = 1
 	if(do_after(assailant, action_cooldown - 1, affecting))
 		G.attacking = 0
@@ -41,7 +46,12 @@
 		return 1
 	else
 		G.attacking = 0
-		affecting.visible_message(SPAN_NOTICE("[assailant] stops crushing [affecting]!"))
+		assailant.visible_message(
+			SPAN_NOTICE("[assailant] stops crushing [affecting]!"),
+			SPAN_NOTICE("You stop crushing [affecting]!"),
+			exclude_mobs = list(affecting)
+		)
+		affecting.show_message(SPAN_NOTICE("[assailant] stops crushing you!"), VISIBLE_MESSAGE)
 		return 0
 
 /datum/grab/nab/on_hit_harm(obj/item/grab/G)
@@ -50,7 +60,12 @@
 
 	var/masticate_damage = rand(15,20)
 
-	affecting.visible_message(SPAN_DANGER("[assailant] begins chewing on [affecting]!"))
+	assailant.visible_message(
+		SPAN_DANGER("[assailant] begins chewing on [affecting]!"),
+		SPAN_DANGER("You begin chewing on [affecting]!"),
+		exclude_mobs = list(affecting)
+	)
+	affecting.show_message(SPAN_DANGER("[assailant] begins chewing on you!"), VISIBLE_MESSAGE)
 	G.attacking = 1
 
 	if(do_after(assailant, action_cooldown - 1, affecting))
@@ -60,7 +75,12 @@
 		return 1
 	else
 		G.attacking = 0
-		affecting.visible_message(SPAN_NOTICE("[assailant] stops chewing on [affecting]."))
+		assailant.visible_message(
+			SPAN_NOTICE("[assailant] stops chewing on [affecting]."),
+			SPAN_NOTICE("You stop chewing on [affecting]."),
+			exclude_mobs = list(affecting)
+		)
+		affecting.show_message(SPAN_NOTICE("[assailant] stops chewing on you."), VISIBLE_MESSAGE)
 		return 0
 
 // This causes the assailant to crush the affecting mob. There is a chance that the crush will cause the

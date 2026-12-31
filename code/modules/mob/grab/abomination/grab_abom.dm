@@ -22,10 +22,12 @@
 	var/mob/living/carbon/human/user = G.assailant
 	var/mob/living/carbon/human/target = G.affecting
 
-	target.visible_message(
+	user.visible_message(
 		SPAN_DANGER("[user] begins crushing [target]!"),
-		SPAN_USERDANGER("[user] is trying to crush your bones!"),
-		)
+		SPAN_DANGER("You begin crushing [target]!"),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_USERDANGER("[user] is trying to crush your bones!"), VISIBLE_MESSAGE)
 	G.attacking = TRUE
 	if(do_after(user, action_cooldown * 0.5, target))
 		G.attacking = FALSE
@@ -34,7 +36,12 @@
 		return TRUE
 	else
 		G.attacking = FALSE
-		target.visible_message(SPAN_WARNING("[user] stops crushing [target]!"))
+		user.visible_message(
+			SPAN_WARNING("[user] stops crushing [target]!"),
+			SPAN_WARNING("You stop crushing [target]!"),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_WARNING("[user] stops crushing you!"), VISIBLE_MESSAGE)
 		return FALSE
 
 /datum/grab/abomination/on_hit_harm(obj/item/grab/G)
@@ -46,10 +53,12 @@
 		to_chat(user, SPAN_WARNING("This limb is missing!"))
 		return FALSE
 
-	target.visible_message(
+	user.visible_message(
 		SPAN_DANGER("[user] begins eating [target]'s [damaging.name]!"),
-		SPAN_USERDANGER("[user] is eating your [damaging.name]!"),
-		)
+		SPAN_DANGER("You begin eating [target]'s [damaging.name]!"),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_USERDANGER("[user] is eating your [damaging.name]!"), VISIBLE_MESSAGE)
 	G.attacking = TRUE
 
 	if(do_after(user, action_cooldown, target))
@@ -59,7 +68,12 @@
 		return TRUE
 	else
 		G.attacking = FALSE
-		target.visible_message(SPAN_WARNING("[user] stops eating [target]'s limbs."))
+		user.visible_message(
+			SPAN_WARNING("[user] stops eating [target]'s limbs."),
+			SPAN_WARNING("You stop eating [target]'s limbs."),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_WARNING("[user] stops eating your limbs."), VISIBLE_MESSAGE)
 		return FALSE
 
 // This causes the user to temporarily stun and weaken the target, dealing pain and slight brute damage

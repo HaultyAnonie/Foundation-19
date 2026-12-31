@@ -218,10 +218,10 @@
 
 
 /obj/effect/energy_net/proc/escape_net(mob/user as mob)
-	visible_message(
+	user.visible_message(
 		SPAN_WARNING("\The [user] attempts to free themselves from \the [src]!"),
 		SPAN_WARNING("You attempt to free yourself from \the [src]!")
-		)
+	)
 	if(do_after(user, rand(min_free_time, max_free_time), src, incapacitation_flags = INCAPACITATION_DISABLED, bonus_percentage = 25))
 		health = 0
 		healthcheck()

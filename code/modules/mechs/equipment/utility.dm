@@ -22,7 +22,10 @@
 			if(!do_after(user, 2 SECONDS, owner, bonus_percentage = 25)) return
 			if(owner.hatch_closed || !chosen_obj) return
 			if(user.put_in_active_hand(chosen_obj))
-				owner.visible_message(SPAN_NOTICE("\The [user] carefully grabs \the [chosen_obj] from \the [src]."))
+				user.visible_message(
+					SPAN_NOTICE("\The [user] carefully grabs \the [chosen_obj] from \the [src]."),
+					SPAN_NOTICE("You carefully grab \the [chosen_obj] from \the [src].")
+				)
 				playsound(src, 'sounds/mecha/hydraulic.ogg', 50, 1)
 				carrying -= chosen_obj
 	. = ..()

@@ -412,9 +412,17 @@
 		if(BURN)  src.heal_damage(0, repair_amount, 0, 1)
 	owner.regenerate_icons()
 	if(user == src.owner)
-		user.visible_message(SPAN_NOTICE("\The [user] patches [damage_desc] on \his [src.name] with [tool]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] patches [damage_desc] on \his [src.name] with [tool]."),
+			SPAN_NOTICE("You patch [damage_desc] on your [src.name] with [tool].")
+		)
 	else
-		user.visible_message(SPAN_NOTICE("\The [user] patches [damage_desc] on [owner]'s [src.name] with [tool]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] patches [damage_desc] on [owner]'s [src.name] with [tool]."),
+			SPAN_NOTICE("You patch [damage_desc] on [owner]'s [src.name] with [tool]."),
+			exclude_mobs = list(owner)
+		)
+		owner.show_message(SPAN_NOTICE("\The [user] patches [damage_desc] on your [src.name] with [tool]."), VISIBLE_MESSAGE)
 
 	return 1
 

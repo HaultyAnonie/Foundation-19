@@ -59,11 +59,19 @@
 				H.lip_style = colour
 				H.update_body()
 			else
-				user.visible_message(SPAN_WARNING("[user] begins to do [H]'s lips with \the [src]."), \
-									 SPAN_NOTICE("You begin to apply \the [src]."))
+				user.visible_message(
+					SPAN_WARNING("[user] begins to do [H]'s lips with \the [src]."),
+					SPAN_NOTICE("You begin to apply \the [src]."),
+					exclude_mobs = list(H)
+				)
+				H.show_message(SPAN_WARNING("[user] begins to do your lips with \the [src]."), VISIBLE_MESSAGE)
 				if(do_after(user, 5 SECONDS, H, do_flags = DO_DEFAULT | DO_SHOW_TARGET, bonus_percentage = 25))
-					user.visible_message(SPAN_NOTICE("[user] does [H]'s lips with \the [src]."), \
-										 SPAN_NOTICE("You apply \the [src]."))
+					user.visible_message(
+						SPAN_NOTICE("[user] does [H]'s lips with \the [src]."),
+						SPAN_NOTICE("You apply \the [src]."),
+						exclude_mobs = list(H)
+					)
+					H.show_message(SPAN_NOTICE("[user] does your lips with \the [src]."), VISIBLE_MESSAGE)
 					H.lip_style = colour
 					H.update_body()
 	else if(istype(A, /obj/item/organ/external/head))

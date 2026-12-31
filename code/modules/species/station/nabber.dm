@@ -365,7 +365,7 @@
 		return FALSE
 	to_chat(H, SPAN_NOTICE("You begin to adjust the fluids in your arms, dropping everything and getting ready to swap which set you're using."))
 	var/hidden = H.is_cloaked()
-	if(!hidden) H.visible_message(SPAN_WARNING("\The [H] shifts [H.p_their()] arms."))
+	if(!hidden) H.visible_message(SPAN_WARNING("\The [H] shifts [H.p_their()] arms."), exclude_mobs = list(H)) // they already got the line above~
 	H.unEquip(H.l_hand)
 	H.unEquip(H.r_hand)
 	if(do_after(H, 3 SECONDS, bonus_percentage = 25))

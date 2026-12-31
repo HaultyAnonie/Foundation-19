@@ -265,7 +265,12 @@
 		return
 
 	cpr_performer = medic
-	medic.visible_message(SPAN_NOTICE("\The [medic] is trying to perform CPR on \the [src]."))
+	medic.visible_message(
+		SPAN_NOTICE("\The [medic] is trying to perform CPR on \the [src]."),
+		SPAN_NOTICE("You are trying to perform CPR on \the [src]."),
+		exclude_mobs = list(src)
+	)
+	show_message(SPAN_NOTICE("\The [medic] is trying to perform CPR on you."), VISIBLE_MESSAGE)
 
 	while(cpr_performer == medic && medic.Adjacent(src) && needs_cpr())
 		// the "cpr" key keeps one medic from looping on two patients at once
@@ -358,21 +363,36 @@
 /mob/living/carbon/human/proc/break_all_grabs(mob/living/carbon/user)
 	var/success = 0
 	if(pulling)
-		visible_message(SPAN_DANGER("[user] has broken [src]'s grip on [pulling]!"))
+		user.visible_message(
+			SPAN_DANGER("[user] has broken [src]'s grip on [pulling]!"),
+			SPAN_DANGER("You have broken [src]'s grip on [pulling]!"),
+			exclude_mobs = list(src)
+		)
+		show_message(SPAN_DANGER("[user] has broken your grip on [pulling]!"), VISIBLE_MESSAGE)
 		success = 1
 		stop_pulling()
 
 	if(istype(l_hand, /obj/item/grab))
 		var/obj/item/grab/lgrab = l_hand
 		if(lgrab.affecting)
-			visible_message(SPAN_DANGER("[user] has broken [src]'s grip on [lgrab.affecting]!"))
+			user.visible_message(
+				SPAN_DANGER("[user] has broken [src]'s grip on [lgrab.affecting]!"),
+				SPAN_DANGER("You have broken [src]'s grip on [lgrab.affecting]!"),
+				exclude_mobs = list(src)
+			)
+			show_message(SPAN_DANGER("[user] has broken your grip on [lgrab.affecting]!"), VISIBLE_MESSAGE)
 			success = 1
 		spawn(1)
 			qdel(lgrab)
 	if(istype(r_hand, /obj/item/grab))
 		var/obj/item/grab/rgrab = r_hand
 		if(rgrab.affecting)
-			visible_message(SPAN_DANGER("[user] has broken [src]'s grip on [rgrab.affecting]!"))
+			user.visible_message(
+				SPAN_DANGER("[user] has broken [src]'s grip on [rgrab.affecting]!"),
+				SPAN_DANGER("You have broken [src]'s grip on [rgrab.affecting]!"),
+				exclude_mobs = list(src)
+			)
+			show_message(SPAN_DANGER("[user] has broken your grip on [rgrab.affecting]!"), VISIBLE_MESSAGE)
 			success = 1
 		spawn(1)
 			qdel(rgrab)
@@ -398,7 +418,12 @@
 	if(user == src)
 		user.visible_message("\The [user] starts applying pressure to \his [organ.name]!", "You start applying pressure to your [organ.name]!")
 	else
-		user.visible_message("\The [user] starts applying pressure to [src]'s [organ.name]!", "You start applying pressure to [src]'s [organ.name]!")
+		user.visible_message(
+			"\The [user] starts applying pressure to [src]'s [organ.name]!",
+			"You start applying pressure to [src]'s [organ.name]!",
+			exclude_mobs = list(src)
+		)
+		show_message("\The [user] starts applying pressure to your [organ.name]!", VISIBLE_MESSAGE)
 	spawn(0)
 		organ.applied_pressure = user
 
@@ -410,7 +435,12 @@
 		if(user == src)
 			user.visible_message("\The [user] stops applying pressure to \his [organ.name]!", "You stop applying pressure to your [organ.name]!")
 		else
-			user.visible_message("\The [user] stops applying pressure to [src]'s [organ.name]!", "You stop applying pressure to [src]'s [organ.name]!")
+			user.visible_message(
+				"\The [user] stops applying pressure to [src]'s [organ.name]!",
+				"You stop applying pressure to [src]'s [organ.name]!",
+				exclude_mobs = list(src)
+			)
+			show_message("\The [user] stops applying pressure to your [organ.name]!", VISIBLE_MESSAGE)
 
 	return 1
 

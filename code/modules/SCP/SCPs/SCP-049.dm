@@ -171,7 +171,7 @@
 	if(istype(A, /obj/machinery/door/airlock/highsecurity))
 		open_time += 6 SECONDS
 
-	A.visible_message(SPAN_WARNING("\The [src] begins to pry open \the [A]!"))
+	visible_message(SPAN_WARNING("\The [src] begins to pry open \the [A]!"), SPAN_WARNING("You begin to pry open \the [A]!"))
 	playsound(get_turf(A), 'sounds/machines/airlock_creaking.ogg', 35, 1)
 	door_cooldown_track = world.time + open_time // To avoid sound spam
 
@@ -180,7 +180,7 @@
 
 	if(istype(A, /obj/machinery/door/blast))
 		var/obj/machinery/door/blast/DB = A
-		DB.visible_message(SPAN_DANGER("\The [src] forcefully opens \the [DB]!"))
+		visible_message(SPAN_DANGER("\The [src] forcefully opens \the [DB]!"), SPAN_DANGER("You forcefully open \the [DB]!"))
 		DB.force_open()
 		return
 
@@ -192,7 +192,10 @@
 	A.set_broken(TRUE)
 	A.do_animate("spark")
 	var/check = A.open(1)
-	visible_message("\The [src] slices \the [A]'s controls[check ? ", ripping it open!" : ", breaking it!"]")
+	visible_message(
+		"\The [src] slices \the [A]'s controls[check ? ", ripping it open!" : ", breaking it!"]",
+		"You slice \the [A]'s controls[check ? ", ripping it open!" : ", breaking it!"]"
+	)
 
 //Overrides
 

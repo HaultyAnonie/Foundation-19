@@ -214,7 +214,10 @@
 		return
 	corrode_cooldown = world.time + 3 SECONDS
 
-	visible_message(SPAN_DANGER("\The [src] grips \the [O] - it begins to hiss and blacken in [src]'s grasp!"))
+	visible_message(
+		SPAN_DANGER("\The [src] grips \the [O] - it begins to hiss and blacken in [src]'s grasp!"),
+		SPAN_DANGER("You grip \the [O] - it begins to hiss and blacken in your grasp!")
+	)
 	playsound(get_turf(O), 'sounds/effects/meatsizzle.ogg', 40, TRUE)
 
 	// Structures and machines are sturdier: heavy damage, not instant deletion.
@@ -235,9 +238,15 @@
 		// Burn through a large chunk of integrity; several touches kill it.
 		if(O.health_max && O.can_damage_health(O.health_max / 2, BURN))
 			O.attack_generic(src, O.health_max / 2, "corroded")
-			visible_message(SPAN_DANGER("\The [O] sags, half-dissolved by [src]'s touch!"))
+			visible_message(
+				SPAN_DANGER("\The [O] sags, half-dissolved by [src]'s touch!"),
+				SPAN_DANGER("\The [O] sags, half-dissolved by your touch!")
+			)
 			return
-	visible_message(SPAN_DANGER("\The [O] crumbles into corrosive sludge in [src]'s hands!"))
+	visible_message(
+		SPAN_DANGER("\The [O] crumbles into corrosive sludge in [src]'s hands!"),
+		SPAN_DANGER("\The [O] crumbles into corrosive sludge in your hands!")
+	)
 	var/datum/effect/effect/system/spark_spread/S = new
 	S.set_up(3, 0, get_turf(O))
 	S.start()
@@ -419,7 +428,10 @@
 
 	if(do_after(src, phase_time, target_object, bonus_percentage = 25))
 		forceMove(get_step(src, dir))
-		visible_message("<span class = 'danger'>[src] phases through \the [target_object].</span>")
+		visible_message(
+			SPAN_DANGER("[src] phases through \the [target_object]."),
+			SPAN_DANGER("You phase through \the [target_object].")
+		)
 
 	animate(target_object, color = obj_old_color, time = (20 SECONDS))
 
@@ -638,7 +650,18 @@ GLOBAL_LIST_EMPTY(femur_breakers)
 			qdel(G)
 		return
 
-	visible_message(SPAN_WARNING("[user] starts to put [target] onto the femur breaker..."))
+	if(user == target)
+		user.visible_message(
+			SPAN_WARNING("[user] starts to put [user.p_themself()] onto the femur breaker..."),
+			SPAN_WARNING("You start to put yourself onto the femur breaker...")
+		)
+	else
+		user.visible_message(
+			SPAN_WARNING("[user] starts to put [target] onto the femur breaker..."),
+			SPAN_WARNING("You start to put [target] onto the femur breaker..."),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_WARNING("[user] starts to put you onto the femur breaker..."), VISIBLE_MESSAGE)
 	if(!do_after(user, 5 SECONDS, target, bonus_percentage = 25))
 		return
 
@@ -659,10 +682,13 @@ GLOBAL_LIST_EMPTY(femur_breakers)
 			SPAN_NOTICE("You buckle yourself to \the [src]."),\
 			SPAN_NOTICE("You hear metal clanking."))
 	else
-		target.visible_message(\
-			SPAN_DANGER("\The [target.name] is buckled to \the [src] by \the [user.name]!"),\
-			SPAN_DANGER("You are buckled to \the [src] by \the [user.name]!"),\
-			SPAN_NOTICE("You hear metal clanking."))
+		user.visible_message(
+			SPAN_DANGER("\The [target.name] is buckled to \the [src] by \the [user.name]!"),
+			SPAN_DANGER("You buckle \the [target.name] to \the [src]!"),
+			SPAN_NOTICE("You hear metal clanking."),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_DANGER("You are buckled to \the [src] by \the [user.name]!"), VISIBLE_MESSAGE)
 
 	qdel(G)
 

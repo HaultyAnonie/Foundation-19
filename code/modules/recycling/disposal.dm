@@ -115,13 +115,23 @@ GLOBAL_LIST_EMPTY(diversion_junctions)
 	if(istype(G))	// handle grabbed mob
 		if(ismob(G.affecting))
 			var/mob/GM = G.affecting
-			usr.visible_message(SPAN_DANGER("\The [usr] starts putting [GM.name] into the disposal."))
+			usr.visible_message(
+				SPAN_DANGER("\The [usr] starts putting [GM.name] into the disposal."),
+				SPAN_DANGER("You start putting [GM.name] into the disposal."),
+				exclude_mobs = list(GM)
+			)
+			GM.show_message(SPAN_DANGER("\The [usr] starts putting you into the disposal."), VISIBLE_MESSAGE)
 			if(do_after(usr, 2.5 SECONDS, src, bonus_percentage = 25))
 				if (GM.client)
 					GM.client.perspective = EYE_PERSPECTIVE
 					GM.client.eye = src
 				GM.forceMove(src)
-				usr.visible_message(SPAN_DANGER("\The [GM] has been placed in the [src] by \the [user]."))
+				usr.visible_message(
+					SPAN_DANGER("\The [GM] has been placed in the [src] by \the [user]."),
+					SPAN_DANGER("You place \the [GM] in \the [src]."),
+					exclude_mobs = list(GM)
+				)
+				GM.show_message(SPAN_DANGER("You have been placed in \the [src] by \the [usr]."), VISIBLE_MESSAGE)
 				qdel(G)
 				admin_attack_log(usr, GM, "Placed the victim into \the [src].", "Was placed into \the [src] by the attacker.", "stuffed \the [src] with")
 		return

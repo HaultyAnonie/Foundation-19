@@ -69,7 +69,12 @@
 		to_chat(user, SPAN_WARNING("\The [target] is in no state for a mind-ream."))
 		return TRUE
 
-	user.visible_message(SPAN_WARNING("\The [user] touches \the [target]'s temple..."))
+	user.visible_message(
+		SPAN_WARNING("\The [user] touches \the [target]'s temple..."),
+		SPAN_WARNING("You touch \the [target]'s temple..."),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_WARNING("\The [user] touches your temple..."), VISIBLE_MESSAGE)
 	var/question =  input(user, "Say something?", "Read Mind", "Penny for your thoughts?") as null|text
 	if(!question || user.incapacitated() || !do_after(user, 2 SECONDS, bonus_percentage = 25))
 		return TRUE
@@ -157,8 +162,11 @@
 		if(GLOB.thralls.is_antagonist(target.mind))
 			to_chat(user, SPAN_WARNING("\The [target] is already in thrall to someone!"))
 			return TRUE
-		user.visible_message(SPAN_DANGER("<i>\The [user] seizes the head of \the [target] in both hands...</i>"))
-		to_chat(user, SPAN_WARNING("You plunge your mentality into that of \the [target]..."))
+		user.visible_message(
+			SPAN_DANGER("<i>\The [user] seizes the head of \the [target] in both hands...</i>"),
+			SPAN_WARNING("You seize the head of \the [target] in both hands, plunging your mentality into theirs..."),
+			exclude_mobs = list(target)
+		)
 		to_chat(target, SPAN_DANGER("Your mind is invaded by the presence of \the [user]! They are trying to make you a slave!"))
 		if(!do_after(user, target.stat == CONSCIOUS ? 12 SECONDS : 6 SECONDS, target, bonus_percentage = 25))
 			user.psi.backblast(rand(10,25))
@@ -181,8 +189,11 @@
 		return FALSE
 	. = ..()
 	if(.)
-		user.visible_message(SPAN_WARNING("\The [user] holds the head of \the [target] in both hands..."))
-		to_chat(user, SPAN_NOTICE("You insinuate your mentality into that of \the [target]..."))
+		user.visible_message(
+			SPAN_WARNING("\The [user] holds the head of \the [target] in both hands..."),
+			SPAN_NOTICE("You hold the head of \the [target] in both hands, insinuating your mentality into theirs..."),
+			exclude_mobs = list(target)
+		)
 		to_chat(target, SPAN_WARNING("Your persona is being probed by the psychic lens of \the [user]."))
 		if(!do_after(user, (target.stat == CONSCIOUS ? 7 SECONDS : 3 SECONDS), target, bonus_percentage = 25))
 			user.psi.backblast(rand(5,10))
@@ -205,8 +216,11 @@
 		return FALSE
 	. = ..()
 	if(.)
-		user.visible_message(SPAN_WARNING("\The [user] holds the head of \the [target] in both hands..."))
-		to_chat(user, SPAN_NOTICE("You probe \the [target]'s mind for various ailments.."))
+		user.visible_message(
+			SPAN_WARNING("\The [user] holds the head of \the [target] in both hands..."),
+			SPAN_NOTICE("You hold the head of \the [target] in both hands, probing their mind for various ailments..."),
+			exclude_mobs = list(target)
+		)
 		to_chat(target, SPAN_WARNING("Your mind is being cleansed of ailments by \the [user]."))
 		if(!do_after(user, (target.stat == CONSCIOUS ? 7 SECONDS : 3 SECONDS), target, bonus_percentage = 25))
 			user.psi.backblast(rand(5,10))

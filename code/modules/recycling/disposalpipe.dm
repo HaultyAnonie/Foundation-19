@@ -225,7 +225,7 @@
 		else if (WT.remove_fuel(0, user))
 			user.visible_message(
 				SPAN_NOTICE("\The [user] starts cutting \the [src] free."),
-				SPAN_NOTICE("Slicing \the [src]..."),
+				SPAN_NOTICE("You start cutting \the [src] free."),
 				SPAN_ITALIC("You hear the sound of welding.")
 			)
 			playsound(src, 'sounds/items/Welder.ogg', 50, TRUE)

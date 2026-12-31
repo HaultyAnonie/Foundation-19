@@ -156,7 +156,7 @@
 		return
 
 	apostle_cooldown = world.time + 10 SECONDS
-	H.visible_message(SPAN_WARNING("Holy light envelopes \the [H]..."))
+	H.visible_message(SPAN_WARNING("Holy light envelopes \the [H]..."), SPAN_WARNING("Holy light envelopes you..."))
 	playsound(src, 'sounds/scp/abnormality/white_night/apostle_convert.ogg', 50, FALSE, 4)
 	cancel_conversion_effect = FALSE
 	addtimer(CALLBACK(src, PROC_REF(ConversionVisualEffect), H))

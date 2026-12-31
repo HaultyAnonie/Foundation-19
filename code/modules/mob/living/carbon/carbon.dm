@@ -192,24 +192,40 @@
 		if (on_fire)
 			playsound(src.loc, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 			if (M.on_fire)
-				M.visible_message(SPAN_WARNING("[M] tries to pat out [src]'s flames, but to no avail!"),
-				SPAN_WARNING("You try to pat out [src]'s flames, but to no avail! Put yourself out first!"))
+				M.visible_message(
+					SPAN_WARNING("[M] tries to pat out [src]'s flames, but to no avail!"),
+					SPAN_WARNING("You try to pat out [src]'s flames, but to no avail! Put yourself out first!"),
+					exclude_mobs = list(src)
+				)
+				show_message(SPAN_WARNING("[M] tries to pat out your flames, but to no avail!"), VISIBLE_MESSAGE)
 			else
-				M.visible_message(SPAN_WARNING("[M] tries to pat out [src]'s flames!"),
-				SPAN_WARNING("You try to pat out [src]'s flames! Hot!"))
+				M.visible_message(
+					SPAN_WARNING("[M] tries to pat out [src]'s flames!"),
+					SPAN_WARNING("You try to pat out [src]'s flames! Hot!"),
+					exclude_mobs = list(src)
+				)
+				show_message(SPAN_WARNING("[M] tries to pat out your flames!"), VISIBLE_MESSAGE)
 				if(do_after(M, 2 SECONDS, src, bonus_percentage = 25))
 					src.fire_stacks -= 0.5
 					if (prob(10) && (M.fire_stacks <= 0))
 						M.fire_stacks += 1
 					M.IgniteMob()
 					if (M.on_fire)
-						M.visible_message(SPAN_DANGER("The fire spreads from [src] to [M]!"),
-						SPAN_DANGER("The fire spreads to you as well!"))
+						M.visible_message(
+							SPAN_DANGER("The fire spreads from [src] to [M]!"),
+							SPAN_DANGER("The fire spreads to you as well!"),
+							exclude_mobs = list(src)
+						)
+						show_message(SPAN_DANGER("The fire spreads from you to [M]!"), VISIBLE_MESSAGE)
 					else
 						src.fire_stacks -= 0.5 //Less effective than stop, drop, and roll - also accounting for the fact that it takes half as long.
 						if (src.fire_stacks <= 0)
-							M.visible_message(SPAN_WARNING("[M] successfully pats out [src]'s flames."),
-							SPAN_WARNING("You successfully pat out [src]'s flames."))
+							M.visible_message(
+								SPAN_WARNING("[M] successfully pats out [src]'s flames."),
+								SPAN_WARNING("You successfully pat out [src]'s flames."),
+								exclude_mobs = list(src)
+							)
+							show_message(SPAN_WARNING("[M] successfully pats out your flames."), VISIBLE_MESSAGE)
 							src.ExtinguishMob()
 							src.fire_stacks = 0
 		else
@@ -226,20 +242,32 @@
 			var/mob/living/carbon/human/H = src
 			if(istype(H)) show_ssd = H.species.show_ssd
 			if(show_ssd && ssd_check())
-				M.visible_message(SPAN_NOTICE("[M] shakes [src] trying to wake [t_him] up!"), \
-				SPAN_NOTICE("You shake [src], but they do not respond... Maybe they have S.S.D?"))
+				M.visible_message(
+					SPAN_NOTICE("[M] shakes [src] trying to wake [t_him] up!"),
+					SPAN_NOTICE("You shake [src], but they do not respond... Maybe they have S.S.D?"),
+					exclude_mobs = list(src)
+				)
+				show_message(SPAN_NOTICE("[M] shakes you, trying to wake you up!"), VISIBLE_MESSAGE)
 			else if(lying || src.sleeping || player_triggered_sleeping)
 				src.player_triggered_sleeping = 0
 				src.sleeping = max(0,src.sleeping - 5)
-				M.visible_message(SPAN_NOTICE("[M] shakes [src] trying to wake [t_him] up!"), \
-									SPAN_NOTICE("You shake [src] trying to wake [t_him] up!"))
+				M.visible_message(
+					SPAN_NOTICE("[M] shakes [src] trying to wake [t_him] up!"),
+					SPAN_NOTICE("You shake [src] trying to wake [t_him] up!"),
+					exclude_mobs = list(src)
+				)
+				show_message(SPAN_NOTICE("[M] shakes you, trying to wake you up!"), VISIBLE_MESSAGE)
 			else
 				var/mob/living/carbon/human/hugger = M
 				if(istype(hugger))
 					hugger.species.hug(hugger,src)
 				else
-					M.visible_message(SPAN_NOTICE("[M] hugs [src] to make [t_him] feel better!"), \
-								SPAN_NOTICE("You hug [src] to make [t_him] feel better!"))
+					M.visible_message(
+						SPAN_NOTICE("[M] hugs [src] to make [t_him] feel better!"),
+						SPAN_NOTICE("You hug [src] to make [t_him] feel better!"),
+						exclude_mobs = list(src)
+					)
+					show_message(SPAN_NOTICE("[M] hugs you to make you feel better!"), VISIBLE_MESSAGE)
 				if(M.fire_stacks >= (src.fire_stacks + 3))
 					src.fire_stacks += 1
 					M.fire_stacks -= 1

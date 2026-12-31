@@ -401,7 +401,10 @@
 		if(AR.secured_wires)
 			open_time += 3 SECONDS
 
-	A.visible_message(SPAN_WARNING("\The [src] rakes its claws under \the [A], searching for the mechanism!"))
+	visible_message(
+		SPAN_WARNING("\The [src] rakes its claws under \the [A], searching for the mechanism!"),
+		SPAN_WARNING("You rake your claws under \the [A], searching for the mechanism!")
+	)
 	playsound(get_turf(A), 'sounds/machines/airlock_creaking.ogg', 35, 1)
 	door_pry_cooldown = world.time + open_time
 
@@ -410,7 +413,7 @@
 
 	if(istype(A, /obj/machinery/door/blast))
 		var/obj/machinery/door/blast/DB = A
-		DB.visible_message(SPAN_DANGER("\The [src] forces \the [DB] open!"))
+		visible_message(SPAN_DANGER("\The [src] forces \the [DB] open!"), SPAN_DANGER("You force \the [DB] open!"))
 		DB.force_open()
 	else if(istype(A, /obj/machinery/door/airlock))
 		var/obj/machinery/door/airlock/AR = A
@@ -418,7 +421,10 @@
 		AR.welded = FALSE
 		A.set_broken(TRUE)
 		var/check = A.open(TRUE)
-		visible_message("\The [src] tears \the [A]'s controls apart[check ? ", and slips through!" : ", breaking it!"]")
+		visible_message(
+			"\The [src] tears \the [A]'s controls apart[check ? ", and slips through!" : ", breaking it!"]",
+			"You tear \the [A]'s controls apart[check ? ", and slip through!" : ", breaking it!"]"
+		)
 	nutrition = max(0, nutrition - 20)	// exertion
 	return TRUE
 

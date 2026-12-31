@@ -201,9 +201,28 @@
 		return FALSE
 
 	if(prob(user.skill_fail_chance(SKILL_MEDICAL, 80, SKILL_BASIC)))
-		user.visible_message("\The [user] fails to find the vein while trying to hook \the [target] up to \the [IV], stabbing them instead!")
+		if(user == target)
+			user.visible_message(
+				"\The [user] fails to find the vein while trying to hook [user.p_themself()] up to \the [IV], stabbing [user.p_themself()] instead!",
+				"You fail to find the vein while trying to hook yourself up to \the [IV], stabbing yourself instead!"
+			)
+		else
+			user.visible_message(
+				"\The [user] fails to find the vein while trying to hook \the [target] up to \the [IV], stabbing them instead!",
+				"You fail to find the vein while trying to hook \the [target] up to \the [IV], stabbing them instead!",
+				exclude_mobs = list(target)
+			)
+			target.show_message("\The [user] fails to find the vein while trying to hook you up to \the [IV], stabbing you instead!", VISIBLE_MESSAGE)
 		target.apply_damage(2, BRUTE, pick(BP_R_ARM, BP_L_ARM), damage_flags=DAM_SHARP)
 		return FALSE
 
-	user.visible_message("\The [user] hooks \the [target] up to \the [IV].")
+	if(user == target)
+		user.visible_message("\The [user] hooks [user.p_themself()] up to \the [IV].", "You hook yourself up to \the [IV].")
+	else
+		user.visible_message(
+			"\The [user] hooks \the [target] up to \the [IV].",
+			"You hook \the [target] up to \the [IV].",
+			exclude_mobs = list(target)
+		)
+		target.show_message("\The [user] hooks you up to \the [IV].", VISIBLE_MESSAGE)
 	return TRUE

@@ -28,7 +28,10 @@ var/list/floor_light_cache = list()
 		if(use_power)
 			update_use_power(POWER_USE_OFF)
 			queue_icon_update()
-		visible_message(SPAN_NOTICE("\The [user] has [anchored ? "attached" : "detached"] \the [src]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] has [anchored ? "attached" : "detached"] \the [src]."),
+			SPAN_NOTICE("You have [anchored ? "attached" : "detached"] \the [src].")
+		)
 	else if(isWelder(W) && (damaged || (stat & BROKEN)))
 		var/obj/item/weldingtool/WT = W
 		if(!WT.remove_fuel(0, user))
@@ -39,7 +42,7 @@ var/list/floor_light_cache = list()
 			return
 		if(!src || !WT.isOn())
 			return
-		visible_message(SPAN_NOTICE("\The [user] has repaired \the [src]."))
+		user.visible_message(SPAN_NOTICE("\The [user] has repaired \the [src]."), SPAN_NOTICE("You have repaired \the [src]."))
 		set_broken(FALSE)
 		damaged = null
 	else if(isWrench(W))
