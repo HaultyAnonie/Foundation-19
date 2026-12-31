@@ -119,7 +119,7 @@
 		if(prob(reflectchance))
 			adjustBruteLoss(P.damage * 0.5)
 			visible_message(SPAN_DANGER("The [P.name] gets reflected by [src]'s shell!"), \
-							SPAN_USERDANGER("The [P.name] gets reflected by [src]'s shell!"))
+							SPAN_USERDANGER("The [P.name] gets reflected by your shell!"))
 
 			// Find a turf near or on the original location to bounce to
 			if(P.starting)

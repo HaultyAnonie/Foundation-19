@@ -462,7 +462,7 @@
 			if(istype(usr,/mob/living/carbon) && prob(75))
 				var/mob/living/carbon/M = usr
 				M.Weaken(3)
-				src.visible_message("A sudden gust of powerful wind slams \the [M] into the floor!", "You hear a large fwooshing sound, followed by a bang.")
+				M.visible_message("A sudden gust of powerful wind slams \the [M] into the floor!", "A sudden gust of powerful wind slams you into the floor!", "You hear a large fwooshing sound, followed by a bang.")
 				M.take_organ_damage(10, 0)
 			else
 				to_chat(usr, SPAN_WARNING("A violent gale blows past you, and you barely manage to stay standing!"))

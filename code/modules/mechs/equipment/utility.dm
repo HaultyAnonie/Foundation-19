@@ -123,16 +123,31 @@
 				admin_attack_log(user, M, "attempted to clamp [M] with [src] ", "Was subject to a clamping attempt.", ", using \a [src], attempted to clamp")
 				owner.setClickCooldown(owner.arms ? owner.arms.action_delay * 3 : 30) //This is an inefficient use of your powers
 				if(prob(33))
-					owner.visible_message(SPAN_DANGER("[owner] swings its [src] in a wide arc at [target] but misses completely!"))
+					var/mob/target_mob = ismob(target) && target != owner ? target : null // null unless it is another mob~
+					owner.visible_message(
+						SPAN_DANGER("[owner] swings its [src] in a wide arc at [target] but misses completely!"),
+						exclude_mobs = list(target_mob)
+					)
+					target_mob?.show_message(SPAN_DANGER("[owner] swings its [src] in a wide arc at you but misses completely!"), VISIBLE_MESSAGE)
 					return
 				M.attack_generic(owner, (owner.arms ? owner.arms.melee_damage * 1.5 : 0), "slammed") //Honestly you should not be able to do this without hands, but still
 				M.throw_at(get_edge_target_turf(owner ,owner.dir),5, 2)
 				to_chat(user, SPAN_WARNING("You slam [target] with [src.name]."))
-				owner.visible_message(SPAN_DANGER("[owner] slams [target] with the hydraulic clamp."))
+				var/mob/target_mob = ismob(target) && target != owner ? target : null // null unless it is another mob~
+				owner.visible_message(
+					SPAN_DANGER("[owner] slams [target] with the hydraulic clamp."),
+					exclude_mobs = list(target_mob)
+				)
+				target_mob?.show_message(SPAN_DANGER("[owner] slams you with the hydraulic clamp."), VISIBLE_MESSAGE)
 			else
 				step_away(M, owner)
 				to_chat(user, "You push [target] out of the way.")
-				owner.visible_message("[owner] pushes [target] out of the way.")
+				var/mob/target_mob = ismob(target) && target != owner ? target : null // null unless it is another mob~
+				owner.visible_message(
+					"[owner] pushes [target] out of the way.",
+					exclude_mobs = list(target_mob)
+				)
+				target_mob?.show_message("[owner] pushes you out of the way.", VISIBLE_MESSAGE)
 
 /obj/item/mech_equipment/clamp/attack_self(mob/user)
 	. = ..()
@@ -576,10 +591,13 @@
 	owner.setClickCooldown(delay)
 
 	playsound(src, 'sounds/mecha/mechdrill.ogg', 50, 1)
+	var/mob/target_mob = ismob(target) && target != owner ? target : null // null unless it is another mob~
 	owner.visible_message(
 		SPAN_WARNING("\The [owner] starts to drill \the [target]."),
-		blind_message = SPAN_WARNING("You hear a large motor whirring.")
+		blind_message = SPAN_WARNING("You hear a large motor whirring."),
+		exclude_mobs = list(target_mob)
 	)
+	target_mob?.show_message(SPAN_WARNING("\The [owner] starts to drill you."), VISIBLE_MESSAGE)
 
 	if (!do_after(owner, delay, target, DO_DEFAULT & ~DO_USER_CAN_TURN, bonus_percentage = 25))
 		return
@@ -624,10 +642,13 @@
 	if (iscarbon(target)) //splorch
 		audible = "a terrible rending of metal and flesh"
 
+	var/mob/target_mob = ismob(target) && target != owner ? target : null // null unless it is another mob~
 	owner.visible_message(
 		SPAN_DANGER("\The [owner] drives \the [src] into \the [target]."),
-		blind_message = SPAN_WARNING("You hear [audible].")
+		blind_message = SPAN_WARNING("You hear [audible]."),
+		exclude_mobs = list(target_mob)
 	)
+	target_mob?.show_message(SPAN_DANGER("\The [owner] drives \the [src] into you."), VISIBLE_MESSAGE)
 	log_and_message_staff("used [src] on [target]", user, owner.loc)
 	drill_head.durability -= 1
 	target.ex_act(2)

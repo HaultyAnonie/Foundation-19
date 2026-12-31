@@ -282,7 +282,12 @@
 		damage_flags = hat.damage_flags()
 
 	if(damage_flags & DAM_SHARP)
-		attacker.visible_message(SPAN_DANGER("[attacker] gores [target][istype(hat)? " with \the [hat]" : ""]!"))
+		attacker.visible_message(
+			SPAN_DANGER("[attacker] gores [target][istype(hat)? " with \the [hat]" : ""]!"),
+			SPAN_DANGER("You gore [target][istype(hat)? " with \the [hat]" : ""]!"),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_DANGER("[attacker] gores you[istype(hat)? " with \the [hat]" : ""]!"), VISIBLE_MESSAGE)
 	else
 		attacker.visible_message(
 			SPAN_DANGER("[attacker] thrusts \his head into [target]'s skull!"),

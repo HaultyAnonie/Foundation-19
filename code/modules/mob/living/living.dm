@@ -57,7 +57,9 @@
 	if(!..())
 		return 0
 
-	usr.visible_message("<b>[src]</b> points to [A]")
+	var/mob/A_mob = ismob(A) && A != src ? A : null // null unless it is another mob~
+	visible_message("<b>[src]</b> points to [A == src ? p_themself() : A]", "You point to [A == src ? "yourself" : A]", exclude_mobs = list(A_mob))
+	A_mob?.show_message("<b>[src]</b> points to you", VISIBLE_MESSAGE)
 	return 1
 
 /*one proc, four uses
