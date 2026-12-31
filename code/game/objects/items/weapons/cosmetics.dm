@@ -96,7 +96,10 @@
 
 /obj/item/haircomb/attack_self(mob/living/carbon/human/user)
 	if(!user.incapacitated())
-		user.visible_message(SPAN_NOTICE("\The [user] uses \the [src] to comb their hair with incredible style and sophistication. What a [user.gender == FEMALE ? "lady" : "guy"]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] uses \the [src] to comb their hair with incredible style and sophistication. What a [user.gender == FEMALE ? "lady" : "guy"]."),
+			SPAN_NOTICE("You use \the [src] to comb your hair with incredible style and sophistication. What a [user.gender == FEMALE ? "lady" : "guy"].")
+		)
 
 /obj/item/haircomb/brush
 	name = "hairbrush"
@@ -110,9 +113,15 @@
 	if(!user.incapacitated())
 		var/datum/sprite_accessory/hair/hair_style = GLOB.hair_styles_list[user.h_style]
 		if(hair_style.flags & VERY_SHORT)
-			user.visible_message(SPAN_NOTICE("\The [user] just sort of runs \the [src] over their scalp."))
+			user.visible_message(
+				SPAN_NOTICE("\The [user] just sort of runs \the [src] over their scalp."),
+				SPAN_NOTICE("You just sort of run \the [src] over your scalp.")
+			)
 		else
-			user.visible_message(SPAN_NOTICE("\The [user] meticulously brushes their hair with \the [src]."))
+			user.visible_message(
+				SPAN_NOTICE("\The [user] meticulously brushes their hair with \the [src]."),
+				SPAN_NOTICE("You meticulously brush your hair with \the [src].")
+			)
 
 //Barbering tools and wigs
 
@@ -158,7 +167,13 @@
 	if(!(style in GLOB.hair_styles_list))
 		return FALSE
 	H.change_hair(style)
-	user.visible_message(SPAN_NOTICE("\The [user] cuts \the [H]'s hair."), SPAN_NOTICE("You cut \the [H]'s hair."))
+	user.visible_message(
+		SPAN_NOTICE("\The [user] cuts \the [H]'s hair."),
+		SPAN_NOTICE("You cut \the [H]'s hair."),
+		exclude_mobs = H == user ? null : list(H)
+	)
+	if(H != user)
+		H.show_message(SPAN_NOTICE("\The [user] cuts your hair."), VISIBLE_MESSAGE)
 	return TRUE
 
 /obj/item/razor_blade
@@ -203,7 +218,13 @@
 	if(!(style in GLOB.facial_hair_styles_list))
 		return FALSE
 	H.change_facial_hair(style)
-	user.visible_message(SPAN_NOTICE("\The [user] shaves \the [H]'s face."), SPAN_NOTICE("You shave \the [H]'s face."))
+	user.visible_message(
+		SPAN_NOTICE("\The [user] shaves \the [H]'s face."),
+		SPAN_NOTICE("You shave \the [H]'s face."),
+		exclude_mobs = H == user ? null : list(H)
+	)
+	if(H != user)
+		H.show_message(SPAN_NOTICE("\The [user] shaves your face."), VISIBLE_MESSAGE)
 	return TRUE
 
 /obj/item/clothing/head/wig

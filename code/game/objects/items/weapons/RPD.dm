@@ -189,7 +189,10 @@ GLOBAL_LIST_INIT(rpd_pipe_selection_skilled, list(
 
 /obj/item/rpd/proc/recycle(obj/item/W,mob/user)
 	if(!user.skill_check(SKILL_ATMOS,SKILL_BASIC))
-		user.visible_message("[user] struggles with \the [src], as they futilely jam \the [W] against it")
+		user.visible_message(
+			"[user] struggles with \the [src], as they futilely jam \the [W] against it",
+			"You struggle with \the [src], as you futilely jam \the [W] against it"
+		)
 		return
 	playsound(src.loc, 'sounds/effects/pop.ogg', 50, 1)
 	qdel(W)

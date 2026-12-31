@@ -87,7 +87,12 @@
 		return ..()
 
 	if(occupant_state == CARCASS_FRESH)
-		user.visible_message(SPAN_NOTICE("\The [user] removes \the [occupant] from \the [src]."), SPAN_NOTICE("You remove \the [occupant] from \the [src]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] removes \the [occupant] from \the [src]."),
+			SPAN_NOTICE("You remove \the [occupant] from \the [src]."),
+			exclude_mobs = list(occupant)
+		)
+		occupant.show_message(SPAN_NOTICE("\The [user] removes you from \the [src]."), VISIBLE_MESSAGE)
 		occupant.forceMove(get_turf(src))
 		occupant = null
 		occupant_state = CARCASS_EMPTY

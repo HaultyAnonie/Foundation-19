@@ -304,7 +304,7 @@
 			return
 		//crumple dat paper
 		info = stars(info,85)
-		user.visible_message("\The [user] crumples \the [src] into a ball!")
+		user.visible_message("\The [user] crumples \the [src] into a ball!", "You crumple \the [src] into a ball!")
 		icon_state = "scrap"
 		return
 	user.examinate(src)

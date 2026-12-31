@@ -227,7 +227,12 @@
 		inhibitor.uses_left--
 		inhibitor.suppress_duration = 45 SECONDS
 		regen_suppressed_until = max(regen_suppressed_until, world.time + inhibitor.suppress_duration)
-		user.visible_message(SPAN_DANGER("[user] jabs \the [inhibitor] into [src] - its regeneration visibly slows!"))
+		user.visible_message(
+			SPAN_DANGER("[user] jabs \the [inhibitor] into [src] - its regeneration visibly slows!"),
+			SPAN_DANGER("You jab \the [inhibitor] into [src] - its regeneration visibly slows!"),
+			exclude_mobs = list(src)
+		)
+		show_message(SPAN_DANGER("[user] jabs \the [inhibitor] into you - your regeneration visibly slows!"), VISIBLE_MESSAGE)
 		playsound(get_turf(src), 'sounds/effects/meatsizzle.ogg', 40, TRUE)
 		if(inhibitor.uses_left <= 0)
 			qdel(inhibitor)

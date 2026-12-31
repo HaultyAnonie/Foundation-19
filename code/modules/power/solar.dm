@@ -244,13 +244,16 @@ var/list/solars_list = list()
 			pixel_x = 0
 			pixel_y = 0
 			pixel_z = 0
-			user.visible_message(SPAN_NOTICE("[user] wrenches the solar assembly into place."))
+			user.visible_message(SPAN_NOTICE("[user] wrenches the solar assembly into place."), SPAN_NOTICE("You wrench the solar assembly into place."))
 			playsound(src.loc, 'sounds/items/Ratchet.ogg', 75, 1)
 			return 1
 	else
 		if(isWrench(W))
 			anchored = FALSE
-			user.visible_message(SPAN_NOTICE("[user] unwrenches the solar assembly from it's place."))
+			user.visible_message(
+				SPAN_NOTICE("[user] unwrenches the solar assembly from it's place."),
+				SPAN_NOTICE("You unwrench the solar assembly from it's place.")
+			)
 			playsound(src.loc, 'sounds/items/Ratchet.ogg', 75, 1)
 			return 1
 
@@ -259,7 +262,7 @@ var/list/solars_list = list()
 			if(S.use(2))
 				glass_type = W.type
 				playsound(src.loc, 'sounds/machines/click.ogg', 50, 1)
-				user.visible_message(SPAN_NOTICE("[user] places the glass on the solar assembly."))
+				user.visible_message(SPAN_NOTICE("[user] places the glass on the solar assembly."), SPAN_NOTICE("You place the glass on the solar assembly."))
 				if(tracker)
 					new /obj/machinery/power/tracker(get_turf(src), src)
 				else
@@ -273,13 +276,19 @@ var/list/solars_list = list()
 		if(istype(W, /obj/item/tracker_electronics))
 			tracker = 1
 			qdel(W)
-			user.visible_message(SPAN_NOTICE("[user] inserts the electronics into the solar assembly."))
+			user.visible_message(
+				SPAN_NOTICE("[user] inserts the electronics into the solar assembly."),
+				SPAN_NOTICE("You insert the electronics into the solar assembly.")
+			)
 			return 1
 	else
 		if(isCrowbar(W))
 			new /obj/item/tracker_electronics(src.loc)
 			tracker = 0
-			user.visible_message(SPAN_NOTICE("[user] takes out the electronics from the solar assembly."))
+			user.visible_message(
+				SPAN_NOTICE("[user] takes out the electronics from the solar assembly."),
+				SPAN_NOTICE("You take out the electronics from the solar assembly.")
+			)
 			return 1
 	..()
 

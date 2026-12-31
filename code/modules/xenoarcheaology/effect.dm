@@ -1141,7 +1141,10 @@
 		return
 	user.bloody_hands()
 	if(chargelevel >= 40 && prob(20))
-		user.visible_message(SPAN_CLASS("alium", "\The [holder] shudders at \the [user]'s touch, before spraying a disgusting ooze everywhere."))
+		user.visible_message(
+			SPAN_CLASS("alium", "\The [holder] shudders at \the [user]'s touch, before spraying a disgusting ooze everywhere."),
+			SPAN_CLASS("alium", "\The [holder] shudders at your touch, before spraying a disgusting ooze everywhere.")
+		)
 		user.bloody_body()
 		disgorge(get_turf(user), 0)
 

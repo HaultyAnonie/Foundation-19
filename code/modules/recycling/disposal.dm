@@ -182,8 +182,13 @@ GLOBAL_LIST_EMPTY(diversion_junctions)
 		user.visible_message(SPAN_WARNING("[user] starts climbing into [src]."), \
 							 SPAN_NOTICE("You start climbing into [src]."))
 	else
-		user.visible_message(SPAN_CLASS("[is_dangerous ? "warning" : "notice"]","[user] starts stuffing [AM] into [src]."), \
-							 SPAN_NOTICE("You start stuffing [AM] into [src]."))
+		var/mob/AM_mob = ismob(AM) && AM != user ? AM : null // null unless it is another mob~
+		user.visible_message(
+			SPAN_CLASS("[is_dangerous ? "warning" : "notice"]","[user] starts stuffing [AM] into [src]."),
+			SPAN_NOTICE("You start stuffing [AM] into [src]."),
+			exclude_mobs = list(AM_mob)
+		)
+		AM_mob?.show_message(SPAN_CLASS("[is_dangerous ? "warning" : "notice"]","[user] starts stuffing you into [src]."), VISIBLE_MESSAGE)
 
 	if(!do_after(user, 2.5 SECONDS, src, bonus_percentage = 25))
 		return
@@ -202,8 +207,13 @@ GLOBAL_LIST_EMPTY(diversion_junctions)
 							 SPAN_NOTICE("You climb into [src]."))
 		admin_attack_log(user, null, "Stuffed themselves into \the [src].", null, "stuffed themselves into \the [src].")
 	else
-		user.visible_message(SPAN_CLASS("[is_dangerous ? "danger" : "notice"]","[user] stuffs [AM] into [src][is_dangerous ? "!" : "."]"), \
-							 SPAN_NOTICE("You stuff [AM] into [src]."))
+		var/mob/AM_mob = ismob(AM) && AM != user ? AM : null // null unless it is another mob~
+		user.visible_message(
+			SPAN_CLASS("[is_dangerous ? "danger" : "notice"]","[user] stuffs [AM] into [src][is_dangerous ? "!" : "."]"),
+			SPAN_NOTICE("You stuff [AM] into [src]."),
+			exclude_mobs = list(AM_mob)
+		)
+		AM_mob?.show_message(SPAN_CLASS("[is_dangerous ? "danger" : "notice"]","[user] stuffs you into [src][is_dangerous ? "!" : "."]"), VISIBLE_MESSAGE)
 		if(ismob(M))
 			admin_attack_log(user, M, "Placed the victim into \the [src].", "Was placed into \the [src] by the attacker.", "stuffed \the [src] with")
 			if (M.client)

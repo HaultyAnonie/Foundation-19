@@ -505,7 +505,7 @@
 	if (drill_head)
 		visible_message(SPAN_NOTICE("\The [user] detaches \the [drill_head] mounted on \the [src]."))
 		drill_head.dropInto(get_turf(src))
-	user.visible_message(SPAN_NOTICE("\The [user] mounts \the [drill_head] on \the [src]."))
+	user.visible_message(SPAN_NOTICE("\The [user] mounts \the [drill_head] on \the [src]."), SPAN_NOTICE("You mount \the [drill_head] on \the [src]."))
 	DH.forceMove(src)
 	drill_head = DH
 

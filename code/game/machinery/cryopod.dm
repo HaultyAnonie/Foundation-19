@@ -497,7 +497,12 @@
 		to_chat(user, SPAN_NOTICE("\The [src] is in use."))
 		return
 
-	user.visible_message(SPAN_NOTICE("\The [user] begins placing \the [target] into \the [src]."), SPAN_NOTICE("You start placing \the [target] into \the [src]."))
+	user.visible_message(
+		SPAN_NOTICE("\The [user] begins placing \the [target] into \the [src]."),
+		SPAN_NOTICE("You start placing \the [target] into \the [src]."),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_NOTICE("\The [user] begins placing you into \the [src]."), VISIBLE_MESSAGE)
 	attempt_enter(target, user)
 
 /obj/machinery/cryopod/attackby(obj/item/G as obj, mob/user as mob)

@@ -204,7 +204,13 @@
 	if(istype(M, /mob/living/simple_animal/construct))
 		if(M.health < M.maxHealth)
 			M.adjustBruteLoss(-5)
-			user.visible_message(SPAN_NOTICE("\The [user] mends some of \the [M]'s wounds."))
+			user.visible_message(
+				SPAN_NOTICE("\The [user] mends some of \the [M]'s wounds."),
+				SPAN_NOTICE("You mend some of \the [M]'s wounds."),
+				exclude_mobs = M == user ? null : list(M)
+			)
+			if(M != user)
+				M.show_message(SPAN_NOTICE("\The [user] mends some of your wounds."), VISIBLE_MESSAGE)
 		else
 			to_chat(user, SPAN_NOTICE("\The [M] is undamaged."))
 		return

@@ -340,11 +340,23 @@
 			admin_attack_log(user, target, "Attacked using \a [src]", "Was attacked with \a [src]", "used \a [src] to attack")
 			return
 
-		user.visible_message(SPAN_DANGER("[user] stabs [target] in \the [hit_area] with [src.name]!"))
+		user.visible_message(
+			SPAN_DANGER("[user] stabs [target] in \the [hit_area] with [src.name]!"),
+			SPAN_DANGER("You stab [target] in \the [hit_area] with [src.name]!"),
+			exclude_mobs = target == user ? null : list(target)
+		)
+		if(target != user)
+			target.show_message(SPAN_DANGER("[user] stabs you in \the [hit_area] with [src.name]!"), VISIBLE_MESSAGE)
 		target.apply_damage(3, BRUTE, target_zone, damage_flags=DAM_SHARP)
 
 	else
-		user.visible_message(SPAN_DANGER("[user] stabs [target] with [src.name]!"))
+		user.visible_message(
+			SPAN_DANGER("[user] stabs [target] with [src.name]!"),
+			SPAN_DANGER("You stab [target] with [src.name]!"),
+			exclude_mobs = target == user ? null : list(target)
+		)
+		if(target != user)
+			target.show_message(SPAN_DANGER("[user] stabs you with [src.name]!"), VISIBLE_MESSAGE)
 		target.apply_damage(3, BRUTE)
 
 	var/syringestab_amount_transferred = rand(0, (reagents.total_volume - 5)) //nerfed by popular demand

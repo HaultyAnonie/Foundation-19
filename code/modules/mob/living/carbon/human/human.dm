@@ -1072,7 +1072,13 @@
 					user.put_in_active_hand(S)
 					removed_splint = 1
 	if(removed_splint)
-		user.visible_message(SPAN_DANGER("\The [user] removes \the [src]'s splints!"))
+		user.visible_message(
+			SPAN_DANGER("\The [user] removes \the [src]'s splints!"),
+			SPAN_DANGER("You remove \the [src]'s splints!"),
+			exclude_mobs = src == user ? null : list(src)
+		)
+		if(src != user)
+			show_message(SPAN_DANGER("\The [user] removes your splints!"), VISIBLE_MESSAGE)
 	else
 		to_chat(user, SPAN_WARNING("\The [src] has no splints that can be removed."))
 	remove_verb(src, /mob/living/carbon/human/proc/remove_splints)

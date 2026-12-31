@@ -22,7 +22,12 @@
 			return
 		user.unEquip(W)
 		wear_hat(W)
-		user.visible_message(SPAN_NOTICE("\The [user] puts \the [W] on \the [src]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] puts \the [W] on \the [src]."),
+			SPAN_NOTICE("You put \the [W] on \the [src]."),
+			exclude_mobs = list(src)
+		)
+		show_message(SPAN_NOTICE("\The [user] puts \the [W] on you."), VISIBLE_MESSAGE)
 		return
 	return ..()
 

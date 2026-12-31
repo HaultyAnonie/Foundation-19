@@ -58,10 +58,13 @@
 	else
 
 		M.heal_organ_damage((src.heal_brute/2), (src.heal_burn/2))
-		user.visible_message( \
-			SPAN_NOTICE("[M] has been applied with [src] by [user]."), \
-			SPAN_NOTICE("You apply \the [src] to [M].") \
+		user.visible_message(
+			SPAN_NOTICE("\The [user] applies \the [src] to \the [M]."),
+			SPAN_NOTICE("You apply \the [src] to [M]."),
+			exclude_mobs = M == user ? null : list(M)
 		)
+		if(M != user)
+			M.show_message(SPAN_NOTICE("\The [user] applies \the [src] to you."), VISIBLE_MESSAGE)
 		use(1)
 
 	M.updatehealth()

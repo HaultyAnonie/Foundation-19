@@ -30,8 +30,10 @@
 		return FALSE
 	. = ..()
 	if(.)
-		user.visible_message(SPAN_DANGER("\The [user] suddenly throws back their head, as though screaming silently!"))
-		to_chat(user, SPAN_DANGER("You strike at all around you with a deafening psionic scream!"))
+		user.visible_message(
+			SPAN_DANGER("\The [user] suddenly throws back their head, as though screaming silently!"),
+			SPAN_DANGER("You strike at all around you with a deafening psionic scream!")
+		)
 		for(var/mob/living/M in orange(user, user.psi.get_rank(PSI_COERCION)))
 			if(M == user)
 				continue
@@ -106,7 +108,12 @@
 		return FALSE
 	. = ..()
 	if(.)
-		user.visible_message(SPAN_DANGER("\The [target] has been struck by \the [user]!"))
+		user.visible_message(
+			SPAN_DANGER("\The [target] has been struck by \the [user]!"),
+			SPAN_DANGER("You strike \the [target]!"),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_DANGER("You have been struck by \the [user]!"), VISIBLE_MESSAGE)
 		playsound(user.loc, 'sounds/weapons/Egloves.ogg', 50, 1, -1)
 		target.stun_effect_act(0, 60, user.zone_sel.selecting)
 		return TRUE
@@ -254,8 +261,11 @@
 			to_chat(user, SPAN_WARNING("\The [target] is in no state to be held in stasis."))
 			return TRUE
 		var/stasis_duration = rand(2, 4) SECONDS
-		user.visible_message(SPAN_DANGER("\The [user] locks eyes with \the [target], and \the [target] goes rigid!"))
-		to_chat(user, SPAN_DANGER("You clamp down on \the [target]'s motor functions, holding them in place."))
+		user.visible_message(
+			SPAN_DANGER("\The [user] locks eyes with \the [target], and \the [target] goes rigid!"),
+			SPAN_DANGER("You clamp down on \the [target]'s motor functions, holding them in place."),
+			exclude_mobs = list(target)
+		)
 		to_chat(target, SPAN_DANGER("Your body seizes up, locked in place by \the [user]'s will!"))
 		target.AdjustParalysis(stasis_duration)
 		target.AdjustStunned(stasis_duration)

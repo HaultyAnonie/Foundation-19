@@ -49,7 +49,7 @@
 	return TRUE
 
 /obj/item/psychic_power/telekinesis/attack_self(mob/user)
-	user.visible_message(SPAN_NOTICE("\The [user] makes a strange gesture."))
+	user.visible_message(SPAN_NOTICE("\The [user] makes a strange gesture."), SPAN_NOTICE("You make a strange gesture."))
 	sparkle()
 	return focus.do_simple_ranged_interaction(user)
 
@@ -80,7 +80,7 @@
 	if(target == focus)
 		attack_self(user)
 	else
-		user.visible_message(SPAN_DANGER("\The [user] gestures sharply!"))
+		user.visible_message(SPAN_DANGER("\The [user] gestures sharply!"), SPAN_DANGER("You gesture sharply!"))
 		sparkle()
 		if(!istype(target, /turf) && istype(focus,/obj/item) && target.Adjacent(focus))
 			var/obj/item/I = focus

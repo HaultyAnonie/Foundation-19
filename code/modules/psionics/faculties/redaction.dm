@@ -33,7 +33,13 @@
 		return FALSE
 	. = ..()
 	if(.)
-		user.visible_message(SPAN_NOTICE("\The [user] rests a hand on \the [target]."))
+		user.visible_message(
+			SPAN_NOTICE("\The [user] rests a hand on \the [target]."),
+			SPAN_NOTICE("You rest a hand on \the [target]."),
+			exclude_mobs = target == user ? null : list(target)
+		)
+		if(target != user)
+			target.show_message(SPAN_NOTICE("\The [user] rests a hand on you."), VISIBLE_MESSAGE)
 		to_chat(user, medical_scan_results(target, TRUE, SKILL_MAX))
 		return TRUE
 
@@ -60,7 +66,13 @@
 			to_chat(user, SPAN_WARNING("That limb is prosthetic."))
 			return TRUE
 
-		user.visible_message(SPAN_NOTICE("<i>\The [user] rests a hand on \the [target]'s [E.name]...</i>"))
+		user.visible_message(
+			SPAN_NOTICE("<i>\The [user] rests a hand on \the [target]'s [E.name]...</i>"),
+			SPAN_NOTICE("<i>You rest a hand on \the [target]'s [E.name]...</i>"),
+			exclude_mobs = target == user ? null : list(target)
+		)
+		if(target != user)
+			target.show_message(SPAN_NOTICE("<i>\The [user] rests a hand on your [E.name]...</i>"), VISIBLE_MESSAGE)
 		to_chat(target, SPAN_NOTICE("A healing warmth suffuses you."))
 
 		var/redaction_rank = user.psi.get_rank(PSI_REDACTION)

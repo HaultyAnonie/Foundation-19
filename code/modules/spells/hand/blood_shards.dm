@@ -24,7 +24,10 @@
 	var/obj/item/projectile/blood_shard/B = new(get_turf(user))
 	B.firer = user
 	B.launch(A, BP_CHEST)
-	user.visible_message("<span class='danger'>\The [user] shoots out a deep red shard from their hand!</span>")
+	user.visible_message(
+		"<span class='danger'>\The [user] shoots out a deep red shard from their hand!</span>",
+		"<span class='danger'>You shoot out a deep red shard from your hand!</span>"
+	)
 
 /obj/item/projectile/blood_shard
 	name = "bloodshard"

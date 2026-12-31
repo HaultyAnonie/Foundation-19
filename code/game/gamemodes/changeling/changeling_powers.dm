@@ -482,8 +482,10 @@ GLOBAL_LIST_EMPTY(hivemind_bank)
 	else
 		user.visible_message(
 			SPAN_WARNING("[user] fires an organic shard at \the [target]!"),
-			SPAN_WARNING("We fire an organic shard at \the [target]!")
+			SPAN_WARNING("We fire an organic shard at \the [target]!"),
+			exclude_mobs = list(target)
 		)
+		target.show_message(SPAN_WARNING("[user] fires an organic shard at you!"), VISIBLE_MESSAGE)
 
 	admin_attack_log(user, target, "Stung their victim using [name]", "Was stung using [name]", "stung using [name]")
 

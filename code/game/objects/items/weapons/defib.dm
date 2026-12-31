@@ -400,7 +400,12 @@
 	if(prob(60))
 		playsound(get_turf(src), 'sounds/machines/defib_zap.ogg', 100, 1, -1)
 		H.electrocute_act(burn_damage_amt*4, src, def_zone = BP_CHEST)
-		user.visible_message(SPAN_WARNING("<i>The paddles were misaligned! \The [user] shocks [H] with \the [src]!</i>"), SPAN_WARNING("The paddles were misaligned! You shock [H] with \the [src]!"))
+		user.visible_message(
+			SPAN_WARNING("<i>The paddles were misaligned! \The [user] shocks [H] with \the [src]!</i>"),
+			SPAN_WARNING("The paddles were misaligned! You shock [H] with \the [src]!"),
+			exclude_mobs = list(H)
+		)
+		H.show_message(SPAN_WARNING("<i>The paddles were misaligned! \The [user] shocks you with \the [src]!</i>"), VISIBLE_MESSAGE)
 		return 0
 	if(prob(50))
 		playsound(get_turf(src), 'sounds/machines/defib_zap.ogg', 100, 1, -1)

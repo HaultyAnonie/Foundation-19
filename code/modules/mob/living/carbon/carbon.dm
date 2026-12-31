@@ -71,7 +71,12 @@
 					H.updatehealth()
 				else
 					src.take_organ_damage(d, 0)
-				user.visible_message(SPAN_DANGER("[user] attacks [src]'s stomach wall with the [I.name]!"))
+				user.visible_message(
+					SPAN_DANGER("[user] attacks [src]'s stomach wall with the [I.name]!"),
+					SPAN_DANGER("You attack [src]'s stomach wall with the [I.name]!"),
+					exclude_mobs = list(src)
+				)
+				show_message(SPAN_DANGER("[user] attacks your stomach wall with the [I.name]!"), VISIBLE_MESSAGE)
 				playsound(user.loc, 'sounds/effects/attackblob.ogg', 50, 1)
 
 				if(prob(src.getBruteLoss() - 50))

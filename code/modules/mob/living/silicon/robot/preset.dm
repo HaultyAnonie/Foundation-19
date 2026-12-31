@@ -333,7 +333,10 @@
 			if(istype(recharging_atom) && !QDELETED(recharging_atom) && recharging_atom.loc == src)
 				recharging_atom.dropInto(loc)
 				user.put_in_hands(recharging_atom)
-				user.visible_message(SPAN_NOTICE("\The [user] pops \the [recharging_atom] out of \the [src]'s recharging port."))
+				user.visible_message(
+					SPAN_NOTICE("\The [user] pops \the [recharging_atom] out of \the [src]'s recharging port."),
+					SPAN_NOTICE("You pop \the [recharging_atom] out of \the [src]'s recharging port.")
+				)
 			recharging = null
 			return TRUE
 		if(try_remove_cargo(user))
@@ -348,7 +351,10 @@
 			W.forceMove(src)
 			recharging = weakref(W)
 			recharge_complete = FALSE
-			user.visible_message(SPAN_NOTICE("\The [user] slots \the [W] into \the [src]'s recharging port."))
+			user.visible_message(
+				SPAN_NOTICE("\The [user] slots \the [W] into \the [src]'s recharging port."),
+				SPAN_NOTICE("You slot \the [W] into \the [src]'s recharging port.")
+			)
 		return TRUE
 	return ..()
 
@@ -446,7 +452,10 @@
 			if(user == src)
 				visible_message(SPAN_NOTICE("\The [src] ejects \the [ejecting] from its cargo compartment."))
 			else if(user)
-				user.visible_message(SPAN_NOTICE("\The [user] pulls \the [ejecting] from \the [src]'s cargo compartment."))
+				user.visible_message(
+					SPAN_NOTICE("\The [user] pulls \the [ejecting] from \the [src]'s cargo compartment."),
+					SPAN_NOTICE("You pull \the [ejecting] from \the [src]'s cargo compartment.")
+				)
 
 /mob/living/silicon/robot/platform/proc/try_remove_cargo(mob/user)
 	var/obj/item/robot_module/robot/platform/thinktank_module = module
