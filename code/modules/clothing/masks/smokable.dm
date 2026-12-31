@@ -407,7 +407,7 @@
 
 /obj/item/clothing/mask/smokable/cigarette/attack_self(mob/user)
 	if(lit == 1)
-		user.visible_message(SPAN_NOTICE("[user] puts out the lit [src]."))
+		user.visible_message(SPAN_NOTICE("[user] puts out the lit [src]."), SPAN_NOTICE("You put out the lit [src]."))
 		extinguish(no_message = 1)
 	return ..()
 
