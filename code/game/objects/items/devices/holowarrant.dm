@@ -71,9 +71,10 @@
 	user.visible_message(
 		SPAN_NOTICE("[user] holds up a warrant projector and shows the contents to [M]."),
 		SPAN_NOTICE("You show the warrant to [M]."),
-		exclude_mobs = list(M)
+		exclude_mobs = M == user ? null : list(M)
 	)
-	M.show_message(SPAN_NOTICE("[user] holds up a warrant projector and shows the contents to you."), VISIBLE_MESSAGE)
+	if(M != user)
+		M.show_message(SPAN_NOTICE("[user] holds up a warrant projector and shows the contents to you."), VISIBLE_MESSAGE)
 	M.examinate(src)
 
 /obj/item/device/holowarrant/on_update_icon()

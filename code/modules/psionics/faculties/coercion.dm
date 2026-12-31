@@ -74,9 +74,10 @@
 	user.visible_message(
 		SPAN_WARNING("\The [user] touches \the [target]'s temple..."),
 		SPAN_WARNING("You touch \the [target]'s temple..."),
-		exclude_mobs = list(target)
+		exclude_mobs = target == user ? null : list(target)
 	)
-	target.show_message(SPAN_WARNING("\The [user] touches your temple..."), VISIBLE_MESSAGE)
+	if(target != user)
+		target.show_message(SPAN_WARNING("\The [user] touches your temple..."), VISIBLE_MESSAGE)
 	var/question =  input(user, "Say something?", "Read Mind", "Penny for your thoughts?") as null|text
 	if(!question || user.incapacitated() || !do_after(user, 2 SECONDS, bonus_percentage = 25))
 		return TRUE
@@ -111,9 +112,10 @@
 		user.visible_message(
 			SPAN_DANGER("\The [target] has been struck by \the [user]!"),
 			SPAN_DANGER("You strike \the [target]!"),
-			exclude_mobs = list(target)
+			exclude_mobs = target == user ? null : list(target)
 		)
-		target.show_message(SPAN_DANGER("You have been struck by \the [user]!"), VISIBLE_MESSAGE)
+		if(target != user)
+			target.show_message(SPAN_DANGER("You have been struck by \the [user]!"), VISIBLE_MESSAGE)
 		playsound(user.loc, 'sounds/weapons/Egloves.ogg', 50, 1, -1)
 		target.stun_effect_act(0, 60, user.zone_sel.selecting)
 		return TRUE

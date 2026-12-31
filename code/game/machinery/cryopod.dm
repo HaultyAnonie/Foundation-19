@@ -500,9 +500,10 @@
 	user.visible_message(
 		SPAN_NOTICE("\The [user] begins placing \the [target] into \the [src]."),
 		SPAN_NOTICE("You start placing \the [target] into \the [src]."),
-		exclude_mobs = list(target)
+		exclude_mobs = target == user ? null : list(target)
 	)
-	target.show_message(SPAN_NOTICE("\The [user] begins placing you into \the [src]."), VISIBLE_MESSAGE)
+	if(target != user)
+		target.show_message(SPAN_NOTICE("\The [user] begins placing you into \the [src]."), VISIBLE_MESSAGE)
 	attempt_enter(target, user)
 
 /obj/machinery/cryopod/attackby(obj/item/G as obj, mob/user as mob)

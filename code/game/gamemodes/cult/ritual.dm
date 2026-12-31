@@ -27,9 +27,10 @@
 	user.visible_message(
 		SPAN_NOTICE("\The [user] shows \the [src] to \the [M]."),
 		SPAN_NOTICE("You open up \the [src] and show it to \the [M]."),
-		exclude_mobs = list(M)
+		exclude_mobs = M == user ? null : list(M)
 	)
-	M.show_message(SPAN_NOTICE("\The [user] shows \the [src] to you."), VISIBLE_MESSAGE)
+	if(M != user)
+		M.show_message(SPAN_NOTICE("\The [user] shows \the [src] to you."), VISIBLE_MESSAGE)
 	if (iscultist(M))
 		if (user != M)
 			to_chat(user, SPAN_NOTICE("But they already know all there is to know."))
