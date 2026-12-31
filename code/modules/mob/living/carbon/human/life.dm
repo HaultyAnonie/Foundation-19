@@ -1027,7 +1027,7 @@
 		custom_pain("[pick("It hurts so much", "You really need some painkillers", "Dear god, the pain")]!", 10, nohalloss = TRUE)
 
 	if(shock_stage >= 30)
-		if(shock_stage == 30) visible_message("<b>[src]</b> is having trouble keeping \his eyes open.", "You are having trouble keeping your eyes open.")
+		if(shock_stage == 30) visible_message("<b>[src]</b> is having trouble keeping \his eyes open.")
 		if(prob(30))
 			set_eye_blur_if_lower(3 SECONDS)
 			set_stutter_if_lower(5 SECONDS)
@@ -1042,7 +1042,7 @@
 	if(should_have_organ(BP_HEART) && heart)
 		heart_stopped = !heart.pulse
 	if (shock_stage >= 60)
-		if(heart_stopped && shock_stage == 60) visible_message("<b>[src]</b>'s body becomes limp.", "Your body becomes limp.")
+		if(heart_stopped && shock_stage == 60) visible_message("<b>[src]</b>'s body becomes limp.")
 		if (prob(2))
 			custom_pain("[pick("The pain is excruciating", "Please, just end the pain", "Your whole body is going numb")]!", shock_stage, nohalloss = TRUE)
 			Weaken(heart_stopped ? 10 : 4)
@@ -1058,7 +1058,7 @@
 			Paralyse(heart_stopped ? 5 : 3)
 
 	if(shock_stage == 150)
-		visible_message("<b>[src]</b> can no longer stand, collapsing!", "You can no longer stand, collapsing!")
+		visible_message("<b>[src]</b> can no longer stand, collapsing!")
 		Weaken(heart_stopped ? 20 : 10)
 
 	if(heart_stopped && shock_stage >= 150)
