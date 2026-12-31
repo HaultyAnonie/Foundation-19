@@ -170,12 +170,9 @@
 
 /obj/structure/gravemarker/attackby(obj/item/W, mob/user)
 	if(istype(W,/obj/item/material/hatchet))
-		user.visible_message(
-			SPAN_WARNING("\The [user] starts hacking away at \the [src] with \the [W]."),
-			SPAN_WARNING("You start hacking away at \the [src] with \the [W].")
-		)
+		visible_message("<span class = 'warning'>\The [user] starts hacking away at \the [src] with \the [W].</span>")
 		if(!do_after(user, 4 SECONDS, bonus_percentage = 25))
-			user.visible_message(SPAN_WARNING("\The [user] hacks \the [src] apart."), SPAN_WARNING("You hack \the [src] apart."))
+			visible_message("<span class = 'warning'>\The [user] hacks \the [src] apart.</span>")
 			new /obj/item/stack/material/wood(src)
 			qdel(src)
 	if(istype(W,/obj/item/pen))
