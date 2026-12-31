@@ -32,11 +32,8 @@
 	if(!CanInteract(user, DefaultTopicState()))
 		return FALSE
 	ignite()
-	user.visible_message(
-		SPAN_NOTICE("\The [user] toggles \the [src]."),
-		SPAN_NOTICE("You toggle \the [src]."),
-		exclude_mobs = list(user)
-	)
+	visible_message(SPAN_NOTICE("\The [user] toggles \the [src]."), exclude_mobs = list(user))
+	to_chat(user, SPAN_NOTICE("You toggle \the [src]."))
 	return TRUE
 
 /obj/machinery/igniter/Process()

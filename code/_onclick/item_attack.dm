@@ -37,7 +37,7 @@ avoid code duplication. This includes items that may sometimes act as a standard
 
 /atom/movable/attackby(obj/item/W, mob/user)
 	if(W?.item_flags & ITEM_FLAG_NO_BLUDGEON)
-		user.visible_message(SPAN_DANGER("[src] has been hit by [user] with [W]."), SPAN_DANGER("You have hit [src] with [W]."))
+		visible_message(SPAN_DANGER("[src] has been hit by [user] with [W]."))
 	return ..() //removed return above to return ..() here to call the proc above.
 
 /mob/living/attackby(obj/item/I, mob/user)
