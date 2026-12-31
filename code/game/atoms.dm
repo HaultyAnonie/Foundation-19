@@ -411,6 +411,7 @@
 // Use for objects performing visible actions
 // message is output to anyone who can see, e.g. "The [src] does something!"
 // blind_message (optional) is what blind people will hear e.g. "You hear something!"
+// there is no self_message here; when a mob is the one acting call visible_message() on that mob instead~
 /atom/proc/visible_message(message, blind_message, range = world.view, checkghosts = null, list/exclude_objs = null, list/exclude_mobs = null)
 	set waitfor = FALSE
 	var/turf/T = get_turf(src)
