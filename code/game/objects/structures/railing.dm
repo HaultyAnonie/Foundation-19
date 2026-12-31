@@ -319,7 +319,8 @@
 		target_turf = get_step(src, dir)
 	if (!target_turf.density && !target_turf.turf_is_crowded(L))
 		L.forceMove(target_turf)
-		L.visible_message(SPAN_WARNING("\The [L] [pick("falls", "flies")] over \the [src]!"))
+		var/flying = prob(50)
+		L.visible_message(SPAN_WARNING("\The [L] [flying ? "flies" : "falls"] over \the [src]!"), SPAN_WARNING("You [flying ? "fly" : "fall"] over \the [src]!"))
 		L.Weaken(2)
 		playsound(L, 'sounds/effects/grillehit.ogg', 25, 1, FALSE)
 	else

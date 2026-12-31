@@ -26,7 +26,12 @@
 	target.show_message(SPAN_NOTICE("\The [usr] holds out \the [I] to you."), VISIBLE_MESSAGE)
 
 	if(alert(target,"[usr] wants to give you \a [I]. Will you accept it?",,"Yes","No") == "No")
-		target.visible_message(SPAN_NOTICE("\The [usr] tried to hand \the [I] to \the [target], but \the [target] didn't want it."))
+		target.visible_message(
+			SPAN_NOTICE("\The [usr] tried to hand \the [I] to \the [target], but \the [target] didn't want it."),
+			SPAN_NOTICE("\The [usr] tried to hand \the [I] to you, but you didn't want it."),
+			exclude_mobs = list(usr)
+		)
+		usr.show_message(SPAN_NOTICE("You tried to hand \the [I] to \the [target], but \the [target] didn't want it."), VISIBLE_MESSAGE)
 		return
 
 	if(!I) return

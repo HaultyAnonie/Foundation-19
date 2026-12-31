@@ -188,7 +188,10 @@ GLOBAL_LIST_INIT(possible_say_verbs, list(
 				if(card in affecting.implants)
 					affecting.take_external_damage(rand(30,50))
 					affecting.implants -= card
-					H.visible_message(SPAN_DANGER("\The [src] explodes out of \the [H]'s [affecting.name] in a shower of gore!"))
+					H.visible_message(
+						SPAN_DANGER("\The [src] explodes out of \the [H]'s [affecting.name] in a shower of gore!"),
+						SPAN_DANGER("\The [src] explodes out of your [affecting.name] in a shower of gore!")
+					)
 					break
 		holder.drop_from_inventory(card)
 

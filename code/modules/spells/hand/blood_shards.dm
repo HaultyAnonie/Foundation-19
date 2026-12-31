@@ -41,7 +41,10 @@
 		if(istype(target, /mob/living/carbon/human))
 			var/mob/living/carbon/human/H = target
 			H.vessel.remove_reagent(/datum/reagent/blood, 30)
-			H.visible_message("<span class='danger'>Tiny red shards burst from \the [H]'s skin!</span>")
+			H.visible_message(
+				"<span class='danger'>Tiny red shards burst from \the [H]'s skin!</span>",
+				"<span class='danger'>Tiny red shards burst from your skin!</span>"
+			)
 			fragmentate(get_turf(src), 30, 5, list(/obj/item/projectile/bullet/pellet/blood))
 
 /obj/item/projectile/bullet/pellet/blood

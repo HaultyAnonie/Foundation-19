@@ -660,7 +660,8 @@
 
 /atom/proc/slam_into(mob/living/L)
 	L.Weaken(2)
-	L.visible_message(SPAN_WARNING("\The [L] [pick("ran", "slammed")] into \the [src]!"))
+	var/impact = pick("ran", "slammed")
+	L.visible_message(SPAN_WARNING("\The [L] [impact] into \the [src]!"), SPAN_WARNING("You [impact] into \the [src]!"))
 	playsound(L, SFX_PUNCH, 25, 1, FALSE)
 	show_sound_effect(L.loc, L)
 

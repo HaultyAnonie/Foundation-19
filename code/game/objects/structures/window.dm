@@ -503,13 +503,23 @@
 		return TRUE
 	var/def_zone = ran_zone(BP_HEAD, 20)
 	if(G.damage_stage() < 2)
-		G.affecting.visible_message(SPAN_DANGER("[G.assailant] bashes [G.affecting] against \the [src]!"))
+		G.affecting.visible_message(
+			SPAN_DANGER("[G.assailant] bashes [G.affecting] against \the [src]!"),
+			SPAN_DANGER("[G.assailant] bashes you against \the [src]!"),
+			exclude_mobs = list(G.assailant)
+		)
+		G.assailant.show_message(SPAN_DANGER("You bash [G.affecting] against \the [src]!"), VISIBLE_MESSAGE)
 		if (prob(50))
 			G.affecting.Weaken(1)
 		G.affecting.apply_damage(10, BRUTE, def_zone, used_weapon = src)
 		hit(25, G.assailant, G.affecting)
 	else
-		G.affecting.visible_message(SPAN_DANGER("[G.assailant] crushes [G.affecting] against \the [src]!"))
+		G.affecting.visible_message(
+			SPAN_DANGER("[G.assailant] crushes [G.affecting] against \the [src]!"),
+			SPAN_DANGER("[G.assailant] crushes you against \the [src]!"),
+			exclude_mobs = list(G.assailant)
+		)
+		G.assailant.show_message(SPAN_DANGER("You crush [G.affecting] against \the [src]!"), VISIBLE_MESSAGE)
 		G.affecting.Weaken(5)
 		G.affecting.apply_damage(20, BRUTE, def_zone, used_weapon = src)
 		hit(50, G.assailant, G.affecting)

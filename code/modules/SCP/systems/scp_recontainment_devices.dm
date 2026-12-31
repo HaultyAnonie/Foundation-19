@@ -320,7 +320,7 @@
 		step_towards(S, T)
 		if(get_dist(S, T) <= 1)
 			S.Stun(40)
-			S.visible_message(SPAN_WARNING("[S] staggers, disoriented by the sonic frequency!"))
+			S.visible_message(SPAN_WARNING("[S] staggers, disoriented by the sonic frequency!"), SPAN_WARNING("You stagger, disoriented by the sonic frequency!"))
 			if(S.SCP && S.SCP.research && S.SCP.research.containment_status == SCP_BREACHED)
 				S.SCP.research.set_containment_status(SCP_CONTAINED)
 				hook_scp_recontained("939", S)

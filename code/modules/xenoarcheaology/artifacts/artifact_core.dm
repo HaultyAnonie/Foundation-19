@@ -1424,7 +1424,7 @@ GLOBAL_LIST_EMPTY(anomalous_artifacts)
 	var/turf/T = get_turf(O)
 	if(!T)
 		return
-	M.visible_message(SPAN_ALERT("<b>\The [M]</b> is suddenly pulled through space!"))
+	M.visible_message(SPAN_ALERT("<b>\The [M]</b> is suddenly pulled through space!"), SPAN_ALERT("You are suddenly pulled through space!"))
 	playsound(M, 'sounds/effects/fastbeep.ogg', 50, 1)
 	M.forceMove(T)
 	O.artifact_fault_used(M)

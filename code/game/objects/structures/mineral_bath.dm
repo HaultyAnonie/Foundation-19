@@ -82,7 +82,7 @@
 	L.forceMove(src)
 	occupant = L
 	L.Weaken(2)
-	L.visible_message(SPAN_WARNING("\The [L] falls into \the [src]!"))
+	L.visible_message(SPAN_WARNING("\The [L] falls into \the [src]!"), SPAN_WARNING("You fall into \the [src]!"))
 	playsound(L, SFX_PUNCH, 25, 1, FALSE)
 	START_PROCESSING(SSobj, src)
 

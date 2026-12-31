@@ -142,9 +142,15 @@
 		if(prob(75))
 			target.emote("scream")
 		if(prob(75) && target.l_hand && target.l_hand.simulated && target.unEquip(target.l_hand))
-			target.visible_message(SPAN_DANGER("\The [target] drops what they were holding as their left hand spasms!"))
+			target.visible_message(
+				SPAN_DANGER("\The [target] drops what they were holding as their left hand spasms!"),
+				SPAN_DANGER("You drop what you were holding as your left hand spasms!")
+			)
 		if(prob(75) && target.r_hand && target.r_hand.simulated && target.unEquip(target.r_hand))
-			target.visible_message(SPAN_DANGER("\The [target] drops what they were holding as their right hand spasms!"))
+			target.visible_message(
+				SPAN_DANGER("\The [target] drops what they were holding as their right hand spasms!"),
+				SPAN_DANGER("You drop what you were holding as your right hand spasms!")
+			)
 		return TRUE
 
 /decl/psionic_power/coercion/mindslave

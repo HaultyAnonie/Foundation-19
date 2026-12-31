@@ -173,7 +173,12 @@
 	if(parent.follow_target && get_dist(parent, parent.follow_target) <= 1)
 		hug_timer++
 		if(hug_timer >= 50 && prob(10))
-			parent.visible_message(SPAN_NOTICE("[parent] hugs [parent.follow_target]'s leg!"))
+			parent.visible_message(
+				SPAN_NOTICE("[parent] hugs [parent.follow_target]'s leg!"),
+				SPAN_NOTICE("You hug [parent.follow_target]'s leg!"),
+				exclude_mobs = list(parent.follow_target)
+			)
+			parent.follow_target.show_message(SPAN_NOTICE("[parent] hugs your leg!"), VISIBLE_MESSAGE)
 			hug_timer = 0
 
 /datum/scp1048_behavior_system/proc/find_friend()
@@ -256,7 +261,10 @@
 	if(!parent || !body)
 		return
 	if(body.scp1048_harvests >= SCP1048_MAX_HARVESTS)
-		parent.visible_message(SPAN_WARNING("[parent] picks over [body], but finds nothing usable left."))
+		parent.visible_message(
+			SPAN_WARNING("[parent] picks over [body], but finds nothing usable left."),
+			SPAN_WARNING("You pick over [body], but find nothing usable left.")
+		)
 		return
 	body.scp1048_harvests++
 	collection_cooldown = world.time + collection_delay

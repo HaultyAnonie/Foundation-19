@@ -501,7 +501,10 @@
 		SCP_PLAYABLE
 	)
 
-	target.visible_message(SPAN_DANGER(SPAN_BOLD("The lifeless corpse of [target] begins to convulse violently!")))
+	target.visible_message(
+		SPAN_DANGER(SPAN_BOLD("The lifeless corpse of [target] begins to convulse violently!")),
+		SPAN_DANGER(SPAN_BOLD("Your lifeless corpse begins to convulse violently!"))
+	)
 	target.humanStageHandler.setStage("Pestilence", 0)
 
 	target.adjust_jitter(30 SECONDS)

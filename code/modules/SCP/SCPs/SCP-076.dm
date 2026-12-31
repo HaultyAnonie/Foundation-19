@@ -383,7 +383,7 @@
 /datum/action/scp076_battle_cry/Activate()
 	var/mob/living/scp076/S = owner
 	S.battle_cry_cooldown = world.time + 45 SECONDS
-	S.visible_message(SPAN_DANGER("[S] lets out a thunderous battle cry!"))
+	S.visible_message(SPAN_DANGER("[S] lets out a thunderous battle cry!"), SPAN_DANGER("You let out a thunderous battle cry!"))
 	playsound(S, 'sounds/hallucinations/growl2.ogg', 100, FALSE)
 	for(var/mob/living/carbon/human/H in view(5, S))
 		if(H == S || H.stat == DEAD)
@@ -427,7 +427,12 @@
 	if(!target || QDELETED(target))
 		S.throw_cooldown = 0
 		return
-	S.visible_message(SPAN_DANGER("[S] hurls the abyssal blade at [target]!"))
+	S.visible_message(
+		SPAN_DANGER("[S] hurls the abyssal blade at [target]!"),
+		SPAN_DANGER("You hurl the abyssal blade at [target]!"),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_DANGER("[S] hurls the abyssal blade at you!"), VISIBLE_MESSAGE)
 	playsound(S, 'sounds/weapons/bladeslice.ogg', 80, TRUE)
 	var/damage = 30 + (S.rage_meter * 0.2)
 	target.apply_damage(damage, BRUTE)
@@ -475,7 +480,12 @@
 	var/turf/target_turf = get_step(target, get_dir(target, S))
 	if(!target_turf || target_turf.density)
 		target_turf = get_turf(target)
-	S.visible_message(SPAN_DANGER("[S] leaps through the air towards [target]!"))
+	S.visible_message(
+		SPAN_DANGER("[S] leaps through the air towards [target]!"),
+		SPAN_DANGER("You leap through the air towards [target]!"),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_DANGER("[S] leaps through the air towards you!"), VISIBLE_MESSAGE)
 	playsound(S, 'sounds/effects/thud.ogg', 60, TRUE)
 	S.forceMove(target_turf)
 	var/damage = 25 + (S.rage_meter * 0.15)
@@ -500,7 +510,10 @@
 	var/mob/living/scp076/S = owner
 	S.rage_meter = max(S.rage_meter - 50, 0)
 	S.scp076_ai_berserk()
-	S.visible_message(SPAN_DANGER("[S] enters a berserk frenzy, eyes blazing with fury!"))
+	S.visible_message(
+		SPAN_DANGER("[S] enters a berserk frenzy, eyes blazing with fury!"),
+		SPAN_DANGER("You enter a berserk frenzy, your eyes blazing with fury!")
+	)
 
 /datum/action/scp076_focus
 	name = "Warrior's Focus"

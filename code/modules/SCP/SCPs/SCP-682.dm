@@ -306,7 +306,7 @@
 		to_chat(S, SPAN_WARNING("You are not ready to rampage again yet."))
 		return
 	S.rampage_cooldown = world.time + 30 SECONDS
-	S.visible_message(SPAN_DANGER("[S] goes on a rampage, lashing out at everything!"))
+	S.visible_message(SPAN_DANGER("[S] goes on a rampage, lashing out at everything!"), SPAN_DANGER("You go on a rampage, lashing out at everything!"))
 	playsound(S, 'sounds/weapons/punch1.ogg', 80, TRUE)
 	for(var/mob/living/L in range(2, S))
 		if(L != S)

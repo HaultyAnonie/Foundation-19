@@ -661,7 +661,7 @@ var/list/global/slot_flags_enumeration = list(
 	if(!istype(attacker))
 		return 0
 	attacker.apply_damage(force, damtype, attacker.hand ? BP_L_HAND : BP_R_HAND, used_weapon = src)
-	attacker.visible_message(SPAN_DANGER("[attacker] hurts \his hand on [src]!"))
+	attacker.visible_message(SPAN_DANGER("[attacker] hurts \his hand on [src]!"), SPAN_DANGER("You hurt your hand on [src]!"))
 	playsound(target, 'sounds/weapons/thudswoosh.ogg', 50, 1, -1)
 	playsound(target, hitsound, 50, 1, -1)
 	return 1

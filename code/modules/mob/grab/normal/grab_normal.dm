@@ -284,7 +284,12 @@
 	if(damage_flags & DAM_SHARP)
 		attacker.visible_message(SPAN_DANGER("[attacker] gores [target][istype(hat)? " with \the [hat]" : ""]!"))
 	else
-		attacker.visible_message(SPAN_DANGER("[attacker] thrusts \his head into [target]'s skull!"))
+		attacker.visible_message(
+			SPAN_DANGER("[attacker] thrusts \his head into [target]'s skull!"),
+			SPAN_DANGER("You thrust your head into [target]'s skull!"),
+			exclude_mobs = list(target)
+		)
+		target.show_message(SPAN_DANGER("[attacker] thrusts \his head into your skull!"), VISIBLE_MESSAGE)
 
 	var/armor = target.get_blocked_ratio(BP_HEAD, BRUTE, damage = 10)
 	target.apply_damage(damage, BRUTE, BP_HEAD, damage_flags)
@@ -292,7 +297,7 @@
 
 	if(armor < 0.5 && target.headcheck(BP_HEAD) && prob(damage))
 		target.apply_effect(20, PARALYZE)
-		target.visible_message(SPAN_DANGER("[target] [target.species.get_knockout_message(target)]"))
+		target.visible_message(SPAN_DANGER("[target] [target.species.get_knockout_message(target)]"), SPAN_DANGER("You have been knocked unconscious!"))
 
 	playsound(attacker.loc, SFX_SWING_HIT, 25, 1, -1)
 
@@ -314,9 +319,19 @@
 		return
 	switch(new_zone)
 		if(BP_MOUTH)
-			G.assailant.visible_message(SPAN_WARNING("\The [G.assailant] covers [G.affecting]'s mouth!"))
+			G.assailant.visible_message(
+				SPAN_WARNING("\The [G.assailant] covers [G.affecting]'s mouth!"),
+				SPAN_WARNING("You cover [G.affecting]'s mouth!"),
+				exclude_mobs = list(G.affecting)
+			)
+			G.affecting.show_message(SPAN_WARNING("\The [G.assailant] covers your mouth!"), VISIBLE_MESSAGE)
 		if(BP_EYES)
-			G.assailant.visible_message(SPAN_WARNING("\The [G.assailant] covers [G.affecting]'s eyes!"))
+			G.assailant.visible_message(
+				SPAN_WARNING("\The [G.assailant] covers [G.affecting]'s eyes!"),
+				SPAN_WARNING("You cover [G.affecting]'s eyes!"),
+				exclude_mobs = list(G.affecting)
+			)
+			G.affecting.show_message(SPAN_WARNING("\The [G.assailant] covers your eyes!"), VISIBLE_MESSAGE)
 
 
 /datum/grab/normal/check_special_target(obj/item/grab/G)

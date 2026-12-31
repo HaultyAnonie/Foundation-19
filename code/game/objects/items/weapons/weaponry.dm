@@ -39,7 +39,12 @@
 		return
 
 	if(GLOB.cult && iscultist(M))
-		M.visible_message(SPAN_NOTICE("\The [user] waves \the [src] over \the [M]'s head."))
+		M.visible_message(
+			SPAN_NOTICE("\The [user] waves \the [src] over \the [M]'s head."),
+			SPAN_NOTICE("\The [user] waves \the [src] over your head."),
+			exclude_mobs = list(user)
+		)
+		user.show_message(SPAN_NOTICE("You wave \the [src] over \the [M]'s head."), VISIBLE_MESSAGE)
 		GLOB.cult.offer_uncult(M)
 		return
 

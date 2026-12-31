@@ -191,7 +191,7 @@ GLOBAL_LIST_INIT(scp_countermeasure_registry, list(
 			var/mob/living/M = A
 			if(istype(M))
 				M.adjustBruteLoss(100)
-				M.visible_message(SPAN_DANGER("\The [M] recoils in agony as the light scorches it!"))
+				M.visible_message(SPAN_DANGER("\The [M] recoils in agony as the light scorches it!"), SPAN_DANGER("You recoil in agony as the light scorches you!"))
 				if(A.SCP && A.SCP.research)
 					A.SCP.research.add_research_points(25, "countermeasure_deployment")
 	qdel(src)

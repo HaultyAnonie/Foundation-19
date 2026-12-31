@@ -54,10 +54,20 @@
 
 		if(I_HELP)
 			if (health > 0)
-				M.visible_message(SPAN_NOTICE("[M] [response_help] \the [src]."))
+				M.visible_message(
+					SPAN_NOTICE("[M] [response_help] \the [src]."),
+					SPAN_NOTICE("You [second_person_verb(response_help)] \the [src]."),
+					exclude_mobs = list(src)
+				)
+				show_message(SPAN_NOTICE("[M] [response_help] you."), VISIBLE_MESSAGE)
 
 		if(I_DISARM)
-			M.visible_message(SPAN_NOTICE("[M] [response_disarm] \the [src]."))
+			M.visible_message(
+				SPAN_NOTICE("[M] [response_disarm] \the [src]."),
+				SPAN_NOTICE("You [second_person_verb(response_disarm)] \the [src]."),
+				exclude_mobs = list(src)
+			)
+			show_message(SPAN_NOTICE("[M] [response_disarm] you."), VISIBLE_MESSAGE)
 			M.do_attack_animation(src)
 
 		if(I_HURT)
@@ -72,7 +82,12 @@
 					adjustBleedTicks(dealt_damage)
 
 			adjustBruteLoss(dealt_damage)
-			M.visible_message(SPAN_WARNING("[M] [harm_verb] \the [src]!"))
+			M.visible_message(
+				SPAN_WARNING("[M] [harm_verb] \the [src]!"),
+				SPAN_WARNING("You [second_person_verb(harm_verb)] \the [src]!"),
+				exclude_mobs = list(src)
+			)
+			show_message(SPAN_WARNING("[M] [harm_verb] you!"), VISIBLE_MESSAGE)
 			M.do_attack_animation(src)
 
 			if(M)
@@ -144,7 +159,12 @@
 
 /mob/living/simple_animal/hit_with_weapon(obj/item/O, mob/living/user, effective_force, hit_zone)
 
-	visible_message(SPAN_DANGER("\The [src] has been attacked with \the [O] by [user]!"))
+	visible_message(
+		SPAN_DANGER("\The [src] has been attacked with \the [O] by [user]!"),
+		SPAN_DANGER("You have been attacked with \the [O] by [user]!"),
+		exclude_mobs = list(user)
+	)
+	user.show_message(SPAN_DANGER("You have attacked \the [src] with \the [O]!"), VISIBLE_MESSAGE)
 
 	if(O.force <= resistance)
 		to_chat(user, SPAN_DANGER("This weapon is ineffective; it does no damage."))

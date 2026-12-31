@@ -482,7 +482,7 @@
 		if(ORION_TRAIL_GAMEOVER)
 			to_chat(usr, SPAN_DANGER("<font size=3>You're never going to make it to Orion...</font>"))
 			var/mob/living/M = usr
-			M.visible_message("\The [M] starts rapidly deteriorating.")
+			M.visible_message("\The [M] starts rapidly deteriorating.", "You start rapidly deteriorating.")
 			SStgui.close_user_uis(M, src)
 			for(var/i=0;i<10;i++)
 				sleep(10)

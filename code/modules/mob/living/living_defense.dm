@@ -187,7 +187,12 @@
 				Weaken(rand(2, 4))
 			if(M.skill_fail_prob(SKILL_HAULING, 100))
 				M.Weaken(rand(3, 6))
-		M.visible_message(SPAN_DANGER("\The [M] collides with \the [src]!"))
+		M.visible_message(
+			SPAN_DANGER("\The [M] collides with \the [src]!"),
+			SPAN_DANGER("You collide with \the [src]!"),
+			exclude_mobs = list(src)
+		)
+		show_message(SPAN_DANGER("\The [M] collides with you!"), VISIBLE_MESSAGE)
 
 	if (!aura_check(AURA_TYPE_THROWN, AM, TT))
 		return
