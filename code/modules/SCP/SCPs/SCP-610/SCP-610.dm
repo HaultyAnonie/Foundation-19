@@ -728,7 +728,7 @@
 		scp610_infect(L, 8)
 
 /turf/open/flesh/attackby(obj/item/I, mob/user, params)
-	user.visible_message(SPAN_NOTICE("[user] scorches [src] with [I]!"))
+	user.visible_message(SPAN_NOTICE("[user] scorches [src] with [I]!"), SPAN_NOTICE("You scorch [src] with [I]!"))
 	ChangeTurf(/turf/simulated/floor/tiled)
 	return
 

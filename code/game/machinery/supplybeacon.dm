@@ -42,7 +42,7 @@
 			to_chat(user, SPAN_WARNING("This device must be placed over an exposed cable."))
 			return
 		anchored = !anchored
-		user.visible_message(SPAN_NOTICE("\The [user] [anchored ? "secures" : "unsecures"] \the [src]."))
+		user.visible_message(SPAN_NOTICE("\The [user] [anchored ? "secures" : "unsecures"] \the [src]."), SPAN_NOTICE("You [anchored ? "secure" : "unsecure"] \the [src]."))
 		playsound(src.loc, 'sounds/items/Ratchet.ogg', 50, 1)
 		return
 	return ..()

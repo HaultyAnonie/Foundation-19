@@ -55,12 +55,12 @@ var/list/floor_light_cache = list()
 /obj/machinery/floor_light/physical_attack_hand(mob/user)
 	if(user.a_intent == I_HURT && !issmall(user))
 		if(!isnull(damaged) && !(stat & BROKEN))
-			visible_message(SPAN_DANGER("\The [user] smashes \the [src]!"))
+			user.visible_message(SPAN_DANGER("\The [user] smashes \the [src]!"), SPAN_DANGER("You smash \the [src]!"))
 			playsound(src, SFX_SHATTER, 70, 1)
 			show_sound_effect(src.loc, soundicon = SFX_ICON_JAGGED)
 			set_broken(TRUE)
 		else
-			visible_message(SPAN_DANGER("\The [user] attacks \the [src]!"))
+			user.visible_message(SPAN_DANGER("\The [user] attacks \the [src]!"), SPAN_DANGER("You attack \the [src]!"))
 			playsound(src.loc, 'sounds/effects/Glasshit.ogg', 75, 1)
 			show_sound_effect(src.loc, soundicon = SFX_ICON_SMALL)
 			if(isnull(damaged)) damaged = 0
@@ -75,7 +75,8 @@ var/list/floor_light_cache = list()
 
 	var/on = (use_power == POWER_USE_ACTIVE)
 	update_use_power(on ? POWER_USE_OFF : POWER_USE_ACTIVE)
-	visible_message(SPAN_NOTICE("\The [user] turns \the [src] [!on ? "on" : "off"]."))
+	visible_message(SPAN_NOTICE("\The [user] turns \the [src] [!on ? "on" : "off"]."), exclude_mobs = list(user))
+	to_chat(user, SPAN_NOTICE("You turn \the [src] [!on ? "on" : "off"]."))
 	queue_icon_update()
 	return TRUE
 

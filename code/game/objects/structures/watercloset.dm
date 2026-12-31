@@ -118,7 +118,11 @@
 
 /obj/structure/hygiene/toilet/attack_hand(mob/living/user)
 	if(swirlie)
-		usr.visible_message(SPAN_DANGER("[user] slams the toilet seat onto [swirlie.name]'s head!"), SPAN_NOTICE("You slam the toilet seat onto [swirlie.name]'s head!"), "You hear reverberating porcelain.")
+		if(user == swirlie) // a grab can be on yourself~
+			user.visible_message(SPAN_DANGER("\The [user] slams the toilet seat onto their own head!"), SPAN_DANGER("You slam the toilet seat onto your own head!"))
+		else
+			user.visible_message(SPAN_DANGER("\The [user] slams the toilet seat onto \the [swirlie]'s head!"), SPAN_DANGER("You slam the toilet seat onto \the [swirlie]'s head!"), blind_message = "You hear reverberating porcelain.", exclude_mobs = list(swirlie))
+			swirlie.show_message(SPAN_DANGER("\The [user] slams the toilet seat onto your head!"), VISIBLE_MESSAGE, "You hear reverberating porcelain.", AUDIBLE_MESSAGE)
 		swirlie.adjustBruteLoss(8)
 		return
 
@@ -202,7 +206,11 @@
 			if(!GM.loc == get_turf(src))
 				to_chat(user, SPAN_WARNING("[GM.name] needs to be on the urinal."))
 				return
-			user.visible_message(SPAN_DANGER("[user] slams [GM.name] into the [src]!"))
+			if(user == GM) // a grab can be on yourself~
+				user.visible_message(SPAN_DANGER("\The [user] slams into \the [src]!"), SPAN_DANGER("You slam yourself into \the [src]!"))
+			else
+				user.visible_message(SPAN_DANGER("\The [user] slams \the [GM] into \the [src]!"), SPAN_DANGER("You slam \the [GM] into \the [src]!"), exclude_mobs = list(GM))
+				GM.show_message(SPAN_DANGER("\The [user] slams you into \the [src]!"), VISIBLE_MESSAGE)
 			GM.adjustBruteLoss(8)
 	. = ..()
 
@@ -365,7 +373,7 @@
 		to_chat(usr, SPAN_WARNING("\The [thing] is empty."))
 		return
 	// Clear the vessel.
-	visible_message(SPAN_NOTICE("\The [usr] tips the contents of \the [thing] into \the [src]."))
+	usr.visible_message(SPAN_NOTICE("\The [usr] tips the contents of \the [thing] into \the [src]."), SPAN_NOTICE("You tip the contents of \the [thing] into \the [src]."))
 	thing.reagents.clear_reagents()
 	thing.update_icon()
 
@@ -530,7 +538,7 @@
 	if (usr.incapacitated())
 		return
 	if(sheets > 0)
-		visible_message("\The [usr] tears a sheet from \the [src].", "You tear a sheet from \the [src].")
+		usr.visible_message("\The [usr] tears a sheet from \the [src].", "You tear a sheet from \the [src].")
 		var/obj/item/paper/crumpled/bog/C =  new(loc)
 		usr.put_in_hands(C)
 		sheets--
@@ -563,7 +571,7 @@
 	else
 		playsound(src.loc, 'sounds/effects/closet_close.ogg', 20, 1)
 
-	user.visible_message(SPAN_NOTICE("\The [user] has [open ? "opened" : "closed"] the faucet."))
+	user.visible_message(SPAN_NOTICE("\The [user] has [open ? "opened" : "closed"] the faucet."), SPAN_NOTICE("You [open ? "open" : "close"] the faucet."))
 	update_icon()
 
 /obj/structure/hygiene/faucet/on_update_icon()

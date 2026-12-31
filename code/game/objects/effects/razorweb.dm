@@ -77,7 +77,7 @@
 	qdel_self()
 
 /obj/effect/razorweb/attack_hand(mob/living/user)
-	user.visible_message(SPAN_DANGER("\The [user] yanks on \the [src]!"))
+	user.visible_message(SPAN_DANGER("\The [user] yanks on \the [src]!"), SPAN_DANGER("You yank on \the [src]!"))
 	entangle(user, TRUE)
 	qdel_self()
 
@@ -85,7 +85,7 @@
 
 	var/destroy_self
 	if(thing.force)
-		visible_message(SPAN_DANGER("\The [user] breaks \the [src] with \the [thing]!"))
+		user.visible_message(SPAN_DANGER("\The [user] breaks \the [src] with \the [thing]!"), SPAN_DANGER("You break \the [src] with \the [thing]!"))
 		destroy_self = TRUE
 
 	if(prob(15) && user.unEquip(thing))
@@ -112,10 +112,11 @@
 	var/mob/living/M = unbuckle_mob()
 	if(M)
 		if(M != user)
-			visible_message(SPAN_NOTICE("\The [user] drags \the [M] free of \the [src]!"))
+			user.visible_message(SPAN_NOTICE("\The [user] drags \the [M] free of \the [src]!"), SPAN_NOTICE("You drag \the [M] free of \the [src]!"), exclude_mobs = list(M))
+			M.show_message(SPAN_NOTICE("\The [user] drags you free of \the [src]!"), VISIBLE_MESSAGE)
 			entangle(user, silent = TRUE)
 		else
-			visible_message(SPAN_NOTICE("\The [M] writhes free of \the [src]!"))
+			user.visible_message(SPAN_NOTICE("\The [user] writhes free of \the [src]!"), SPAN_NOTICE("You writhe free of \the [src]!"))
 		entangle(M, silent = TRUE)
 		add_fingerprint(user)
 	return M

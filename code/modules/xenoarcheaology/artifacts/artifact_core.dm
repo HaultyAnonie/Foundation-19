@@ -901,11 +901,11 @@ GLOBAL_LIST_EMPTY(anomalous_artifacts)
 		F.attach_to_artifact(src, user)
 		return TRUE
 	if(isMultitool(W))
-		user.visible_message(SPAN_NOTICE("\The [user] passes \the [W] over \the [src]."))
+		user.visible_message(SPAN_NOTICE("\The [user] passes \the [W] over \the [src]."), SPAN_NOTICE("You pass \the [W] over \the [src]."))
 		artifact_stimulus("elec", 1000)
 		return TRUE
 	if(isWelder(W))
-		user.visible_message(SPAN_NOTICE("\The [user] applies heat from \the [W] to \the [src]."))
+		user.visible_message(SPAN_NOTICE("\The [user] applies heat from \the [W] to \the [src]."), SPAN_NOTICE("You apply heat from \the [W] to \the [src]."))
 		artifact_stimulus("heat", 400)
 		return TRUE
 	if(W.force)
@@ -995,7 +995,7 @@ GLOBAL_LIST_EMPTY(anomalous_artifacts)
 	var/datum/artifact_core/A = artifact_core
 	artifact_stimulus(issilicon(user) ? "silitouch" : "carbtouch", 1)
 	artifact_stimulus("force", 1)
-	user.visible_message(SPAN_NOTICE("\The [user] touches \the [src]."))
+	user.visible_message(SPAN_NOTICE("\The [user] touches \the [src]."), SPAN_NOTICE("You touch \the [src]."))
 	if(length(A.touch_descriptors))
 		to_chat(user, pick(A.touch_descriptors))
 	else

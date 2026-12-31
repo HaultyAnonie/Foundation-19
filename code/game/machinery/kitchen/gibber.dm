@@ -87,7 +87,7 @@
 	else if(istype(W, /obj/item/organ))
 		if(!user.unEquip(W))
 			return
-		user.visible_message(SPAN_DANGER("\The [user] feeds \the [W] into \the [src], obliterating it."))
+		user.visible_message(SPAN_DANGER("\The [user] feeds \the [W] into \the [src], obliterating it."), SPAN_DANGER("You feed \the [W] into \the [src], obliterating it."))
 		qdel(W)
 	else
 		return ..()

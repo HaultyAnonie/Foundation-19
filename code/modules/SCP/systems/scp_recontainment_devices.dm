@@ -89,7 +89,7 @@
 /obj/machinery/scp3199_cryo_unit/attackby(obj/item/I, mob/user, params)
 	if(istype(I, /obj/item/scp3199_egg))
 		I.forceMove(src)
-		visible_message(SPAN_NOTICE("[user] places the egg into the cryogenic storage unit."))
+		user.visible_message(SPAN_NOTICE("[user] places the egg into the cryogenic storage unit."), SPAN_NOTICE("You place the egg into the cryogenic storage unit."))
 		var/obj/item/scp3199_egg/egg = I
 		egg.hatching_cooldown = -1
 		hook_scp_recontainment("3199", list(user))

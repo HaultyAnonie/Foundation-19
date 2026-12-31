@@ -90,7 +90,7 @@
 		tank.forceMove(src)
 	breather.drop_from_inventory(contained, src)
 	if(user)
-		visible_message(SPAN_NOTICE("\The [user] detaches \the [contained] and it rapidly retracts back into \the [src]!"))
+		user.visible_message(SPAN_NOTICE("\The [user] detaches \the [contained] and it rapidly retracts back into \the [src]!"), SPAN_NOTICE("You detach \the [contained] and it rapidly retracts back into \the [src]!"))
 	else
 		visible_message(SPAN_NOTICE("\The [contained] rapidly retracts back into \the [src]!"))
 	if(breather.internals)

@@ -163,7 +163,7 @@
 		var/mob/living/carbon/human/H = user
 		if(H.species.can_shred(H))
 			playsound(src.loc, 'sounds/effects/Glasshit.ogg', 75, 1)
-			visible_message(SPAN_DANGER("[user] smashes against the [src.name]."), 1)
+			user.visible_message(SPAN_DANGER("\The [user] smashes against \the [src]."), SPAN_DANGER("You smash against \the [src]."))
 			take_damage(25)
 			return TRUE
 

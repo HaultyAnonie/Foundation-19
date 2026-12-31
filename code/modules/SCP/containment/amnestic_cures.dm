@@ -158,7 +158,11 @@
 	dispense_cooldown = world.time + dispense_cooldown_time
 	use_stock(selected_class)
 	apply_amnestic_effects(target, selected_class)
-	visible_message(SPAN_NOTICE("[user] administers [selected_class] amnestics to [target] from [src]."))
+	if(user == target)
+		user.visible_message(SPAN_NOTICE("[user] takes [selected_class] amnestics from [src]."), SPAN_NOTICE("You take [selected_class] amnestics from [src]."))
+	else
+		user.visible_message(SPAN_NOTICE("[user] administers [selected_class] amnestics to [target] from [src]."), SPAN_NOTICE("You administer [selected_class] amnestics to [target] from [src]."), exclude_mobs = list(target))
+		target.show_message(SPAN_NOTICE("[user] administers [selected_class] amnestics to you from [src]."), VISIBLE_MESSAGE)
 	playsound(src, 'sounds/machines/defib_zap.ogg', 50, TRUE)
 	log_game("[key_name(user)] administered [selected_class] amnestics to [key_name(target)]")
 	return TRUE

@@ -292,7 +292,7 @@
 	user.setClickCooldown(CLICK_CD_ATTACK)
 	if(MUTATION_HULK in user.mutations)
 		user.say(pick(";RAAAAAAAARGH!", ";HNNNNNNNNNGGGGGGH!", ";GWAAAAAAAARRRHHH!", "NNNNNNNNGGGGGGGGHH!", ";AAAAAAARRRGH!"))
-		user.visible_message(SPAN_DANGER("[user] smashes through [src]!"))
+		user.visible_message(SPAN_DANGER("[user] smashes through [src]!"), SPAN_DANGER("You smash through \the [src]!"))
 		user.do_attack_animation(src)
 		shatter()
 	else if(MUTATION_FERAL in user.mutations)
@@ -331,12 +331,12 @@
 	if(!damage)
 		return
 	if(can_damage_health(damage, BRUTE))
-		visible_message(SPAN_DANGER("[user] [attack_verb] into [src]!"))
+		user.visible_message(SPAN_DANGER("[user] [attack_verb] into [src]!"), SPAN_DANGER("You attack \the [src]!"))
 		playsound(loc, 'sounds/effects/Glasshit.ogg', 100, 1)
 		show_sound_effect(get_turf(src))
 		damage_health(damage, BRUTE)
 	else
-		visible_message(SPAN_NOTICE("\The [user] bonks \the [src] harmlessly."))
+		user.visible_message(SPAN_NOTICE("\The [user] bonks \the [src] harmlessly."), SPAN_NOTICE("You bonk \the [src] harmlessly."))
 	return 1
 
 /obj/structure/window/do_simple_ranged_interaction(mob/user)

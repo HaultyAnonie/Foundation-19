@@ -199,7 +199,7 @@ By design, d1 is the smallest direction and d2 is the highest
 
 	new/obj/item/stack/cable_coil(T, (src.d1 ? 2 : 1), color)
 
-	visible_message(SPAN_WARNING("[user] cuts the cable."))
+	user.visible_message(SPAN_WARNING("[user] cuts the cable."), SPAN_WARNING("You cut the cable."))
 
 	if(HasBelow(z))
 		for(var/turf/turf in GetBelow(src))

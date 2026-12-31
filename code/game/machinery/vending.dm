@@ -227,7 +227,7 @@
 		to_chat(usr, "[icon2html(cashmoney, usr)] <span class='warning'>That is not enough money.</span>")
 		return 0
 
-	visible_message(SPAN_INFO("\The [usr] inserts some cash into \the [src]."))
+	usr.visible_message(SPAN_INFO("\The [usr] inserts some cash into \the [src]."), SPAN_INFO("You insert some cash into \the [src]."))
 	cashmoney.worth -= currently_vending.price
 
 	if(cashmoney.worth <= 0)
@@ -246,7 +246,7 @@
  * successful, 0 if failed.
  */
 /obj/machinery/vending/proc/pay_with_ewallet(obj/item/spacecash/ewallet/wallet)
-	visible_message(SPAN_INFO("\The [usr] swipes \the [wallet] through \the [src]."))
+	usr.visible_message(SPAN_INFO("\The [usr] swipes \the [wallet] through \the [src]."), SPAN_INFO("You swipe \the [wallet] through \the [src]."))
 	if(currently_vending.price > wallet.worth)
 		src.status_message = "Insufficient funds on chargecard."
 		src.status_error = 1
@@ -264,9 +264,9 @@
  */
 /obj/machinery/vending/proc/pay_with_card(obj/item/card/id/I, obj/item/ID_container)
 	if(I==ID_container || ID_container == null)
-		visible_message(SPAN_INFO("\The [usr] swipes \the [I] through \the [src]."))
+		usr.visible_message(SPAN_INFO("\The [usr] swipes \the [I] through \the [src]."), SPAN_INFO("You swipe \the [I] through \the [src]."))
 	else
-		visible_message(SPAN_INFO("\The [usr] swipes \the [ID_container] through \the [src]."))
+		usr.visible_message(SPAN_INFO("\The [usr] swipes \the [ID_container] through \the [src]."), SPAN_INFO("You swipe \the [ID_container] through \the [src]."))
 	var/datum/money_account/customer_account = get_account(I.associated_account_number)
 	if (!customer_account)
 		src.status_message = "Error: Unable to access account. Please contact technical support if problem persists."

@@ -572,7 +572,7 @@
 		if(C.id_tag)
 			id_tag = C.id_tag
 			playsound(src.loc, 'sounds/machines/twobeep.ogg', 100, 1)
-			user.visible_message(SPAN_NOTICE("\The [user] changes \the [src]'s tag."))
+			user.visible_message(SPAN_NOTICE("\The [user] changes \the [src]'s tag."), SPAN_NOTICE("You change \the [src]'s tag."))
 
 
 /obj/structure/disposalpipe/diversion_junction/nextdir(fromdir, sortTag)

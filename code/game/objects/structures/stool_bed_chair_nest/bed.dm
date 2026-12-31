@@ -241,7 +241,7 @@
 		..()
 
 /obj/structure/bed/roller/proc/collapse()
-	visible_message("[usr] collapses [src].")
+	usr.visible_message("[usr] collapses [src].", "You collapse [src].")
 	new item_form_type(get_turf(src))
 	qdel(src)
 

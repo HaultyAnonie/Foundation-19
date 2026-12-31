@@ -136,7 +136,8 @@
 	if (C == user)
 		user.visible_message("[user] climbs on \the [src].","You climb on \the [src].")
 	else
-		visible_message(SPAN_NOTICE("\The [C] has been laid on \the [src] by [user]."))
+		user.visible_message(SPAN_NOTICE("\The [user] lays \the [C] on \the [src]."), SPAN_NOTICE("You lay \the [C] on \the [src]."), exclude_mobs = list(C))
+		C.show_message(SPAN_NOTICE("\The [user] lays you on \the [src]."), VISIBLE_MESSAGE)
 	if (C.client)
 		C.client.perspective = EYE_PERSPECTIVE
 		C.client.eye = src
