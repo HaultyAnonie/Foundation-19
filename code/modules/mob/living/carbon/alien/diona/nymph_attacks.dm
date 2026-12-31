@@ -49,7 +49,13 @@
 		// don't want to touch that pile.
 
 		if(istype(A, /obj/machinery/seed_storage))
-			visible_message(SPAN_DANGER("\The [src] headbutts \the [A]!"))
+			var/mob/A_mob = ismob(A) && A != src ? A : null // null unless it is another mob~
+			visible_message(
+				SPAN_DANGER("\The [src] headbutts \the [A]!"),
+				SPAN_DANGER("You headbutt \the [A]!"),
+				exclude_mobs = list(A_mob)
+			)
+			A_mob?.show_message(SPAN_DANGER("\The [src] headbutts you!"), VISIBLE_MESSAGE)
 			var/obj/machinery/seed_storage/G = A
 			if(LAZYLEN(G.piles))
 				var/datum/seed_pile/pile = pick(G.piles)
@@ -72,7 +78,13 @@
 
 	if(istype(A, /mob))
 		if(src != A && !gestalt_with(A))
-			visible_message(SPAN_NOTICE("\The [src] butts its head into \the [A]."))
+			var/mob/A_mob = ismob(A) && A != src ? A : null // null unless it is another mob~
+			visible_message(
+				SPAN_NOTICE("\The [src] butts its head into \the [A]."),
+				SPAN_NOTICE("You butt your head into \the [A]."),
+				exclude_mobs = list(A_mob)
+			)
+			A_mob?.show_message(SPAN_NOTICE("\The [src] butts its head into you."), VISIBLE_MESSAGE)
 		return
 
 	. = ..()
@@ -80,7 +92,13 @@
 /mob/living/carbon/alien/diona/RangedAttack(atom/A, params)
 	if((a_intent == I_HURT || a_intent == I_GRAB) && holding_item)
 		setClickCooldown(CLICK_CD_ATTACK)
-		visible_message(SPAN_DANGER("\The [src] spits \a [holding_item] at \the [A]!"))
+		var/mob/A_mob = ismob(A) && A != src ? A : null // null unless it is another mob~
+		visible_message(
+			SPAN_DANGER("\The [src] spits \a [holding_item] at \the [A]!"),
+			SPAN_DANGER("You spit \a [holding_item] at \the [A]!"),
+			exclude_mobs = list(A_mob)
+		)
+		A_mob?.show_message(SPAN_DANGER("\The [src] spits \a [holding_item] at you!"), VISIBLE_MESSAGE)
 		var/atom/movable/temp = holding_item
 		unEquip(holding_item)
 		if(temp)

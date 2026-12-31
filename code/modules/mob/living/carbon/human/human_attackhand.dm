@@ -54,7 +54,13 @@
 			var/damage = rand(0, 9)
 			if(!damage)
 				playsound(loc, 'sounds/weapons/punchmiss.ogg', 25, 1, -1)
-				visible_message(SPAN_DANGER("\The [H] has attempted to punch \the [src]!"))
+				visible_message(
+					SPAN_DANGER("\The [H] has attempted to punch \the [src]!"),
+					SPAN_DANGER("\The [H] has attempted to punch you!"),
+					exclude_mobs = H == src ? null : list(H)
+				)
+				if(H != src)
+					H.show_message(SPAN_DANGER("You have attempted to punch \the [src]!"), VISIBLE_MESSAGE)
 				return 0
 			var/obj/item/organ/external/affecting = get_organ(ran_zone(H.zone_sel.selecting))
 
@@ -63,12 +69,24 @@
 
 			playsound(loc, SFX_PUNCH, 25, 1, -1)
 
-			visible_message(SPAN_DANGER("[H] has punched \the [src]!"))
+			visible_message(
+				SPAN_DANGER("[H] has punched \the [src]!"),
+				SPAN_DANGER("[H] has punched you!"),
+				exclude_mobs = H == src ? null : list(H)
+			)
+			if(H != src)
+				H.show_message(SPAN_DANGER("You have punched \the [src]!"), VISIBLE_MESSAGE)
 
 			apply_damage(damage, PAIN, affecting)
 			ai_react_to_attack(H)
 			if(damage >= 9)
-				visible_message(SPAN_DANGER("[H] has weakened \the [src]!"))
+				visible_message(
+					SPAN_DANGER("[H] has weakened \the [src]!"),
+					SPAN_DANGER("[H] has weakened you!"),
+					exclude_mobs = H == src ? null : list(H)
+				)
+				if(H != src)
+					H.show_message(SPAN_DANGER("You have weakened \the [src]!"), VISIBLE_MESSAGE)
 				var/armor_block = 100 * get_blocked_ratio(affecting, BRUTE, damage = damage)
 				apply_effect(4, WEAKEN, armor_block)
 
@@ -349,7 +367,13 @@
 	if(!damage || !istype(user))
 		return
 	admin_attack_log(user, src, "Attacked their victim", "Was attacked", "has [attack_message]")
-	src.visible_message(SPAN_DANGER("[user] has [attack_message] [src]!"))
+	src.visible_message(
+		SPAN_DANGER("[user] has [attack_message] [src]!"),
+		SPAN_DANGER("[user] has [attack_message] you!"),
+		exclude_mobs = user == src ? null : list(user)
+	)
+	if(user != src)
+		user.show_message(SPAN_DANGER("You have [attack_message] [src]!"), VISIBLE_MESSAGE)
 	user.do_attack_animation(src)
 
 	var/dam_zone = pick(organs_by_name)

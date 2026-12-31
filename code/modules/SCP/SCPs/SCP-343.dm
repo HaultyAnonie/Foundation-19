@@ -271,7 +271,10 @@
 	if(!T)
 		return
 	var/obj/item/I = new path(T)
-	visible_message(SPAN_NOTICE("\The [src] gestures, and \a [I] simply appears out of nothing."))
+	visible_message(
+		SPAN_NOTICE("\The [src] gestures, and \a [I] simply appears out of nothing."),
+		SPAN_NOTICE("You gesture, and \a [I] simply appears out of nothing.")
+	)
 	hook_scp_interaction("343", src, "conjured [I.name]")
 
 /mob/living/carbon/human/scp343/verb/cleanse()
@@ -311,6 +314,6 @@
 		to_chat(src, SPAN_WARNING("There is nowhere to step to."))
 		return
 	var/turf/dest = pick(candidates)
-	visible_message(SPAN_NOTICE("\The [src] simply... steps out of reality."))
+	visible_message(SPAN_NOTICE("\The [src] simply... steps out of reality."), SPAN_NOTICE("You simply... step out of reality."))
 	forceMove(dest)
-	visible_message(SPAN_NOTICE("\The [src] steps back into reality nearby."))
+	visible_message(SPAN_NOTICE("\The [src] steps back into reality nearby."), SPAN_NOTICE("You step back into reality nearby."))

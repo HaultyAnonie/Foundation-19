@@ -99,8 +99,12 @@
 		network_node2.update = 1
 
 	if (usr)
-		visible_message(SPAN_WARNING("\The [usr] opens \the [src]."), range = 5, exclude_mobs = list(usr))
-		to_chat(usr, SPAN_WARNING("You open \the [src]."))
+		usr.visible_message(
+			SPAN_WARNING("\The [usr] opens \the [src]."),
+			SPAN_WARNING("You open \the [src]."),
+			range = 5,
+			exclude_mobs = list(usr)
+		)
 
 	return 1
 
@@ -119,8 +123,12 @@
 	build_network()
 
 	if (usr)
-		visible_message(SPAN_WARNING("\The [usr] closes \the [src]."), range = 5, exclude_mobs = list(usr))
-		to_chat(usr, SPAN_WARNING("You close \the [src]."))
+		usr.visible_message(
+			SPAN_WARNING("\The [usr] closes \the [src]."),
+			SPAN_WARNING("You close \the [src]."),
+			range = 5,
+			exclude_mobs = list(usr)
+		)
 
 	return 1
 

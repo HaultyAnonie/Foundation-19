@@ -352,7 +352,10 @@ var/list/Tier4Runes = list(
 	return
 
 /mob/living/carbon/human/message_cult_communicate()
-	visible_message(SPAN_WARNING("\The [src] cuts \his finger and starts drawing on the back of \his hand."))
+	visible_message(
+		SPAN_WARNING("\The [src] cuts \his finger and starts drawing on the back of \his hand."),
+		SPAN_WARNING("You cut your finger and start drawing on the back of your hand.")
+	)
 
 /mob/proc/obscure()
 	set category = "Cult Magic"

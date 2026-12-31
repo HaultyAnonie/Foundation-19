@@ -86,7 +86,12 @@
 			continue
 		if(ismob(M) && M.SCP.research && M.SCP.research.containment_status == SCP_BREACHED)
 			if(prob(10))
-				visible_message(SPAN_NOTICE("[src] nuzzles against [M] soothingly!"))
+				visible_message(
+					SPAN_NOTICE("[src] nuzzles against [M] soothingly!"),
+					SPAN_NOTICE("You nuzzle against [M] soothingly!"),
+					exclude_mobs = list(M)
+				)
+				M.show_message(SPAN_NOTICE("[src] nuzzles against you soothingly!"), VISIBLE_MESSAGE)
 				if(iscarbon(M))
 					var/mob/living/carbon/LM = M
 					LM.adjust_hallucination(-10, 0)

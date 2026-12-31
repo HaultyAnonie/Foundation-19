@@ -402,9 +402,9 @@
 	for(var/obj/item/integrated_circuit/input/S in assembly_components)
 		if(S.sense(target,user,proximity))
 			if(proximity)
-				visible_message(SPAN_NOTICE("\The [user] waves \the [src] around \the [target]."))
+				user.visible_message(SPAN_NOTICE("\The [user] waves \the [src] around \the [target]."), SPAN_NOTICE("You wave \the [src] around \the [target]."))
 			else
-				visible_message(SPAN_NOTICE("\The [user] points \the [src] towards \the [target]."))
+				user.visible_message(SPAN_NOTICE("\The [user] points \the [src] towards \the [target]."), SPAN_NOTICE("You point \the [src] towards \the [target]."))
 
 
 /obj/item/device/electronic_assembly/attackby(obj/item/I, mob/living/user)

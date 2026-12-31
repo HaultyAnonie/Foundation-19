@@ -304,7 +304,7 @@
 	for(var/turf/b in range(1, T))
 		new /obj/effect/temp_visual/sparkle(b)
 	SLEEP_CHECK_DEATH(5)
-	visible_message(SPAN_DANGER("[src] blinks away!"))
+	visible_message(SPAN_DANGER("[src] blinks away!"), SPAN_DANGER("You blink away!"))
 	for(var/turf/b in range(1, T))
 		new /obj/effect/temp_visual/smoke(b)
 		for(var/mob/living/H in b)

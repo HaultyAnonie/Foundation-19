@@ -350,7 +350,12 @@
 			if(ismonkey(L))
 				nutr = round(max_satiety * 0.05)
 			playsound(src, 'sounds/scp/2427/consume.ogg', rand(15, 35), TRUE)
-			visible_message(SPAN_DANGER("[src] consumes [L]!"))
+			visible_message(
+				SPAN_DANGER("[src] consumes [L]!"),
+				SPAN_DANGER("You consume [L]!"),
+				exclude_mobs = list(L)
+			)
+			L.show_message(SPAN_DANGER("[src] consumes you!"), VISIBLE_MESSAGE)
 			L.gib()
 			AdjustSatiety(nutr)
 			adjustBruteLoss(-nutr * 1.5) // PLEASE never set this above 1.5x; else 2427 can easily push through blockades due to how efficient this was before.

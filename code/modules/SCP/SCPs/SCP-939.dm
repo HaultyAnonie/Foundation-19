@@ -483,7 +483,12 @@
 		target = input(src, "Choose a sound to pounce on:", "Pounce") as null|anything in candidates
 	if(!target || QDELETED(target))
 		return
-	visible_message(SPAN_DANGER("[src] leaps at [target] with terrifying speed!"))
+	visible_message(
+		SPAN_DANGER("[src] leaps at [target] with terrifying speed!"),
+		SPAN_DANGER("You leap at [target] with terrifying speed!"),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_DANGER("[src] leaps at you with terrifying speed!"), VISIBLE_MESSAGE)
 	playsound(src, 'sounds/weapons/bite.ogg', 60, TRUE)
 	// Land at the target's near side.
 	var/turf/landing = get_step(target, get_dir(target, src))
@@ -522,8 +527,7 @@
 /mob/living/simple_animal/hostile/scp939/proc/adrenaline_burst()
 	add_or_update_variable_movespeed_modifier(/datum/movespeed_modifier/scp939_adrenaline, TRUE, -1.5)
 	nutrition = max(0, nutrition - 100)
-	visible_message(SPAN_DANGER("[src] surges with predatory speed!"))
-	to_chat(src, SPAN_NOTICE("Adrenaline surges! Speed boost for 10 seconds."))
+	visible_message(SPAN_DANGER("[src] surges with predatory speed!"), SPAN_NOTICE("Adrenaline surges! Speed boost for 10 seconds."))
 	playsound(src, 'sounds/weapons/thudswoosh.ogg', 40, TRUE)
 	addtimer(CALLBACK(src, PROC_REF(end_adrenaline)), 10 SECONDS)
 

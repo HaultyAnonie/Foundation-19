@@ -165,7 +165,7 @@
 /obj/effect/energy_net/post_buckle_mob(mob/living/M)
 	if(buckled_mob)
 		layer = ABOVE_HUMAN_LAYER
-		visible_message("\The [M] was caught in [src]!")
+		M.visible_message("\The [M] was caught in [src]!", "You were caught in [src]!")
 	else
 		to_chat(M,SPAN_WARNING("You are free of the net!"))
 		reset_plane_and_layer()

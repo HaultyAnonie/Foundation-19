@@ -1169,7 +1169,7 @@
 	if(istype(I, /obj/item/fish_feed))
 		for(var/obj/item/fish/F in contents)
 			F.on_feeding()
-		visible_message(SPAN_NOTICE("\The [user] feeds the fish in \the [src]."))
+		user.visible_message(SPAN_NOTICE("\The [user] feeds the fish in \the [src]."), SPAN_NOTICE("You feed the fish in \the [src]."))
 		return TRUE
 	return ..()
 
@@ -1189,7 +1189,7 @@
 			var/new_fluid = tgui_input_list(user, "Choose the aquarium fluid.", "Aquarium Fluid", fluid_types, fluid_type)
 			if(new_fluid in fluid_types)
 				fluid_type = new_fluid
-				visible_message(SPAN_NOTICE("\The [user] fills \the [src] with [fluid_type]."))
+				user.visible_message(SPAN_NOTICE("\The [user] fills \the [src] with [fluid_type]."), SPAN_NOTICE("You fill \the [src] with [fluid_type]."))
 				update_icon()
 		if("Set temperature")
 			var/input = tgui_input_text(user, "Set temperature in Kelvin ([min_fluid_temp] - [max_fluid_temp] K).", "Aquarium Temperature", "[fluid_temp]", 6)

@@ -252,7 +252,13 @@
 				H.apply_damage(damage, BRUTE, E.organ_tag, damage_flags = DAM_SHARP|DAM_EDGE, used_weapon = src)
 			else
 				apply_damage_type(H, damage, DAMAGE_ABSTRACT_ANOMALOUS)
-			visible_message(SPAN_DANGER("[src] [pick("rips into", "tears at", "mauls")] [H] with devastating force!"))
+			var/list/attack_verbs = pick(list(list("rips into", "rip into"), list("tears at", "tear at"), list("mauls", "maul")))
+			visible_message(
+				SPAN_DANGER("[src] [attack_verbs[1]] [H] with devastating force!"),
+				SPAN_DANGER("You [attack_verbs[2]] [H] with devastating force!"),
+				exclude_mobs = list(H)
+			)
+			H.show_message(SPAN_DANGER("[src] [attack_verbs[1]] you with devastating force!"), VISIBLE_MESSAGE)
 			playsound(src, 'sounds/weapons/punch1.ogg', 50, TRUE)
 			if(threat_system)
 				threat_system.remember_threat(H, "brute", damage)

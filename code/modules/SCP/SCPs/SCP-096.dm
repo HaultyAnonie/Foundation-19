@@ -112,8 +112,7 @@
 		return
 	cower_cooldown_track = world.time + 30 SECONDS
 	cowering = TRUE
-	visible_message(SPAN_NOTICE("[src] folds in on itself, hiding its face and weeping."))
-	to_chat(src, SPAN_NOTICE("You cover your face and weep."))
+	visible_message(SPAN_NOTICE("[src] folds in on itself, hiding its face and weeping."), SPAN_NOTICE("You cover your face and weep."))
 	playsound(src, 'sounds/scp/096/096-idle.ogg', 80, ignore_walls = TRUE)
 	addtimer(CALLBACK(src, PROC_REF(end_cower)), 10 SECONDS)
 
@@ -544,9 +543,15 @@
 	if(!Proj || Proj.damage <= 0)
 		return
 	if(Proj.damage < 100)
-		visible_message(SPAN_DANGER("[src] is hit by [Proj], but the flesh regenerates and [src] seems unaffected!"))
+		visible_message(
+			SPAN_DANGER("[src] is hit by [Proj], but the flesh regenerates and [src] seems unaffected!"),
+			SPAN_DANGER("You are hit by [Proj], but your flesh regenerates and you seem unaffected!")
+		)
 	else if(current_state != STATE_096_IDLE)
-		visible_message(SPAN_DANGER("[src] is hit by [Proj] blowing a large chunk of flesh off! [src] is momentarily staggered!"))
+		visible_message(
+			SPAN_DANGER("[src] is hit by [Proj] blowing a large chunk of flesh off! [src] is momentarily staggered!"),
+			SPAN_DANGER("You are hit by [Proj], blowing a large chunk of your flesh off! You are momentarily staggered!")
+		)
 		if(current_state == STATE_096_STAGGERED)
 			stagger_counter = stagger_counter + 1 SECOND
 		else
@@ -561,7 +566,7 @@
 /mob/living/scp096/ex_act(severity)
 	. = ..()
 	if(current_state != STATE_096_IDLE)
-		visible_message(SPAN_DANGER("[src] is staggered by the explosion!"))
+		visible_message(SPAN_DANGER("[src] is staggered by the explosion!"), SPAN_DANGER("You are staggered by the explosion!"))
 		if(current_state == STATE_096_STAGGERED)
 			stagger_counter = stagger_counter + 5 SECOND
 		else

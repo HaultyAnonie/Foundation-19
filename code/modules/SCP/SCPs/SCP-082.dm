@@ -308,7 +308,12 @@
 	last_interaction_time = world.time
 
 	var/phrase = pick(get_offer_phrases())
-	visible_message(SPAN_NOTICE("<b>[src]</b> says to [target], \"[phrase]\""))
+	visible_message(
+		SPAN_NOTICE("<b>[src]</b> says to [target], \"[phrase]\""),
+		SPAN_NOTICE("You say to [target], \"[phrase]\""),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_NOTICE("<b>[src]</b> says to you, \"[phrase]\""), VISIBLE_MESSAGE)
 	to_chat(target, SPAN_NOTICE("[src] seems genuinely pleased to see you."))
 
 	// A hungry Fernand eyeing a lone, isolated guest has... plans.

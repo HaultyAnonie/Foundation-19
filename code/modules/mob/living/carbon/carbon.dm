@@ -59,7 +59,10 @@
 	if((user in contents) && istype(user))
 		if(user.last_special <= world.time)
 			user.last_special = world.time + 50
-			src.visible_message(SPAN_DANGER("You hear something rumbling inside [src]'s stomach..."))
+			src.visible_message(
+				SPAN_DANGER("You hear something rumbling inside [src]'s stomach..."),
+				SPAN_DANGER("You hear something rumbling inside your stomach...")
+			)
 			var/obj/item/I = user.get_active_hand()
 			if(I?.force)
 				var/d = rand(round(I.force / 4), I.force)
@@ -87,7 +90,12 @@
 		if(isspecies(src, SPECIES_DIONA) && istype(M, /mob/living/carbon/alien/diona) && (M.stat != DEAD))
 			continue
 		M.dropInto(loc)
-		visible_message(SPAN_DANGER("\The [M] bursts out of \the [src]!"))
+		visible_message(
+			SPAN_DANGER("\The [M] bursts out of \the [src]!"),
+			SPAN_DANGER("\The [M] bursts out of you!"),
+			exclude_mobs = list(M)
+		)
+		M.show_message(SPAN_DANGER("You burst out of \the [src]!"), VISIBLE_MESSAGE)
 	..()
 
 /mob/living/carbon/proc/clear_coughedtime()

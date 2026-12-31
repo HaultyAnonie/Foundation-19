@@ -137,7 +137,7 @@
 			return
 
 	if(!silent)
-		visible_message(SPAN_DANGER("\The [L] blunders into \the [src]!"))
+		L.visible_message(SPAN_DANGER("\The [L] blunders into \the [src]!"), SPAN_DANGER("You blunder into \the [src]!"))
 
 	var/severed = FALSE
 	var/armour_prob = prob(100 * L.get_blocked_ratio(null, BRUTE, damage = ARMOR_MELEE_RESISTANT))
@@ -157,13 +157,16 @@
 				break
 		if(E && !armour_prob)
 			E = H.organs_by_name[E]
-			visible_message(SPAN_DANGER("The crystalline strands slice straight through \the [H]'s [E.amputation_point || E.name]!"))
+			H.visible_message(
+				SPAN_DANGER("The crystalline strands slice straight through \the [H]'s [E.amputation_point || E.name]!"),
+				SPAN_DANGER("The crystalline strands slice straight through your [E.amputation_point || E.name]!")
+			)
 			E.droplimb()
 			severed = TRUE
 
 	if(!severed && !armour_prob)
 		L.apply_damage(rand(25, 50), used_weapon = src)
-		visible_message(SPAN_DANGER("The crystalline strands cut deeply into \the [L]!"))
+		L.visible_message(SPAN_DANGER("The crystalline strands cut deeply into \the [L]!"), SPAN_DANGER("The crystalline strands cut deeply into you!"))
 
 	if(prob(break_chance))
 		visible_message(SPAN_DANGER("\The [src] breaks apart!"))

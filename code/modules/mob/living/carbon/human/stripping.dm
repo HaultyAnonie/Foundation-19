@@ -233,7 +233,13 @@
 		unEquip(r_store)
 	if (l_store)
 		unEquip(l_store)
-	visible_message(SPAN_DANGER("\The [user] empties [src]'s pockets!"))
+	visible_message(
+		SPAN_DANGER("\The [user] empties [src]'s pockets!"),
+		SPAN_DANGER("\The [user] empties your pockets!"),
+		exclude_mobs = user == src ? null : list(user)
+	)
+	if(user != src)
+		user.show_message(SPAN_DANGER("You empty [src]'s pockets!"), VISIBLE_MESSAGE)
 
 /mob/living/carbon/human/proc/place_in_pockets(obj/item/I, mob/living/user)
 	if(!user.unEquip(I))
@@ -263,7 +269,13 @@
 // Set internals on or off.
 /mob/living/carbon/human/proc/toggle_internals(mob/living/user)
 	if(internal)
-		visible_message(SPAN_DANGER("\The [user] disables \the [src]'s internals!"))
+		visible_message(
+			SPAN_DANGER("\The [user] disables \the [src]'s internals!"),
+			SPAN_DANGER("\The [user] disables your internals!"),
+			exclude_mobs = user == src ? null : list(user)
+		)
+		if(user != src)
+			user.show_message(SPAN_DANGER("You disable \the [src]'s internals!"), VISIBLE_MESSAGE)
 		internal.add_fingerprint(user)
 		set_internals(null)
 		return
@@ -284,5 +296,5 @@
 		else
 			to_chat(user, SPAN_WARNING("You could not find a suitable tank!"))
 			return
-		visible_message(SPAN_WARNING("\The [src] is now running on internals!"))
+		visible_message(SPAN_WARNING("\The [src] is now running on internals!"), SPAN_WARNING("You are now running on internals!"))
 		internal.add_fingerprint(user)

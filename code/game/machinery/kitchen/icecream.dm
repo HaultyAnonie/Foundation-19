@@ -140,11 +140,17 @@
 		product_types[make_type] += amount
 		var/flavour = get_flavour_name(make_type)
 		if(make_type > 6)
-			visible_message(SPAN_INFO("[user] cooks up some [flavour] cones."), exclude_mobs = list(user))
-			to_chat(user, SPAN_INFO("You cook up some [flavour] cones."))
+			user.visible_message(
+				SPAN_INFO("[user] cooks up some [flavour] cones."),
+				SPAN_INFO("You cook up some [flavour] cones."),
+				exclude_mobs = list(user)
+			)
 		else
-			visible_message(SPAN_INFO("[user] whips up some [flavour] icecream."), exclude_mobs = list(user))
-			to_chat(user, SPAN_INFO("You whip up some [flavour] icecream."))
+			user.visible_message(
+				SPAN_INFO("[user] whips up some [flavour] icecream."),
+				SPAN_INFO("You whip up some [flavour] icecream."),
+				exclude_mobs = list(user)
+			)
 		canmake = 0
 		sleep(100)
 		canmake = 1
@@ -158,8 +164,11 @@
 		if ("select")
 			dispense_flavour = text2num(params["select"])
 			flavour_name = get_flavour_name(dispense_flavour)
-			visible_message(SPAN_NOTICE("[usr] sets [src] to dispense [flavour_name] flavoured icecream."), exclude_mobs = list(usr))
-			to_chat(usr, SPAN_NOTICE("You set [src] to dispense [flavour_name] flavoured icecream."))
+			usr.visible_message(
+				SPAN_NOTICE("[usr] sets [src] to dispense [flavour_name] flavoured icecream."),
+				SPAN_NOTICE("You set [src] to dispense [flavour_name] flavoured icecream."),
+				exclude_mobs = list(usr)
+			)
 			return TRUE
 		if ("cone")
 			var/dispense_cone = text2num(params["cone"])
@@ -170,8 +179,11 @@
 				I.cone_type = cone_name
 				I.icon_state = "icecream_cone_[cone_name]"
 				I.desc = "Delicious [cone_name] cone, but no ice cream."
-				visible_message(SPAN_INFO("[usr] dispenses a crunchy [cone_name] cone from [src]."), exclude_mobs = list(usr))
-				to_chat(usr, SPAN_INFO("You dispense a crunchy [cone_name] cone from [src]."))
+				usr.visible_message(
+					SPAN_INFO("[usr] dispenses a crunchy [cone_name] cone from [src]."),
+					SPAN_INFO("You dispense a crunchy [cone_name] cone from [src]."),
+					exclude_mobs = list(usr)
+				)
 			else
 				to_chat(usr, SPAN_WARNING("There are no [cone_name] cones left!"))
 			return TRUE

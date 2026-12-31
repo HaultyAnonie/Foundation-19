@@ -1335,7 +1335,8 @@
 	if(prob(hit_probability))
 		var/vision_tag = (H.species && H.species.vision_organ) ? H.species.vision_organ : BP_EYES
 		var/obj/item/organ/internal/eyes/eyes = H.internal_organs_by_name[vision_tag]
-		visible_message(SPAN_DANGER("\The [src] hits [H] in the eye[eyes ? "" : " socket"]!"))
+		visible_message(SPAN_DANGER("\The [src] hits [H] in the eye[eyes ? "" : " socket"]!"), exclude_mobs = list(H))
+		H.show_message(SPAN_DANGER("\The [src] hits you in the eye[eyes ? "" : " socket"]!"), VISIBLE_MESSAGE)
 		H.adjust_eye_blur(6 SECONDS)
 		if(eyes)
 			eyes.take_internal_damage(rand(6, 8))

@@ -179,7 +179,12 @@
 			to_chat(src, SPAN_WARNING("<I>[H] is already dead!</I>"))
 			return
 		snap_cooldown = world.time + snap_cooldown_time
-		visible_message(SPAN_DANGER("[src] snaps [H]'s neck!"))
+		visible_message(
+			SPAN_DANGER("[src] snaps [H]'s neck!"),
+			SPAN_DANGER("You snap [H]'s neck!"),
+			exclude_mobs = list(H)
+		)
+		H.show_message(SPAN_DANGER("[src] snaps your neck!"), VISIBLE_MESSAGE)
 		playsound(loc, pick('sounds/scp/spook/NeckSnap1.ogg', 'sounds/scp/spook/NeckSnap3.ogg'), 50, 1)
 		show_sound_effect(loc, src)
 		H.death()

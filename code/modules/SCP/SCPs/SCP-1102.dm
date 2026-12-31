@@ -90,7 +90,10 @@
 	user.forceMove(T)
 	playsound(src, pick(enter_point.climbsounds), 50)
 	playsound(enter_point, pick(enter_point.climbsounds), 50)
-	visible_message(SPAN_WARNING("The [user] has opened the [src] and climbed down into it!"))
+	user.visible_message(
+		SPAN_WARNING("The [user] has opened the [src] and climbed down into it!"),
+		SPAN_WARNING("You open \the [src] and climb down into it!")
+	)
 	explorations++
 	dimension_depth = 1
 	dimension_stability = max(0, dimension_stability - 5)

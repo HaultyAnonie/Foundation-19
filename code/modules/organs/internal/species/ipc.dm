@@ -66,7 +66,11 @@
 			to_chat(user, SPAN_WARNING("\The [src] is damaged and requires repair first."))
 			return
 		if (searching != TIMER_ID_NULL)
-			visible_message("\The [user] flicks the activation switch on \the [src]. The lights go dark.", range = 3)
+			user.visible_message(
+				"\The [user] flicks the activation switch on \the [src]. The lights go dark.",
+				"You flick the activation switch on \the [src]. The lights go dark.",
+				range = 3
+			)
 			cancel_search()
 			return
 		start_search(user)
@@ -88,7 +92,7 @@
 			var/murder = alert(user, "\The [src] already has a mind! Are you sure? This is probably murder.", "Commit Robocide?", "Yes", "No")
 			if (murder == "No")
 				return
-		visible_message("\The [user] flicks the activation switch on \the [src].", range = 3)
+		user.visible_message("\The [user] flicks the activation switch on \the [src].", "You flick the activation switch on \the [src].", range = 3)
 	var/has_mind = brainmob && brainmob.key && brainmob.mind
 	var/protected = has_mind && brainmob.mind.special_role
 	if (has_mind)

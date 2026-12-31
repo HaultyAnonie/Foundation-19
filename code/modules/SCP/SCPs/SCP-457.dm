@@ -447,7 +447,7 @@
 			L.ExtinguishMob()
 			absorbed++
 	if(absorbed)
-		visible_message(SPAN_DANGER("[src] absorbs nearby flames into itself!"))
+		visible_message(SPAN_DANGER("[src] absorbs nearby flames into itself!"), SPAN_DANGER("You absorb nearby flames into yourself!"))
 
 // ---------------------------------------------------------------------------
 // The breach path: fires escaping containment == breach, escalation by type
@@ -666,9 +666,19 @@
 			target.apply_damage(damage_amount, BURN)
 			adjustBruteLoss(-damage_amount)
 			AddHeat(5)
-			visible_message(SPAN_DANGER("[src] sets [A] alight!"))
+			visible_message(
+				SPAN_DANGER("[src] sets [A] alight!"),
+				SPAN_DANGER("You set [A] alight!"),
+				exclude_mobs = list(target)
+			)
+			target.show_message(SPAN_DANGER("[src] sets you alight!"), VISIBLE_MESSAGE)
 		else
-			visible_message(SPAN_DANGER("[src] burns [A]!"))
+			visible_message(
+				SPAN_DANGER("[src] burns [A]!"),
+				SPAN_DANGER("You burn [A]!"),
+				exclude_mobs = list(target)
+			)
+			target.show_message(SPAN_DANGER("[src] burns you!"), VISIBLE_MESSAGE)
 			target.Weaken(2)
 			target.apply_damage(15, BURN)
 			if(CanIgnite(target))

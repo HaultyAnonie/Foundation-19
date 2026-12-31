@@ -78,8 +78,11 @@ var/list/floor_light_cache = list()
 
 	var/on = (use_power == POWER_USE_ACTIVE)
 	update_use_power(on ? POWER_USE_OFF : POWER_USE_ACTIVE)
-	visible_message(SPAN_NOTICE("\The [user] turns \the [src] [!on ? "on" : "off"]."), exclude_mobs = list(user))
-	to_chat(user, SPAN_NOTICE("You turn \the [src] [!on ? "on" : "off"]."))
+	user.visible_message(
+		SPAN_NOTICE("\The [user] turns \the [src] [!on ? "on" : "off"]."),
+		SPAN_NOTICE("You turn \the [src] [!on ? "on" : "off"]."),
+		exclude_mobs = list(user)
+	)
 	queue_icon_update()
 	return TRUE
 

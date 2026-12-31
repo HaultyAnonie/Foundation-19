@@ -50,7 +50,10 @@
 
 	if(B.chemicals >= 100)
 		to_chat(src, SPAN_DANGER("Your host twitches and quivers as you rapidly excrete a larva from your sluglike body."))
-		visible_message(SPAN_DANGER("\The [src] heaves violently, expelling a rush of vomit and a wriggling, sluglike creature!"))
+		visible_message(
+			SPAN_DANGER("\The [src] heaves violently, expelling a rush of vomit and a wriggling, sluglike creature!"),
+			exclude_mobs = list(src)
+		)
 		B.chemicals -= 100
 		B.has_reproduced = 1
 

@@ -134,7 +134,10 @@
 /mob/living/carbon/human/scp106/bullet_act(obj/item/projectile/Proj)
 	if(!Proj)
 		return
-	visible_message(SPAN_WARNING("\The [Proj] harmlessly sinks into [src]'s acidic skin!"))
+	visible_message(
+		SPAN_WARNING("\The [Proj] harmlessly sinks into [src]'s acidic skin!"),
+		SPAN_WARNING("\The [Proj] harmlessly sinks into your acidic skin!")
+	)
 	return FALSE
 
 // Cannot get stunned normally, but we need it for the femur sequence
@@ -192,7 +195,12 @@
 		return
 	L.Weaken(4)
 	playsound(L, pick('sounds/bullets/bullet_impact2.ogg', 'sounds/bullets/bullet_impact3.ogg'), rand(15, 30), TRUE)
-	visible_message(SPAN_DANGER("\The [src] knocks [L] down!"))
+	visible_message(
+		SPAN_DANGER("\The [src] knocks [L] down!"),
+		SPAN_DANGER("You knock [L] down!"),
+		exclude_mobs = list(L)
+	)
+	L.show_message(SPAN_DANGER("\The [src] knocks you down!"), VISIBLE_MESSAGE)
 
 // ---------------------------------------------------------------------------
 // Corrosive touch: whatever 106 grabs withers and melts. Objects dissolve
@@ -595,7 +603,11 @@
 		if(!istype(T))
 			return
 
-		visible_message(SPAN_WARNING("[L] is warped away!"))
+		visible_message(
+			SPAN_WARNING("[L] is warped away!"),
+			exclude_mobs = list(L)
+		)
+		L.show_message(SPAN_WARNING("You are warped away!"), VISIBLE_MESSAGE)
 		playsound(L, pick('sounds/scp/106/decay1.ogg', 'sounds/scp/106/decay2.ogg', 'sounds/scp/106/decay3.ogg'), 25, TRUE)
 		playsound(T, pick('sounds/scp/106/decay1.ogg', 'sounds/scp/106/decay2.ogg', 'sounds/scp/106/decay3.ogg'), 25, TRUE)
 		L.forceMove(T)
@@ -606,7 +618,11 @@
 		if(!istype(T))
 			return
 
-		visible_message(SPAN_WARNING("[L] is warped away!"))
+		visible_message(
+			SPAN_WARNING("[L] is warped away!"),
+			exclude_mobs = list(L)
+		)
+		L.show_message(SPAN_WARNING("You are warped away!"), VISIBLE_MESSAGE)
 		playsound(L, pick('sounds/scp/106/decay1.ogg', 'sounds/scp/106/decay2.ogg', 'sounds/scp/106/decay3.ogg'), 25, TRUE)
 		playsound(T, pick('sounds/scp/106/decay1.ogg', 'sounds/scp/106/decay2.ogg', 'sounds/scp/106/decay3.ogg'), 25, TRUE)
 		L.alpha = 0

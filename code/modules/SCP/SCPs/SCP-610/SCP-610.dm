@@ -67,7 +67,10 @@
 		return
 
 	containment_breached = TRUE
-	visible_message(SPAN_DANGER("[user] breaks the seal on [src]! A horrible organic stench fills the air."))
+	user.visible_message(
+		SPAN_DANGER("[user] breaks the seal on [src]! A horrible organic stench fills the air."),
+		SPAN_DANGER("You break the seal on [src]! A horrible organic stench fills the air.")
+	)
 
 	var/turf/T = get_turf(src)
 	spread_system.begin_spread(T)
@@ -145,7 +148,12 @@
 		return ..()
 
 	infection_system?.attempt_infection(target, 80)
-	visible_message(SPAN_DANGER("[user] splashes the contents of [src] onto [target]!"))
+	user.visible_message(
+		SPAN_DANGER("[user] splashes the contents of [src] onto [target]!"),
+		SPAN_DANGER("You splash the contents of [src] onto [target]!"),
+		exclude_mobs = list(target)
+	)
+	target.show_message(SPAN_DANGER("[user] splashes the contents of [src] onto you!"), VISIBLE_MESSAGE)
 	to_chat(target, SPAN_USERDANGER("You feel a burning sensation as the flesh touches your skin!"))
 	return ..()
 
@@ -384,7 +392,12 @@
 		if(H.SCP)
 			continue
 		if(prob(infection_chance))
-			visible_message(SPAN_DANGER("[src] grabs [H] with its fleshy appendages!"))
+			visible_message(
+				SPAN_DANGER("[src] grabs [H] with its fleshy appendages!"),
+				SPAN_DANGER("You grab [H] with its fleshy appendages!"),
+				exclude_mobs = list(H)
+			)
+			H.show_message(SPAN_DANGER("[src] grabs you with its fleshy appendages!"), VISIBLE_MESSAGE)
 			scp610_infect(H, 60)
 			break
 
@@ -449,7 +462,12 @@
 		if(H.SCP)
 			continue
 		if(prob(infection_chance))
-			visible_message(SPAN_DANGER("[src] impales [H] with a spiky protrusion!"))
+			visible_message(
+				SPAN_DANGER("[src] impales [H] with a spiky protrusion!"),
+				SPAN_DANGER("You impale [H] with a spiky protrusion!"),
+				exclude_mobs = list(H)
+			)
+			H.show_message(SPAN_DANGER("[src] impales you with a spiky protrusion!"), VISIBLE_MESSAGE)
 			scp610_infect(H, 70)
 			break
 
@@ -524,7 +542,10 @@
 		if(core)
 			core.register_flesh_mob(flesh_mob)
 
-	visible_message(SPAN_DANGER("[src] is fully consumed by the flesh, transforming into [flesh_mob]!"))
+	visible_message(
+		SPAN_DANGER("[src] is fully consumed by the flesh, transforming into [flesh_mob]!"),
+		SPAN_DANGER("You are fully consumed by the flesh, transforming into [flesh_mob]!")
+	)
 	qdel(src)
 
 /mob/living/simple_animal/hostile/scp610_half_infested/UnarmedAttack(atom/A)

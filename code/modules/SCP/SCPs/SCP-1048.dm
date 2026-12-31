@@ -85,7 +85,12 @@
 		return
 	. = ..()
 	if(M)
-		visible_message(SPAN_NOTICE("[src] hugs [M]'s hand affectionately!"))
+		visible_message(
+			SPAN_NOTICE("[src] hugs [M]'s hand affectionately!"),
+			SPAN_NOTICE("You hug [M]'s hand affectionately!"),
+			exclude_mobs = list(M)
+		)
+		M.show_message(SPAN_NOTICE("[src] hugs your hand affectionately!"), VISIBLE_MESSAGE)
 		to_chat(M, SPAN_NOTICE("[src] feels warm and soft. You feel a bit calmer."))
 		hook_scp_interaction("1048", M, "care")
 
@@ -94,7 +99,11 @@
 
 /mob/living/scp/scp1048/proc/cuddle_person(mob/living/carbon/human/H)
 	cuddle_cooldown = world.time + 10 SECONDS
-	visible_message(SPAN_NOTICE("[src] hugs [H] affectionately! It seems so innocent and friendly."))
+	visible_message(
+		SPAN_NOTICE("[src] hugs [H] affectionately! It seems so innocent and friendly."),
+		SPAN_NOTICE("You hug [H] affectionately!"),
+		exclude_mobs = list(H)
+	)
 	to_chat(H, SPAN_NOTICE("[src] wraps its tiny arms around you. It's surprisingly warm for a stuffed bear."))
 	hook_scp_interaction("1048", H, "care")
 
@@ -109,7 +118,10 @@
 	var/turf/T = get_turf(src)
 	var/mob/living/scp/scp1048_copy/copy = new copy_type(T)
 	copies_spawned += copy
-	visible_message(SPAN_DANGER("[src] presents a grotesque copy of itself made from harvested materials!"))
+	visible_message(
+		SPAN_DANGER("[src] presents a grotesque copy of itself made from harvested materials!"),
+		SPAN_DANGER("You present a grotesque copy of yourself made from harvested materials!")
+	)
 	playsound(src, 'sounds/effects/splat.ogg', 50, TRUE)
 	hook_scp_breach("1048", src)
 	hook_scp_interaction("1048", src, "copy_built")
@@ -269,7 +281,7 @@
 			to_chat(user, SPAN_NOTICE("Its button eyes seem to watch you carefully..."))
 
 /mob/living/scp/scp1048/death(gibbed)
-	visible_message(SPAN_DANGER("[src] falls over, its stuffing spilling out!"))
+	visible_message(SPAN_DANGER("[src] falls over, its stuffing spilling out!"), SPAN_DANGER("You fall over, your stuffing spilling out!"))
 	hook_scp_recontainment("1048", list())
 	return ..()
 
@@ -415,7 +427,7 @@
 
 /mob/living/scp/scp1048_copy/scp1048_a/proc/perform_scream()
 	special_ability_cooldown = world.time + special_ability_cooldown_time
-	visible_message(SPAN_DANGER("[src] emits an earsplitting, inhuman shriek!"))
+	visible_message(SPAN_DANGER("[src] emits an earsplitting, inhuman shriek!"), SPAN_DANGER("You emit an earsplitting, inhuman shriek!"))
 	playsound(src, 'sounds/effects/screech.ogg', 100, TRUE)
 	for(var/mob/living/carbon/human/H in range(scream_range, src))
 		if(H == src || H.SCP)
@@ -440,7 +452,12 @@
 		var/mob/living/carbon/human/H = A
 		if(prob(25))
 			H.Stun(20)
-			visible_message(SPAN_DANGER("[src] tackles [H] to the ground with terrifying force!"))
+			visible_message(
+				SPAN_DANGER("[src] tackles [H] to the ground with terrifying force!"),
+				SPAN_DANGER("You tackle [H] to the ground with terrifying force!"),
+				exclude_mobs = list(H)
+			)
+			H.show_message(SPAN_DANGER("[src] tackles you to the ground with terrifying force!"), VISIBLE_MESSAGE)
 
 /mob/living/scp/scp1048_copy/scp1048_c
 	name = "SCP-1048-C"
@@ -465,7 +482,10 @@
 
 /mob/living/scp/scp1048_copy/scp1048_c/proc/perform_special_ability()
 	ability_cooldown = world.time + ability_cooldown_time
-	visible_message(SPAN_DANGER("[src]'s form ripples and distorts, releasing a wave of nauseating energy!"))
+	visible_message(
+		SPAN_DANGER("[src]'s form ripples and distorts, releasing a wave of nauseating energy!"),
+		SPAN_DANGER("Your form ripples and distorts, releasing a wave of nauseating energy!")
+	)
 	for(var/mob/living/carbon/human/H in range(5, src))
 		if(H.SCP || H == src)
 			continue
@@ -476,7 +496,10 @@
 		hook_scp_combat(H, "1048", 10, 0)
 
 /mob/living/scp/scp1048_copy/death(gibbed)
-	visible_message(SPAN_DANGER("[src] collapses into a pile of grotesque organic matter!"))
+	visible_message(
+		SPAN_DANGER("[src] collapses into a pile of grotesque organic matter!"),
+		SPAN_DANGER("You collapse into a pile of grotesque organic matter!")
+	)
 	playsound(src, 'sounds/effects/splat.ogg', 50, TRUE)
 	return ..()
 

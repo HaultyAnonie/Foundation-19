@@ -306,7 +306,10 @@
 					used_power_this_tick += charge_amount
 			if(!recharge_complete && recharging_atom.percent() >= 100)
 				recharge_complete = TRUE
-				visible_message(SPAN_NOTICE("\The [src] beeps and flashes a green light above \his recharging port."))
+				visible_message(
+					SPAN_NOTICE("\The [src] beeps and flashes a green light above \his recharging port."),
+					SPAN_NOTICE("You beep and flash a green light above your recharging port.")
+				)
 
 /mob/living/silicon/robot/platform/death(gibbed, deathmessage, show_dead_message)
 	if(gibbed)
@@ -450,7 +453,10 @@
 		if(!QDELETED(ejecting) && ejecting.loc == src)
 			ejecting.dropInto(loc)
 			if(user == src)
-				visible_message(SPAN_NOTICE("\The [src] ejects \the [ejecting] from its cargo compartment."))
+				visible_message(
+					SPAN_NOTICE("\The [src] ejects \the [ejecting] from its cargo compartment."),
+					SPAN_NOTICE("You eject \the [ejecting] from your cargo compartment.")
+				)
 			else if(user)
 				user.visible_message(
 					SPAN_NOTICE("\The [user] pulls \the [ejecting] from \the [src]'s cargo compartment."),
